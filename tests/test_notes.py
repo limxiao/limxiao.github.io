@@ -1,0 +1,305 @@
+"""Academic article rendering and public/preview build separation."""
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree as ET
+
+from test_site import Document
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+from notes_content import Article, read_note  # noqa: E402
+
+METADATA = """---
+title: 交換射の検証
+subtitle: The swap map
+summary: Build fixture.
+language: ja
+kind: study
+status: published
+fields: [線形代数]
+tags: [交換射]
+published: 2026-12-01
+updated: 2026-12-02
+revisions:
+  - date: 2026-12-02
+    note: 式を修正。
+---
+"""
+ARTICLE = r"""
+## 設定 {#setup}
+
+[[thm:swap]] と [[eq:swap]] を参照する。[^note] [@ref1, §3.5] と [@ref1]。
+
+::: theorem thm:swap | 二度交換
+$\ket{01}$ を交換し、もう一度交換する。
+
+$$
+\begin{align}
+S^2 &= \id \\
+P &= (\id+S)/2
+\end{align}
+\label{eq:swap}
+$$
+:::
+
+::: proof
+行列を掛ける。
+:::
+
+### 補足 {#details}
+
+$$
+\chi(n)=\begin{cases}1&n\ge 0\\0&n<0.\end{cases}
+$$
+
+::: figure fig:wire
+![二本の線](wire.svg)
+
+交差を描いた図。
+:::
+
+:::: views
+::: view 行列
+$S$
+:::
+::: view 文字列図
+[[fig:wire]]
+:::
+::::
+
+| 記号 | 意味 |
+| --- | --- |
+| $S$ | 交換射 |
+
+[^note]: 詳細。
+"""
+BIB = """@misc{ref1,
+  author = {Peter Selinger},
+  title = {A Survey of Graphical Languages for Monoidal Categories},
+  year = {2011},
+  url = {https://arxiv.org/abs/0908.3347}
+}
+"""
+
+
+class NotesTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        dist = ROOT / 'scripts/notes/node_modules/katex'
+        if not dist.is_dir() or not shutil.which('node'):
+            raise RuntimeError('Install the notes dependencies before running these tests')
+        cls.sandbox = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.sandbox.cleanup)
+        cls.site = Path(cls.sandbox.name) / 'site'
+        # Build only the fixture articles and their assets, even after the site publishes real notes.
+        shutil.copytree(ROOT, cls.site, ignore=shutil.ignore_patterns(
+            '.git', '.preview', '_site', '.venv', 'node_modules', 'drafts', '__pycache__',
+            'articles', 'katex', '.generated.json'))
+        dependency = cls.site / 'scripts/notes/node_modules'
+        dependency.symlink_to(dist.parent, target_is_directory=True)
+        cls.public = cls.create_note('content/articles/public-note', METADATA + ARTICLE)
+        cls.draft = cls.create_note('drafts/private-note', METADATA.replace(
+            'status: published', 'status: sample').replace('交換射の検証', 'PRIVATE_TITLE') + ARTICLE)
+        cls.second = cls.create_note('content/articles/second-note', METADATA.replace(
+            'language: ja', 'language: en\nrelated: [public-note]').replace(
+            '交換射の検証', 'A second note') + '\n## Title {#first}\n\nA public note.\n')
+        cls.build('--preview')
+        cls.build('--dist')
+
+    @classmethod
+    def create_note(cls, path, source):
+        directory = cls.site / path
+        (directory / 'media').mkdir(parents=True)
+        (directory / 'media/wire.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+        (directory / 'references.bib').write_text(BIB)
+        file = directory / 'index.md'
+        file.write_text(source)
+        return file
+
+    @classmethod
+    def build(cls, mode):
+        result = subprocess.run([sys.executable, str(cls.site / 'scripts/build.py'), mode], cwd=cls.site,
+                                capture_output=True, text=True)
+        if result.returncode:
+            raise AssertionError(result.stderr)
+        return result
+
+    def test_published_page_has_rendered_math_refs_and_metadata(self):
+        path = self.site / '_site/notes/articles/public-note/index.html'
+        text = path.read_text()
+        self.assertIn('<math', text)
+        self.assertIn('https://limxiao.github.io/notes/articles/public-note/', text)
+        self.assertIn('article:modified_time', text)
+        self.assertIn('図 1', text)
+        self.assertIn('href="#ref-thm:swap">定理 1</a>', text)
+        self.assertIn('改訂履歴', text)
+        self.assertIn('class="qed"', text)
+        doc = Document(text)
+        self.assertEqual(len(set(doc.ids)), len(doc.ids))
+        for link in doc.links:
+            url = urlsplit(link)
+            if url.scheme or url.netloc:
+                continue
+            if not url.path:
+                self.assertIn(url.fragment, doc.ids, link)
+            else:
+                target = path.parent / unquote(url.path)
+                self.assertTrue(target.exists(), link)
+        self.assertIn('cite-ref1-2', doc.ids)
+        self.assertIn('ref-eq:swap', doc.ids)
+        second = (path.parent.parent / 'second-note/index.html').read_text()
+        self.assertIn('lang="en"', second)
+        self.assertIn('Related notes', second)
+        self.assertIn('href="../public-note/"', second)
+
+    def test_public_artifacts_exclude_draft_source_media_and_metadata(self):
+        output = self.site / '_site'
+        self.assertFalse((output / 'notes/articles/private-note').exists())
+        self.assertFalse(list(output.rglob('*.md')))
+        self.assertFalse(list(output.rglob('*.bib')))
+        for file in output.rglob('*'):
+            if file.suffix in ('.html', '.xml', '.json'):
+                self.assertNotIn('PRIVATE_TITLE', file.read_text())
+                self.assertNotIn('private-note', file.read_text())
+        atom = ET.parse(output / 'notes/feed.xml')
+        self.assertEqual(len(atom.findall('{http://www.w3.org/2005/Atom}entry')), 2)
+        preview = self.site / '.preview'
+        self.assertTrue((preview / 'notes/articles/private-note/media/wire.svg').is_file())
+        self.assertIn('PRIVATE_TITLE', (preview / 'notes/index.html').read_text())
+        self.assertIn('noindex', (preview / 'notes/articles/private-note/index.html').read_text())
+        self.assertNotIn('private-note', (preview / 'sitemap.xml').read_text())
+        self.assertNotIn('private-note', (preview / 'notes/feed.xml').read_text())
+
+    def test_removed_asset_is_pruned_and_revision_keeps_url(self):
+        source = self.public.read_text()
+        chapter = self.site / '_site/notes/articles/public-note'
+        try:
+            self.public.write_text(METADATA + '\n## 改訂 {#setup}\n\n改訂した本文。\n')
+            self.build('--dist')
+            self.assertTrue((chapter / 'index.html').is_file())
+            self.assertIn('改訂した本文', (chapter / 'index.html').read_text())
+            self.assertFalse((chapter / 'media/wire.svg').exists())
+            self.assertFalse((self.site / '_site/notes/katex/katex.min.css').exists())
+        finally:
+            self.public.write_text(source)
+            self.build('--dist')
+
+    def test_invalid_references_and_draft_in_public_source_fail(self):
+        note = read_note(self.public, True)
+        note.source = '## Main\n\n[[eq:missing]]\n'
+        with self.assertRaisesRegex(ValueError, 'Unknown cross-reference'):
+            Article(note).render()
+        with self.assertRaisesRegex(ValueError, 'Use published'):
+            read_note(self.draft, True)
+
+    def test_handout_columns_share_ratio_and_references_across_rows(self):
+        note = read_note(self.public, True)
+        note.source = r"""
+## 設定
+
+:::::: columns 62:38
+::::: main-column
+:::: decoration spine
+::: theorem thm:main
+補助欄の [[ex:side]] を参照。
+:::
+::: proof
+次の式を用いる。
+
+$$
+S^2=I\label{eq:inside}
+$$
+:::
+::::
+:::::
+
+::::: side-column
+:::: decoration corner
+::: example ex:side
+[[thm:main]] の場合分け。
+:::
+::::
+:::::
+::::::
+
+## 主欄の続き {#wide}
+
+::: theorem thm:wide
+[[eq:inside]] と同じ番号列を使う。
+
+$$
+I^2=I\label{eq:wide}
+$$
+:::
+"""
+        article = Article(note)
+        html = article.render()
+        self.assertEqual(article.column_ratio, ('62', '38'))
+        self.assertIn('<span class="note-proof-label"><em lang="en">Proof.</em></span>', html)
+        self.assertIn('<aside class="note-side-column" aria-label="補助欄">', html)
+        self.assertIn('href="#ref-ex:side">具体例 2</a>', html)
+        self.assertIn('href="#ref-eq:inside">(1)</a>', html)
+        self.assertIn('href="#ref-eq:wide" aria-label="数式 (2)"', html)
+        self.assertRegex(html, r'</aside>\s*</div>\s*<h2 id="ref-sec:wide">')
+        self.assertIn('定理</span> <span class="environment-number">3</span>', html)
+
+        invalid_layout = note.source.replace('62:38', '62:39')
+        invalid_order = note.source.replace('main-column', 'side-column', 1)
+        pair = note.source[note.source.index(':::::: columns'):note.source.index('## 主欄の続き')]
+        conflicting_layout = note.source + '\n' + pair.replace('62:38', '65:35')
+        for invalid in (invalid_layout, invalid_order, conflicting_layout):
+            with self.subTest(source=invalid):
+                note.source = invalid
+                with self.assertRaisesRegex(ValueError, 'columns'):
+                    Article(note).render()
+
+    def test_heading_comparisons_are_only_in_local_preview(self):
+        previews = self.site / '.preview/notes/heading-designs'
+        gallery = Document((previews / 'index.html').read_text())
+        self.assertEqual([link for link in gallery.links if len(link) == 3 and link[:2].isdigit()],
+                         [f'{i:02d}/' for i in range(1, 17)])
+        for i in range(1, 17):
+            html = (previews / f'{i:02d}/index.html').read_text()
+            self.assertIn(f'data-heading-design="{i:02d}"', html)
+            self.assertIn('noindex', html)
+            self.assertIn('ref-thm:split', html)
+            self.assertIn('note-side-column', html)
+        public = self.site / '_site'
+        self.assertFalse((public / 'notes/heading-designs').exists())
+        for name in ('notes/index.html', 'notes/feed.xml', 'sitemap.xml'):
+            self.assertNotIn('heading-designs', (public / name).read_text())
+
+    def test_per_kind_numbering_preserves_imported_statement_references(self):
+        note = read_note(self.public, True)
+        note.meta['statement_numbering'] = 'per-kind'
+        note.source = """## A
+### B
+#### C
+##### D
+###### E {#deep}
+
+::: definition def:item
+Definition text.
+:::
+
+::: proposition prop:item
+Proposition text.
+:::
+
+[[def:item]] [[prop:item]]
+"""
+        article = Article(note)
+        html = article.render()
+        self.assertIn('href="#ref-def:item">定義 1</a>', html)
+        self.assertIn('href="#ref-prop:item">命題 1</a>', html)
+        self.assertIn('<h6 id="ref-sec:deep">', html)
+        self.assertEqual(article.toc[-1][2], '1.1.1.1.1')
+
+
+if __name__ == '__main__':
+    unittest.main()

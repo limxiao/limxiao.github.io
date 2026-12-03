@@ -12,7 +12,7 @@
 python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
-Ctrl+Cで終了する。配信済みHTMLを同梱しているため、閲覧前のビルドは不要。Python 3.9以降で生成できる（検証環境は3.12）。
+Ctrl+Cで終了する。配信済みHTMLを同梱しているため、閲覧前のビルドは不要。記事も再生成する場合は下記の執筆マニュアルを参照。
 
 ## 操作
 
@@ -37,13 +37,17 @@ python3 scripts/build.py
 python3 -m unittest discover -s tests -v
 ```
 
-対応Markdown：見出し（#〜###）、段落、箇条書き、リンク、インラインコード。HTMLはエスケープする。本文は同一ソースからパネルと通常ページの両方に生成する。新しい研究項目やノートは該当ファイルに見出しと本文を追加できる。
+既存の固定ページ用Markdown：見出し（#〜###）、段落、箇条書き、リンク、インラインコード。HTMLはエスケープする。本文は同一ソースからパネルと通常ページの両方に生成する。固定ページとトップのパネルを更新する場合は、対応する `content/*.md` を編集する。
 
 生成したHTMLも変更に含める。ソースの確認先は `scripts/build.py`、操作は `assets/site.js`、デザインは `assets/style.css`。
 
+## 研究ノートの執筆
+
+研究ノートの記事は `content/articles/<slug>/index.md`、執筆中の原稿は `drafts/<slug>/index.md` に置きます。設定、数式、引用、図版、ローカルプレビューの手順は [研究ノート執筆マニュアル](docs/NOTES_AUTHORING.md) を参照してください。
+
 ## GitHub Pages
 
-ルートの `index.html` と `.nojekyll` により静的配信できる。`about/`、`research/`、`projects/`、`notes/`、`guide/` は直接アクセス可能。旧リンク `README.html` も維持。NodeやGitHub Actionsのビルドは不要。
+ルートの `index.html` と `.nojekyll` により静的配信できる。`about/`、`research/`、`projects/`、`notes/`、`guide/` は直接アクセス可能。旧リンク `README.html` も維持。研究ノートの記事はローカルの Python と Node.js で生成する。GitHub Pages はコミット済みの静的ファイルを配信する。
 
 本作業ではローカルブランチ `redesign/string-diagram` を作成。mainへのマージ、push、本番公開、Pages設定の変更は行っていない。公開時は所有者の承認を得てから配信元ブランチを反映する。
 

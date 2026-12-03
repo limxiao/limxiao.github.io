@@ -1,0 +1,10 @@
+{
+  "\\C": "\\mathbb{C}",
+  "\\R": "\\mathbb{R}",
+  "\\id": "\\operatorname{id}",
+  "\\Hom": "\\operatorname{Hom}",
+  "\\Vect": "\\mathbf{Vect}",
+  "\\bra": "\\left\\langle #1 \\right\\rvert",
+  "\\ket": "\\left\\lvert #1 \\right\\rangle",
+  "\\braket": "\\left\\langle #1 \\middle\\vert #2 \\right\\rangle"
+}

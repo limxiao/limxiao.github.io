@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Dependency-free Markdown → static GitHub Pages site. Run from any directory."""
+"""Build the personal site as static GitHub Pages files."""
 from pathlib import Path
 import html
 import re
 import hashlib
+import argparse
+import shutil
+
+from notes_pages import build_notes, write_notes
 
 ROOT = Path(__file__).resolve().parents[1]
 SECTIONS = [
@@ -76,6 +80,20 @@ def footer(prefix=''):
 def experiment():
     return '''<section class="experiment" aria-labelledby="symmetry-title"><p class="eyebrow">A SMALL EXPERIMENT / 01</p><h2 id="symmetry-title">対称性と恒等射</h2><p>二つの対称性の合成と恒等射の表示を切り替えます。</p><svg class="symmetry-diagram" viewBox="0 0 620 160" role="img" aria-label="対象AとBの2回の対称性。ボタンで恒等射の表示に切り替えられます"><g class="double-cross"><path class="a" d="M20 42H150C220 42 220 118 310 118S400 42 470 42H600"/><path class="gap" d="M20 118H150C220 118 220 42 310 42S400 118 470 118H600"/><path class="b" d="M20 118H150C220 118 220 42 310 42S400 118 470 118H600"/></g><g class="identity-wires" hidden><path class="a" d="M20 42H600"/><path class="b" d="M20 118H600"/></g><text x="4" y="25">A</text><text x="4" y="150">B</text><text x="598" y="25">A</text><text x="598" y="150">B</text></svg><p class="equation">σ<span>(B,A)</span> ∘ σ<span>(A,B)</span> = id<span>(A⊗B)</span></p><button class="text-button symmetry-toggle" type="button" hidden aria-pressed="false">恒等射に切り替える <span aria-hidden="true">↔</span></button><p class="small">対称性の公理に基づく表示切替です。一般の編み込みで交差を消せるとは限りません。</p></section>'''
 
+parser = argparse.ArgumentParser(description=__doc__)
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument('--preview', action='store_true', help='Include private drafts in the ignored .preview directory')
+mode.add_argument('--dist', action='store_true', help='Build public delivery files in the ignored _site directory')
+args = parser.parse_args()
+output = ROOT / ('.preview' if args.preview else '_site') if args.preview or args.dist else ROOT
+try:
+    note_html, note_assets = build_notes(ROOT, args.preview, header, footer, asset_version, SECTIONS)
+except ValueError as error:
+    parser.exit(1, f'Build error: {error}\n')
+
+if output != ROOT:
+    shutil.copytree(ROOT / 'assets', output / 'assets', dirs_exist_ok=True)
+
 contents = {slug: markdown((ROOT / 'content' / f'{slug}.md').read_text()) for slug, *_ in SECTIONS}
 
 nodes = ''.join(f'''<div class="diagram-node {color}" data-node="{slug}" data-x="{x}" data-y="{y}" style="left:{x}px;top:{y}px"><span class="node-index">0{i+1} / {obj} → {obj}</span><a href="{slug}/" class="node-card" data-panel="{slug}" aria-label="{title}の詳細を開く"><span class="node-symbol" aria-hidden="true">{symbol}</span><span class="node-title">{title}<span>{ja}</span></span><span class="node-arrow" aria-hidden="true">↗</span></a><button class="drag-handle" type="button" aria-label="{title}の箱を移動" aria-describedby="drag-help" hidden><span aria-hidden="true">⠿</span> GRAB & SLIDE ↔</button></div>''' for i, (slug,title,ja,description,symbol,obj,x,y,color) in enumerate(SECTIONS))
@@ -96,17 +114,21 @@ index = head('Kazuhiro Kawate') + '''<body class="home"><a class="skip-link" hre
 <div class="coherence-tools" role="group" aria-label="図式の変形"><button type="button" data-action="undo" aria-label="操作を戻す" hidden>Undo ↶</button><button type="button" data-action="redo" aria-label="操作をやり直す" hidden>Redo ↷</button><button type="button" data-action="word" aria-pressed="false" hidden>交差列</button><button type="button" data-action="pair" aria-pressed="false" hidden>σ² を置く</button><button type="button" data-action="compose" aria-pressed="false" hidden>合成</button></div><section class="word-dock" hidden aria-label="交差列の編集"><div class="word-heading"><strong>交差列</strong><button type="button" data-word-close aria-label="交差列を閉じる">×</button></div><p class="word-explanation">左から右へ実行。このサイトではσ₁は1↔2、σ₂は2↔3、σ₃は3↔1を交換します。列の編集では射や出力の並びが変わる場合があります。交差をドラッグして並べ替えられます。選択後は左右ボタン、Shift＋左右キーでも移動できます。</p><ol class="word-tokens" aria-label="実行する交差の順序"></ol><div class="word-target-row"><span class="word-target" aria-live="polite">末尾に追加</span><div class="word-position-tools"><button type="button" data-word-left aria-label="選択した交差を左へ移動">←</button><button type="button" data-word-right aria-label="選択した交差を右へ移動">→</button><button type="button" data-word-end>末尾へ</button></div></div><div class="word-pad" role="group" aria-label="交差の入力"><button type="button" data-sigma="0" aria-label="σ₁を入力">σ₁</button><button type="button" data-sigma="1" aria-label="σ₂を入力">σ₂</button><button type="button" data-sigma="2" aria-label="σ₃を入力">σ₃</button><button type="button" data-word-delete>削除 ⌫</button></div><div class="word-actions"><button type="button" data-word-apply>実行</button><button type="button" data-word-reload>図式から読込</button><button type="button" data-word-clear>空にする</button><button type="button" data-word-braid>編み替え ↔</button></div><p class="word-status" role="status"></p><p class="word-limit"></p></section><div class="composition-dock" hidden role="group" aria-label="箱の合成"><p class="selection-summary">2個以上の箱を選択</p><div><button type="button" data-combine="serial">直列 ∘</button><button type="button" data-combine="tensor">並列 ⊗</button><button type="button" data-combine="split">展開</button><button type="button" data-combine="done">完了</button></div><label class="identity-option"><input type="checkbox" id="include-identities" checked>並列合成に恒等射を含める</label><p class="composition-feedback" role="status"></p></div><div class="placement-hint" hidden>σ²を置く位置をクリック。上下で3組から選択。Escで中止。</div><div class="scene-bottom"><div class="diagram-tools"><button class="text-button reset-diagram" type="button" hidden>Reset ↺</button><button class="text-button help-button" type="button" data-panel="guide" hidden>Guide ?</button></div></div>
 <div class="journey-controls" hidden><div class="chapter-tabs" aria-label="図式内の移動">''' + ''.join(f'<button type="button" data-travel="{slug}" aria-label="図式の{title}へ移動">0{i+1}<span>{title}</span></button>' for i,(slug,title,*_) in enumerate(SECTIONS)) + '''</div><div class="progress-track" aria-hidden="true"><span></span></div><span class="journey-count">01 — 05</span></div></div></section>
 </main>''' + dialogs + composite_dialog + '<p class="sr-only" role="status" id="diagram-status"></p></body></html>'
-(ROOT / 'index.html').write_text(index)
+(output / 'index.html').write_text(index, encoding='utf-8')
 
 for i,(slug,title,ja,*_) in enumerate(SECTIONS):
-    target = ROOT / slug
+    if slug == 'notes':
+        continue
+    target = output / slug
     target.mkdir(exist_ok=True)
     body = head(title, '../', slug + '/') + f'''<body class="article-page"><a class="skip-link" href="#content">本文へスキップ</a>''' + header('../', slug) + f'''<main id="content" class="article-layout"><aside class="article-aside"><a href="../index.html">← Back to the diagram</a><span class="article-number">0{i+1}</span><span class="eyebrow">{ja}</span></aside><article class="prose">{contents[slug]}{experiment() if slug == 'guide' else ''}<div class="article-next"><span class="eyebrow">NEXT CONNECTION</span><a href="../{SECTIONS[(i+1)%len(SECTIONS)][0]}/">{SECTIONS[(i+1)%len(SECTIONS)][1]} ↗</a></div></article></main>''' + footer('../') + '</body></html>'
     (target/'index.html').write_text(body)
 
-(ROOT / 'README.html').write_text(head('Research Notes') + '<body class="article-page">' + header('') + '<main class="compatibility prose"><p class="eyebrow">RESEARCH NOTES</p><h1>Research Notes</h1><p>旧プロフィールからの「研究ノート（README）」の入口です。</p><p><a class="text-button" href="notes/">研究ノートを読む ↗</a></p></main>' + footer() + '</body></html>')
-(ROOT / '404.html').write_text(head('Page not found', '/', '404.html') + '<body>' + header('/') + '<main class="compatibility prose"><p class="eyebrow">404 / PAGE NOT FOUND</p><h1>ページが見つかりません。</h1><p>お探しのページは見つかりませんでした。</p><a href="/">図式のはじまりへ戻る →</a></main>' + footer('/') + '</body></html>')
-(ROOT / '.nojekyll').touch()
-(ROOT / 'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: https://limxiao.github.io/sitemap.xml\n')
-(ROOT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join('<url><loc>https://limxiao.github.io/' + p + '</loc></url>' for p in ['', 'about/', 'research/', 'projects/', 'notes/']) + '</urlset>\n')
-print('Built 8 HTML pages. No runtime dependencies.')
+(output / 'README.html').write_text(head('Research Notes') + '<body class="article-page">' + header('') + '<main class="compatibility prose"><p class="eyebrow">RESEARCH NOTES</p><h1>Research Notes</h1><p>旧プロフィールからの「研究ノート（README）」の入口です。</p><p><a class="text-button" href="notes/">研究ノートを読む ↗</a></p></main>' + footer() + '</body></html>')
+(output / '404.html').write_text(head('Page not found', '/', '404.html') + '<body>' + header('/') + '<main class="compatibility prose"><p class="eyebrow">404 / PAGE NOT FOUND</p><h1>ページが見つかりません。</h1><p>お探しのページは見つかりませんでした。</p><a href="/">図式のはじまりへ戻る →</a></main>' + footer('/') + '</body></html>')
+(output / '.nojekyll').touch()
+robots = 'User-agent: *\nDisallow: /\n' if args.preview else (
+    'User-agent: *\nAllow: /\nSitemap: https://limxiao.github.io/sitemap.xml\n')
+(output / 'robots.txt').write_text(robots, encoding='utf-8')
+write_notes(output, note_html, note_assets)
+print(f'Built {8 + len(note_html) - 3} HTML pages in {output}.')

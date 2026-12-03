@@ -48,10 +48,13 @@ class SiteTest(unittest.TestCase):
         home = Document((ROOT/'index.html').read_text())
         for slug in ['about','research','projects','notes','guide']:
             self.assertIn(slug+'/',home.links)
-            page = (ROOT/slug/'index.html').read_text()
-            self.assertIn('<article class="prose">',page)
-            self.assertIn('<h1>',page)
-            if slug != 'research': self.assertIn("<h2>",page)
+            page = Document((ROOT/slug/'index.html').read_text())
+            tag, cls = ('main', 'notes-index') if slug == 'notes' else ('article', 'prose')
+            self.assertTrue(any(name == tag and cls in attrs.get('class', '').split()
+                                for name, attrs in page.tags), slug)
+            tags = [name for name, _ in page.tags]
+            self.assertIn('h1', tags)
+            if slug != 'research': self.assertIn('h2', tags)
     def test_home_contains_only_the_diagram(self):
         d=Document((ROOT/'index.html').read_text())
         self.assertNotIn('reading',d.ids)

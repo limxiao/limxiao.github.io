@@ -1,3 +1,10 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# Private sources and locally generated sites
+/drafts/
+/.preview/
+/_site/
+/.venv/
+/scripts/notes/node_modules/
