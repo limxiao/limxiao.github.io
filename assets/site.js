@@ -50,7 +50,7 @@
 
   const journey=document.querySelector('.journey');
   if(!journey || !window.DiagramModel) return;
-  const model=new DiagramModel();model.randomizeInitialBoxes();let previousInitial='';
+  const model=new DiagramModel({socialLinks:true});model.randomizeInitialBoxes();let previousInitial='';
   try{previousInitial=sessionStorage.getItem('diagram-initial-word')||'';}catch{}
   model.randomizeInitialWord(Math.random,previousInitial);
   try{sessionStorage.setItem('diagram-initial-word',JSON.stringify(model.word()));}catch{}
@@ -250,11 +250,11 @@
       intro.style.opacity=String(clamp(1-travel/530,0,1));
     } else {intro.style.transform='';intro.style.opacity='';intro.style.visibility=travel>100?'hidden':'';}
     const center=travel+viewport.clientWidth/2;
-    const closest=Object.values(geometry.boxes).reduce((a,b)=>Math.abs(a.x-offset-center)<Math.abs(b.x-offset-center)?a:b);
+    const closest=Object.values(geometry.boxes).filter(box=>box.sections.some(id=>leafOrder.includes(id))).reduce((a,b)=>Math.abs(a.x-offset-center)<Math.abs(b.x-offset-center)?a:b);
     tabs.forEach(tab=>{const active=closest.sections.includes(tab.dataset.travel);tab.classList.toggle('is-active',active);if(active)tab.setAttribute('aria-current','step');else tab.removeAttribute('aria-current');});
-    journey.querySelector('.journey-count').textContent=`0${leafOrder.indexOf(closest.sections[0])+1} — ${String(leafOrder.length).padStart(2,'0')}`;
+    journey.querySelector('.journey-count').textContent=`0${leafOrder.indexOf(closest.sections.find(id=>leafOrder.includes(id)))+1} — ${String(leafOrder.length).padStart(2,'0')}`;
   }
-  function layout(){if(quiet){stopScroll();cancelAnimationFrame(hoverFrame);hoverFrame=0;hover=null;hoverTarget=null;}world.style.top=mobile.matches&&innerHeight<=750?`${mobileFirst()-DiagramModel.ROWS[0]*scale()}px`:'';offset=mobile.matches?900-Math.min(320,viewport.clientWidth-110):0;root.classList.toggle('touch-layout',mobile.matches||coarse.matches);root.classList.toggle('quiet',quiet);geometry=model.layout(mobile.matches?95:106);motion.setTarget(geometry,true);render();}
+  function layout(){if(quiet){stopScroll();cancelAnimationFrame(hoverFrame);hoverFrame=0;hover=null;hoverTarget=null;}world.style.top=mobile.matches&&innerHeight<=750?`${mobileFirst()-DiagramModel.ROWS[0]*scale()}px`:'';offset=mobile.matches?Math.min(...initialState.boxes.map(box=>box.x))-Math.min(100,viewport.clientWidth-110):0;root.classList.toggle('touch-layout',mobile.matches||coarse.matches);root.classList.toggle('quiet',quiet);geometry=model.layout(mobile.matches?95:106);motion.setTarget(geometry,true);render();}
   function stopScroll(){cancelAnimationFrame(sFrame);sFrame=0;scrollTarget=viewport.scrollLeft;}
   function goTo(left){
     scrollTarget=clamp(left,0,maxTravel);
@@ -348,7 +348,7 @@
   for(const [id,el] of nodes) {
     const target={kind:'box',id};
     bindDrag(el.querySelector('.node-card'),target,true);
-    const handle=el.querySelector('.drag-handle');bindDrag(handle,target);bindKeys(handle,target);
+    const handle=el.querySelector('.drag-handle');bindDrag(handle,target);bindKeys(handle,target);if(el.classList.contains('social-node'))bindKeys(el.querySelector('.node-card'),target);
   }
   for(const button of journey.querySelectorAll('[data-action]'))button.addEventListener('click',()=>{
     if(dragging)return;
@@ -415,22 +415,35 @@
       el.innerHTML='<span class="node-index"></span><a href="#" class="node-card"><span class="node-symbol"></span><span class="node-title">合成<span></span></span><span class="node-arrow" aria-hidden="true">↗</span></a><span class="port-layer" aria-hidden="true"></span><button type="button" class="drag-handle" aria-describedby="drag-help">⠿ GRAB & SLIDE ↔</button>';
       const card=el.querySelector('.node-card');card.setAttribute('aria-label','合成した箱の詳細を開く');
       const handle=el.querySelector('.drag-handle');handle.setAttribute('aria-label','合成した箱を移動');
-      nodes.set(root.id,el);world.append(el);addSelectButton(root.id,el);const target={kind:'box',id:root.id};bindDrag(card,target,true);bindDrag(handle,target);bindKeys(handle,target);
+      nodes.set(root.id,el);world.append(el);addSelectButton(root.id,el);const target={kind:'box',id:root.id};bindDrag(card,target,true);bindDrag(handle,target);bindKeys(handle,target);bindKeys(card,target);
       card.addEventListener('click',event=>{event.preventDefault();if(!composeMode)openComposite(root.id);});
       for(const object of DiagramModel.OBJECTS){for(const output of [false,true]){const dot=document.createElement('span');dot.className=`composite-port${output?' output':''}`;dot.dataset.port=object;el.querySelector('.port-layer').append(dot);}const label=document.createElement('span');label.className='composite-port-label';label.dataset.portLabel=object;el.querySelector('.port-layer').append(label);}
     }
     for(const [id,el]of nodes){el.hidden=!active.has(id);if(id.startsWith('composite-')&&!model.groups.some(g=>g.id===id)){el.remove();nodes.delete(id);}}
     updateSelection();
   }
+  function paintExpression(el,expression){
+    if(el.dataset.expression===expression)return;
+    el.dataset.expression=expression;
+    const icons=DiagramModel.SOCIAL_SPEC;
+    const pattern=new RegExp('('+icons.map(item=>item.symbol).join('|')+')','g');
+    el.replaceChildren(...expression.split(pattern).filter(Boolean).map(part=>{
+      const item=icons.find(item=>item.symbol===part);if(!item)return document.createTextNode(part);
+      const img=document.createElement('img');img.className='formula-icon';img.src=`assets/icons/${item.icon}.svg`;img.alt=item.label||item.symbol;return img;
+    }));
+  }
   function paintComposite(el,target,visual){
-    const values=target.ports.map(p=>visual.portYs[p.object]),base=mobile.matches?(innerHeight<=750?64:100):(innerHeight<=650?72:112);
+    const socialOnly=target.sections.every(id=>model.node(id).social);
+    el.classList.toggle('social-composite',socialOnly);
+    el.style.width=el.querySelector('.node-card').style.width=`${visual.half*2}px`;
+    const values=target.ports.map(p=>visual.portYs[p.object]),base=socialOnly?(mobile.matches?56:64):mobile.matches?(innerHeight<=750?64:100):(innerHeight<=650?72:112);
     const height=Math.max(...values)-Math.min(...values),h=base+height*scale();
     el.style.height=`${h}px`;el.querySelector('.node-card').style.height=`${h}px`;el.querySelector('.drag-handle').style.top=`${h+14}px`;
     el.querySelector('.node-card').setAttribute('aria-label',`${target.expression}の詳細を開く`);
     el.querySelector('.drag-handle').setAttribute('aria-label',`${target.expression}の箱を移動`);
     el.querySelector('.node-select').setAttribute('aria-label',`${target.expression}を合成対象に選択`);
     el.querySelector('.node-title').firstChild.textContent=model.node(target.id).kind==='serial'?'直列合成':'並列合成';
-    el.querySelector('.node-symbol').textContent=target.expression;el.querySelector('.node-symbol').style.fontSize=target.expression.length>19?'21px':'';
+    paintExpression(el.querySelector('.node-symbol'),target.expression);el.querySelector('.node-symbol').style.fontSize=target.expression.replace(/GitHub|LinkedIn|YouTube|𝕏/g,'●').length>19?'21px':'';
     el.querySelector('.node-index').textContent=target.ports.map(p=>p.object).join('⊗')+' → '+target.ports.map(p=>p.object).join('⊗');
     // A factorized box can skip a spectator wire. Keep an open channel in
     // the enclosure instead of suggesting an unselected identity port.
@@ -441,7 +454,9 @@
     const stops=['#000 0px'];for(const y of gaps.sort((a,b)=>a-b))stops.push(`#000 ${y-18}px`,`transparent ${y-18}px`,`transparent ${y+18}px`,`#000 ${y+18}px`);stops.push('#000 100%');
     card.style.maskImage=gaps.length?`linear-gradient(to bottom,${stops.join(',')})`:'';
     if(narrow){el.style.setProperty('--formula-y',`${position(values[0])}px`);el.style.setProperty('--caption-y',`${position(values[values.length-1])}px`);}
-    el.querySelector('.node-title>span').textContent=target.sections.map(id=>document.querySelector(`[data-node="${id}"] .node-title`).firstChild.textContent).join(' / ');
+    el.querySelector('.node-title').hidden=socialOnly;
+    const captionSections=target.ports.flatMap(port=>target.sections.filter(id=>model.node(id).object===port.object));
+    el.querySelector('.node-title>span').textContent=captionSections.map(id=>document.querySelector(`[data-node="${id}"] .node-title`).firstChild.textContent).join(' / ');
     const colors={A:'var(--red)',B:'var(--teal)',C:'var(--violet)'};
     for(const object of DiagramModel.OBJECTS){const p=target.ports.find(p=>p.object===object),y=p?(visual.portYs[object]-visual.y)*scale()+h/2:0;
       for(const dot of el.querySelectorAll(`[data-port="${object}"]`)){dot.hidden=!p;dot.style.top=`${y}px`;dot.style.setProperty('--port-color',colors[object]);dot.classList.toggle('is-identity',!!p?.identity);}
@@ -450,12 +465,19 @@
   }
   function openComposite(id){
     const node=model.node(id),box=geometry.boxes[id],dialog=document.getElementById('panel-composite');if(!node||!box)return;
-    stopScroll();dialog.querySelector('h1').textContent=box.expression;
+    stopScroll();paintExpression(dialog.querySelector('h1'),box.expression);
     dialog.querySelector('.composite-type').textContent=box.ports.map(p=>p.object).join(' ⊗ ')+' → '+box.ports.map(p=>p.object).join(' ⊗ ');
     const contents=dialog.querySelector('.composite-contents');contents.replaceChildren();
-    const text=document.createElement('p');text.textContent='合成に含まれるセクション。各項目から本文を開けます。';contents.append(text);
+    const text=document.createElement('p');text.textContent='合成に含まれる項目。各項目からページやリンクを開けます。';contents.append(text);
     const links=document.createElement('div');links.className='composite-links';
-    for(const section of node.sections){const button=document.createElement('button');button.type='button';button.textContent=document.querySelector(`[data-node="${section}"] .node-title`).firstChild.textContent;button.addEventListener('click',()=>{dialog.close();document.getElementById(`panel-${section}`).showModal();});links.append(button);}
+    for(const section of node.sections){
+      const social=DiagramModel.SOCIAL_SPEC.find(item=>item.id===section);
+      const button=document.createElement(social?'a':'button');
+      button.textContent=document.querySelector(`[data-node="${section}"] .node-title`).firstChild.textContent;
+      if(social){button.href=social.url;button.target='_blank';button.rel='noopener noreferrer';button.setAttribute('aria-label',`${button.textContent}（新しいタブで開く）`);}
+      else{button.type='button';button.addEventListener('click',()=>{dialog.close();document.getElementById(`panel-${section}`).showModal();});}
+      links.append(button);
+    }
     contents.append(links);dialog.showModal();dialog.scrollTop=0;
   }
   journey.querySelectorAll('[data-combine]').forEach(button=>button.addEventListener('click',()=>{
