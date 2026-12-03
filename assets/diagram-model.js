@@ -5,11 +5,12 @@
   'use strict';
   const OBJECTS=['A','B','C'],ROWS=[262,392,522],PAIRS=[[0,1],[1,2],[2,0]],MAX_CROSSINGS=64;
   const SPEC=[{id:'guide',symbol:'f',object:'A',x:900},{id:'about',symbol:'g',object:'A',x:1530},{id:'research',symbol:'h',object:'A',x:2350},{id:'projects',symbol:'i',object:'B',x:3110},{id:'notes',symbol:'j',object:'C',x:3740}];
+  const SOCIAL_SPEC=[{id:'github',symbol:'GitHub',icon:'github',url:'https://github.com/limxiao'},{id:'linkedin',symbol:'LinkedIn',icon:'linkedin-in',url:'https://www.linkedin.com/in/kazuhiro-kawate/'},{id:'youtube',symbol:'YouTube',icon:'youtube',url:'https://www.youtube.com/@kzhrkwt'},{id:'x',symbol:'𝕏',label:'X',icon:'x-twitter',url:'https://x.com/lim_longbao'}];
   const clone=v=>JSON.parse(JSON.stringify(v));
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
   class DiagramModel{
-    constructor(){this.reset();}
-    reset(){this.boxes=clone(SPEC);this.groups=[];this.pairs=[];this.nextId=1;this.legacyPair=null;this.braid=false;this.expanded=false;this.crossings=this.makeCrossings();}
+    constructor({socialLinks=false}={}){this.socialLinks=socialLinks;this.reset();}
+    reset(){this.boxes=this.socialLinks?[...SOCIAL_SPEC.map((b,i)=>({...b,social:true,object:OBJECTS[i%3],x:560+i*120})),...clone(SPEC).map(b=>({...b,x:b.x+400}))]:clone(SPEC);this.groups=[];this.pairs=[];this.nextId=1;this.legacyPair=null;this.braid=false;this.expanded=false;this.crossings=this.makeCrossings();}
     makeCrossings(){return (this.braid?[1,0,1]:[0,1,0]).map((lane,i)=>({id:`sigma-${i}`,lane,x:[1080,1980,2800][i]}));}
     snapshot(){return clone({boxes:this.boxes,groups:this.groups,pairs:this.pairs,nextId:this.nextId,crossings:this.crossings,braid:this.braid,expanded:this.expanded,legacyPair:this.legacyPair||null});}
     restore(s){const c=clone(s);Object.assign(this,c);this.groups=c.groups||[];this.pairs=c.pairs||[];this.nextId=c.nextId||1;}
@@ -78,6 +79,10 @@
     }
     randomizeInitialBoxes(random=Math.random){
       if(this.groups.length)return {ok:false,reason:'初期配置の箱だけが対象です。'};
+      const socials=this.boxes.filter(b=>b.social);
+      for(let i=socials.length-1;i>0;i--){const j=Math.min(i,Math.max(0,Math.floor(random()*(i+1))));[socials[i],socials[j]]=[socials[j],socials[i]];}
+      socials.forEach((b,i)=>{b.x=560+i*120;});
+      this.boxes.sort((a,b)=>a.x-b.x);
       for(const box of this.boxes)box.object=OBJECTS[Math.min(OBJECTS.length-1,Math.max(0,Math.floor(random()*OBJECTS.length)))];
       return {ok:true};
     }
@@ -159,7 +164,9 @@
     layout(half=106){
       let cursor=440;const lanes=[...OBJECTS],rows=ROWS,boxes={},crossings=[],ordered=[],points=Object.fromEntries(OBJECTS.map(o=>[o,[]]));
       for(const e of this.events()){
-        const radius=e.kind==='box'?(e.compound?148:half):(e.lane===2?160:120),x=Math.max(e.x,cursor+radius+40),left=x-radius,right=x+radius;
+        const socialOnly=e.kind==='box'&&e.sections.every(id=>this.node(id).social);
+        const formulaWidth=e.kind==='box'?Array.from(this.expression(e,lanes).replace(/GitHub|LinkedIn|YouTube|𝕏/g,'●')).reduce((w,char)=>w+(char==='●'?28:char===' '?5:'∘⊗'.includes(char)?16:14),32):0;
+        const radius=e.kind==='box'?(e.compound?(socialOnly?Math.min(148,Math.max(half<100?28:32,formulaWidth/2)):148):e.social?(half<100?28:32):half):(e.lane===2?160:120),x=Math.max(e.x,cursor+radius+40),left=x-radius,right=x+radius;
         if(e.kind==='box'){
           const ports=e.portObjects.map(o=>({object:o,lane:lanes.indexOf(o),y:rows[lanes.indexOf(o)],identity:!e.terms[o]?.length})).sort((a,b)=>a.lane-b.lane);
           const bypassYs=e.compound?Object.fromEntries(OBJECTS.filter(o=>!e.portObjects.includes(o)).map(o=>[o,rows[lanes.indexOf(o)]])):{};
@@ -180,6 +187,6 @@
       return {boxes,crossings,points,width,output:lanes,ordered};
     }
   }
-  DiagramModel.OBJECTS=OBJECTS;DiagramModel.ROWS=ROWS;DiagramModel.PAIRS=PAIRS;DiagramModel.MAX_CROSSINGS=MAX_CROSSINGS;scope.DiagramModel=DiagramModel;
+  DiagramModel.SOCIAL_SPEC=SOCIAL_SPEC;DiagramModel.OBJECTS=OBJECTS;DiagramModel.ROWS=ROWS;DiagramModel.PAIRS=PAIRS;DiagramModel.MAX_CROSSINGS=MAX_CROSSINGS;scope.DiagramModel=DiagramModel;
   if(typeof module!=='undefined'&&module.exports)module.exports=DiagramModel;
 })(typeof globalThis!=='undefined'?globalThis:this);
