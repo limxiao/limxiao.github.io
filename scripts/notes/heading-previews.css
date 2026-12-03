@@ -1,0 +1,180 @@
+/* Local catalogue derived from the 16 LaTeX environment samples. */
+.heading-preview-index-head h1 {
+  margin: 0;
+  font: 800 clamp(2.15rem, 5vw, 3.8rem)/1.18 var(--sans);
+  letter-spacing: -.045em;
+}
+.heading-preview-index-head { padding-block-end: .55rem; border-block-end: 2px solid var(--ink); }
+.heading-preview-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 1fr));
+  column-gap: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.heading-preview-list li { border-block-end: 1px solid var(--rule); padding: 1rem 0; }
+.heading-preview-list a { font-weight: 800; }
+.heading-preview-list p { margin: .3em 0 0; color: var(--muted); }
+.heading-preview-nav { display: flex; flex-wrap: wrap; gap: .7rem 1.2rem; font-size: .85rem; }
+
+[data-heading-design] .formal-statement {
+  border-inline-start: 0;
+  padding-inline: 0;
+}
+[data-heading-design] .formal-statement > .environment-heading {
+  color: var(--ink);
+  line-height: 1.45;
+  text-align: start;
+}
+[data-heading-design] .formal-statement .environment-name { color: inherit; }
+
+/* 01–04: placement and typography. */
+[data-heading-design="01"] .formal-statement > .environment-heading:has(+ p),
+[data-heading-design="01"] .formal-statement > .environment-heading + p { display: inline; }
+[data-heading-design="01"] .formal-statement > .environment-heading { margin-inline-end: .55em; }
+
+[data-heading-design="02"] .formal-statement .environment-english {
+  display: block;
+  color: var(--statement-ink);
+  font: 800 .65em/1.4 var(--sans);
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+[data-heading-design="02"] .formal-statement > .environment-heading { font-size: 1.17em; }
+
+[data-heading-design="03"] .formal-statement > .environment-heading {
+  margin-block-end: .85em;
+  text-align: center;
+  font-size: 1.1em;
+}
+
+[data-heading-design="04"] .formal-statement { padding-inline-start: 5rem; }
+[data-heading-design="04"] .formal-statement > .environment-heading { position: relative; min-height: 1.3em; }
+[data-heading-design="04"] .formal-statement .environment-label {
+  position: absolute;
+  inset-block-start: .13em;
+  inset-inline-start: -5rem;
+  max-width: 4.75rem;
+  color: var(--statement-ink);
+  font: 800 .82em/1.4 var(--sans);
+}
+[data-heading-design="04"] .formal-statement .environment-name { font-weight: 700; }
+
+/* 05–08: rules and contrast. */
+[data-heading-design="05"] .formal-statement > .environment-heading {
+  border-block-start: 1px solid var(--ink);
+  padding-block-start: .5em;
+  font-family: var(--sans);
+}
+
+[data-heading-design="06"] .formal-statement > .environment-heading {
+  position: relative;
+  padding: .55em .7em;
+}
+[data-heading-design="06"] .formal-statement > .environment-heading::before,
+[data-heading-design="06"] .formal-statement > .environment-heading::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 9px;
+  border-inline: 1px solid var(--statement-ink);
+  pointer-events: none;
+  background: linear-gradient(var(--statement-ink), var(--statement-ink)) left var(--corner-edge) / 9px 1px no-repeat,
+              linear-gradient(var(--statement-ink), var(--statement-ink)) right var(--corner-edge) / 9px 1px no-repeat;
+}
+[data-heading-design="06"] .formal-statement > .environment-heading::before { inset-block-start: 0; --corner-edge: top; }
+[data-heading-design="06"] .formal-statement > .environment-heading::after { inset-block-end: 0; --corner-edge: bottom; }
+
+[data-heading-design="07"] .formal-statement { --heading-accent: #275c4a; }
+[data-heading-design="07"] .env-proposition { --heading-accent: #524686; }
+[data-heading-design="07"] .env-theorem { --heading-accent: #913921; }
+[data-heading-design="07"] .env-lemma { --heading-accent: #385570; }
+[data-heading-design="07"] .formal-statement > .environment-heading {
+  border-inline-start: 3px solid var(--heading-accent);
+  padding: .2em .65em;
+}
+[data-heading-design="07"] .formal-statement .environment-label { color: var(--heading-accent); }
+
+[data-heading-design="08"] .formal-statement > .environment-heading {
+  background: var(--ink);
+  color: var(--paper);
+  padding: .45em .7em;
+  font-family: var(--sans);
+}
+
+/* 09–12: tabs, surfaces and labels. */
+[data-heading-design="09"] .formal-statement > .environment-heading { padding-inline-start: 2.55em; position: relative; }
+[data-heading-design="09"] .formal-statement .environment-initial {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: grid;
+  place-items: center;
+  width: 1.95em;
+  aspect-ratio: 1;
+  color: var(--ink);
+  background: var(--red);
+  border: 1px solid var(--ink);
+  font: 800 .93em/1 var(--sans);
+}
+
+[data-heading-design="10"] .formal-statement > .environment-heading {
+  background: var(--statement-tint);
+  padding: .48em .75em;
+}
+[data-heading-design="10"] .formal-statement .environment-label { color: var(--statement-ink); }
+
+[data-heading-design="12"] .formal-statement > .environment-heading {
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--statement-tint);
+  font-family: var(--sans);
+}
+[data-heading-design="12"] .formal-statement .environment-label {
+  padding: .48em .7em;
+  background: var(--statement-ink);
+  color: var(--paper);
+}
+[data-heading-design="12"] .formal-statement .environment-name { flex: 1 1 12em; min-width: 0; padding: .48em .65em; }
+
+/* 13–16: heading hierarchy and connections within the main column. */
+[data-heading-design="13"] .formal-statement > .environment-heading {
+  display: grid;
+  grid-template-columns: minmax(4.3em, max-content) minmax(0, 1fr);
+  gap: .5em;
+  border-block-end: 1px dashed var(--muted);
+  padding-block-end: .4em;
+  font-family: var(--sans);
+}
+[data-heading-design="13"] .formal-statement .environment-label { color: var(--statement-ink); }
+[data-heading-design="13"] .formal-statement .environment-name { font-weight: 750; }
+
+[data-heading-design="14"] .formal-statement .environment-label { color: var(--statement-ink); }
+
+[data-heading-design="15"] .env-theorem > .environment-heading {
+  background: var(--statement-tint);
+  padding: .5em .6em;
+  color: var(--statement-ink);
+}
+
+[data-heading-design="16"] .formal-statement {
+  padding-inline-start: 1rem;
+  border-inline-start: 1px solid var(--statement-ink);
+}
+[data-heading-design="16"] .formal-statement > .environment-heading::before {
+  position: absolute;
+  inset-inline-start: -4.5px;
+  inset-block-start: .52em;
+  content: "";
+  width: 8px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--statement-ink);
+}
+
+:is([data-heading-design="04"], [data-heading-design="12"], [data-heading-design="13"])
+  .formal-statement .environment-paren { display: none; }
+
+@media print {
+  .heading-preview-nav { display: none; }
+}
