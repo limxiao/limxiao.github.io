@@ -175,6 +175,37 @@ class NotesTest(unittest.TestCase):
         self.assertNotIn('private-note', (preview / 'sitemap.xml').read_text())
         self.assertNotIn('private-note', (preview / 'notes/feed.xml').read_text())
 
+    def test_chapters_have_nested_urls_and_share_media_without_extra_feed_entries(self):
+        original = self.public.read_text()
+        first, second = [self.public.with_name(name + '.md') for name in ('one', 'two')]
+        root = self.site / '_site'
+        parent = root / 'notes/articles/public-note'
+        try:
+            self.public.write_text(METADATA.replace('title: 交換射の検証',
+                'title: 交換射の検証\nchapters: {one: 第1回, two: 第2回}') + '概要')
+            first.write_text('第一講の内容\n\n![交換射](wire.svg)')
+            second.write_text('第二講の内容')
+            self.build('--dist')
+            overview = (parent / 'index.html').read_text()
+            self.assertNotIn('第一講の内容', overview)
+            self.assertIn('id="ref-sec:one" href="one/">第1回', overview)
+            self.assertIn('href="two/">第2回', overview)
+            page = (parent / 'one/index.html').read_text()
+            self.assertIn('href="../two/"', page)
+            self.assertIn('href="../"', page)
+            self.assertIn('src="../media/wire.svg"', page)
+            self.assertIn('href="../one/"', (parent / 'two/index.html').read_text())
+            self.assertTrue((parent / 'media/wire.svg').is_file())
+            self.assertIn('public-note/one/', (root / 'sitemap.xml').read_text())
+            for path in ('notes/feed.xml', 'notes/index.html'):
+                self.assertNotIn('public-note/one/', (root / path).read_text())
+        finally:
+            self.public.write_text(original)
+            first.unlink(missing_ok=True)
+            second.unlink(missing_ok=True)
+            self.build('--dist')
+        self.assertFalse((parent / 'one').exists())
+
     def test_removed_asset_is_pruned_and_revision_keeps_url(self):
         source = self.public.read_text()
         chapter = self.site / '_site/notes/articles/public-note'

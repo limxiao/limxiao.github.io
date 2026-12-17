@@ -125,6 +125,11 @@
     }
     const target = document.getElementById(id);
     if (!target) return;
+    // Preserve shared section links when a single article becomes a series.
+    if (target.matches('.chapter-index a[href]')) {
+      location.replace(target.href);
+      return;
+    }
     let changed = false;
     for (let parent = target.parentElement; parent; parent = parent.parentElement) {
       if (parent.matches('details:not([open])')) {

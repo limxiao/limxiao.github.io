@@ -338,6 +338,37 @@
   .note-table thead th { overflow-wrap: anywhere; }
   .note-equation .katex { font-size: 1em; }
 }
+/* A series has one overview; individual chapters keep the normal handout layout. */
+.note-layout.series-index {
+  max-width: 56rem; grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "breadcrumb" "title" "body"; row-gap: .8rem;
+}
+@media screen and (min-width: 761px) {
+  .note-layout.series-index { padding-top: 7.5rem; }
+}
+.series-index .note-title { padding-bottom: .2rem; }
+.series-index .note-context:not(:has(.preview-notice)) { display: none; }
+.series-index .note-breadcrumb { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .45rem; }
+.series-index .note-share { font-size: .75rem; }
+.series-index .note-share button { font-size: .75rem; min-height: 2rem; padding: .35rem .75rem; }
+.series-index .note-body { display: block; }
+.series-index .note-title h1 { font-size: clamp(1.65rem, 3.9vw, 2.4rem); }
+.chapter-index ol { padding: 0; margin: 1rem 0 0; list-style: none; border-top: 1px solid var(--ink); }
+.chapter-index li { border-bottom: 1px solid var(--rule); }
+.notes-page .chapter-index a[href] {
+  display: flex; align-items: center; justify-content: space-between; gap: .7em;
+  padding: .7em .45em; font-weight: 700; line-height: 1.55; text-decoration: none;
+}
+.chapter-index a::after { content: "→"; color: var(--statement-ink); }
+.chapter-index a:is(:hover, :focus-visible, :target) { background: var(--statement-tint); }
+.note-body > .chapter-links {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between;
+  gap: .75rem 1.25rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--ink);
+  font: 700 .9rem/1.65 var(--sans);
+}
+@media (max-width: 760px) {
+  .note-body > .chapter-links { flex-direction: column; }
+}
 @media print {
   @page { margin: 16mm 17mm; }
   .notes-page .site-header, .notes-page .site-footer, .note-share, .notes-filters,

@@ -49,6 +49,7 @@ class Note:
     path: Path
     meta: dict
     source: str
+    chapter: str = ''
 
     @property
     def slug(self):
@@ -56,7 +57,24 @@ class Note:
 
     @property
     def url(self):
+        return self.root_url + (self.chapter + '/' if self.chapter else '')
+
+    @property
+    def root_url(self):
         return f'{NOTES_PATH}{self.slug}/'
+
+    def children(self):
+        for slug, title in self.meta.get('chapters', {}).items():
+            path = self.path.with_name(slug + '.md')
+            if not path.is_file() or path.is_symlink():
+                raise ValueError(f'Missing or linked chapter: {path.name}')
+            source = path.read_text(encoding='utf-8').strip()
+            if not source or source.startswith('---'):
+                raise ValueError(f'Expected chapter body without front matter: {path.name}')
+            meta = dict(self.meta, title=title, related=[], revisions=[])
+            meta.pop('subtitle', None)
+            meta.pop('og_image', None)
+            yield Note(path, meta, source, slug)
 
     @property
     def public(self):
@@ -119,7 +137,7 @@ def read_note(path, public):
     except yaml.YAMLError as error:
         raise ValueError(f'Invalid YAML: {error}') from error
     fields = {'title', 'subtitle', 'summary', 'language', 'kind', 'status', 'fields', 'tags',
-              'published', 'updated', 'scheduled', 'revisions', 'related', 'og_image', 'statement_numbering'}
+              'published', 'updated', 'scheduled', 'revisions', 'related', 'og_image', 'statement_numbering', 'chapters'}
     require(isinstance(data, dict), 'Front matter must be a map')
     require(not (data.keys() - fields), f'Unknown front matter field: {data.keys() - fields}')
     for field in ['title', 'summary']:
@@ -155,6 +173,11 @@ def read_note(path, public):
         require(previous <= item['date'] <= data.get('updated', item['date'])
                 and item['date'] >= data.get('published', ''), 'Revision dates are out of order or range')
         previous = item['date']
+    chapters = data.get('chapters', {})
+    require(isinstance(chapters, dict), 'chapters must map page slugs to titles')
+    for slug, title in chapters.items():
+        require(is_text(slug) and re.fullmatch(SLUG, slug) and slug not in ('index', 'media')
+                and is_text(title), 'Invalid chapter slug or title')
     return Note(path, data, match[2] or '')
 
 
@@ -294,7 +317,7 @@ class Article:
         if not file.is_file() or file.is_symlink() or file.parent.is_symlink():
             raise ValueError(f'Missing or linked figure file: media/{name}')
         self.assets[name] = file
-        return f'media/{name}'
+        return ('../' if self.note.chapter else '') + f'media/{name}'
 
     def add_ref(self, key, label):
         if key in self.refs:

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>第3回　モノイダル圏 — Kazuhiro Kawate</title><meta name="description" content="AIモデルを部品に分けたとき、各部品の働きから全体の振る舞いをどう説明できるか。射の合成からストリング図式、確率的な処理を経て、合成的モデルと解釈の定義を読む。"><link rel="canonical" href="https://limxiao.github.io/notes/articles/compositional-xai/lecture-03/"><meta property="og:type" content="article"><meta property="og:site_name" content="Kazuhiro Kawate"><meta property="og:title" content="第3回　モノイダル圏"><meta property="og:description" content="AIモデルを部品に分けたとき、各部品の働きから全体の振る舞いをどう説明できるか。射の合成からストリング図式、確率的な処理を経て、合成的モデルと解釈の定義を読む。"><meta property="og:url" content="https://limxiao.github.io/notes/articles/compositional-xai/lecture-03/"><meta property="og:image" content="https://limxiao.github.io/assets/notes-share.png"><meta property="og:image:alt" content="Kazuhiro Kawate — 研究ノート"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-17T00:00:00+09:00"><meta property="article:modified_time" content="2026-12-17T00:00:00+09:00"><link rel="icon" href="../../../../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../../../../assets/style.css?v=63cb92358676"><link rel="stylesheet" href="../../../../assets/notes.css?v=6a6561537c1c"><link rel="stylesheet" href="../../../../notes/katex/katex.min.css"><link rel="alternate" type="application/atom+xml" title="研究ノート" href="../../../../notes/feed.xml"><script src="../../../../assets/notes.js?v=f9706754aa19" defer></script></head>
+<body class="article-page notes-page"><a class="skip-link" href="#article-body">本文へスキップ</a><header class="site-header"><a class="identity" href="../../../../index.html" aria-label="Kazuhiro Kawate ホーム"><svg viewBox="0 0 38 24" aria-hidden="true"><path d="M0 6h10c8 0 10 12 18 12h10M0 18h10C18 18 20 6 28 6h10"/><path class="mark-bridge" d="M14 7c4 2 6 6 10 8"/></svg></a><nav aria-label="メインナビゲーション"><a href="../../../../guide/"  >Guide</a><a href="../../../../about/"  >About</a><a href="../../../../research/"  >Research</a><a href="../../../../projects/"  >Projects</a><a href="../../../../notes/"  aria-current=page>Notes</a></nav><a class="github-link" href="https://github.com/limxiao" aria-label="GitHubプロフィール"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v11m0-7h10m0 0v-4m0 4v7c0 3-2 5-5 5H7"/><circle cx="7" cy="3" r="2"/><circle cx="17" cy="3" r="2"/><circle cx="7" cy="19" r="2"/></svg></a></header><main class="article-layout note-layout"><div class="note-breadcrumb"><a class="notes-back" href="../">← 講義一覧へ戻る</a></div><header class="note-title"><div class="note-context"><p class="note-kicker">論文講読<span>公開</span></p></div><h1>第3回　モノイダル圏</h1><div class="note-meta"><div><p class="notes-dates"><span>公開 <time datetime="2026-12-17">2026-12-17</time></span><span>更新 <time datetime="2026-12-17">2026-12-17</time></span></p><p class="note-taxonomy">圏論 · 人工知能 · モノイダル圏 · ストリング図式 · 説明可能なAI · 輪読会 · 日本語</p></div><div class="note-share" data-share="https://limxiao.github.io/notes/articles/compositional-xai/lecture-03/"></div></div></header><article class="note-body" id="article-body" tabindex="-1" style="--note-main-share: 67fr; --note-side-share: 33fr"><p><strong>複数の処理をどう組み合わせるか。</strong>　対応箇所　<a href="https://arxiv.org/pdf/2406.17583#page=15">§3</a></p>
+<div class="note-columns">
+<div class="note-main-column">
+<p><strong>講義内容</strong></p>
+<ol>
+<li>関手と構造保存の復習</li>
+<li>並列合成を導入する動機</li>
+<li>モノイダル積</li>
+<li>単位対象</li>
+<li>結合子・単位子・厳密化の考え方</li>
+<li>対称モノイダル圏</li>
+<li>交換法則</li>
+<li>モノイダル関手</li>
+<li>理解確認</li>
+</ol>
+</div>
+<aside class="note-side-column" aria-label="補助欄">
+<div class="note-decoration note-decoration-tint">
+<p><strong>到達目標</strong></p>
+<p>逐次合成と並列合成を統一的に理解する。</p>
+</div>
+</aside>
+</div>
+<details class="note-disclosure"><summary>用語と重要度（第3回）</summary>
+<div class="note-scroll note-table" tabindex="0" role="group" aria-label="表 · 左右にスクロールできます"><table>
+<thead>
+<tr>
+<th>概念</th>
+<th>英語</th>
+<th>重要度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>モノイダル圏</td>
+<td>Monoidal category</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>モノイダル積</td>
+<td>Monoidal product</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>単位対象</td>
+<td>Monoidal unit</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>双関手</td>
+<td>Bifunctor</td>
+<td>★★★★☆</td>
+</tr>
+<tr>
+<td>結合子</td>
+<td>Associator</td>
+<td>★★★☆☆</td>
+</tr>
+<tr>
+<td>左・右単位子</td>
+<td>Left / Right unitor</td>
+<td>★★★☆☆</td>
+</tr>
+<tr>
+<td>対称性</td>
+<td>Symmetry</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>厳密モノイダル圏</td>
+<td>Strict monoidal category</td>
+<td>★★★★☆</td>
+</tr>
+<tr>
+<td>対称モノイダル圏</td>
+<td>Symmetric monoidal category</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>モノイダル関手</td>
+<td>Monoidal functor</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>交換法則</td>
+<td>Interchange law</td>
+<td>★★★★★</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<div class="note-columns">
+<div class="note-main-column">
+<p><strong>逐次合成と並列合成。</strong> <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>:</mo><mi>A</mi><mo>→</mo><mi>B</mi></mrow><annotation encoding="application/x-tex">f:A\to B</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span> と <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>:</mo><mi>B</mi><mo>→</mo><mi>C</mi></mrow><annotation encoding="application/x-tex">g:B\to C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> を順につなぐと <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>∘</mo><mi>f</mi><mo>:</mo><mi>A</mi><mo>→</mo><mi>C</mi></mrow><annotation encoding="application/x-tex">g\circ f:A\to C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6389em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">∘</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> になる。一方、<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>:</mo><mi>A</mi><mo>→</mo><mi>C</mi></mrow><annotation encoding="application/x-tex">u:A\to C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span> と <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>:</mo><mi>B</mi><mo>→</mo><mi>D</mi></mrow><annotation encoding="application/x-tex">v:B\to D</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span></span></span></span> を並べると <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>⊗</mo><mi>v</mi><mo>:</mo><mi>A</mi><mo>⊗</mo><mi>B</mi><mo>→</mo><mi>C</mi><mo>⊗</mo><mi>D</mi></mrow><annotation encoding="application/x-tex">u\otimes v:A\otimes B\to C\otimes D</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⊗</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⊗</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⊗</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span></span></span></span> になる。両方の合成を結ぶのが交換法則である。</p>
+<div class="equation-row"><div class="note-scroll note-equation" tabindex="0" role="group" aria-label="数式  · 左右にスクロールできます"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>g</mi><mn>1</mn></msub><mo>⊗</mo><msub><mi>g</mi><mn>2</mn></msub><mo stretchy="false">)</mo><mo>∘</mo><mo stretchy="false">(</mo><msub><mi>f</mi><mn>1</mn></msub><mo>⊗</mo><msub><mi>f</mi><mn>2</mn></msub><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">(</mo><msub><mi>g</mi><mn>1</mn></msub><mo>∘</mo><msub><mi>f</mi><mn>1</mn></msub><mo stretchy="false">)</mo><mo>⊗</mo><mo stretchy="false">(</mo><msub><mi>g</mi><mn>2</mn></msub><mo>∘</mo><msub><mi>f</mi><mn>2</mn></msub><mo stretchy="false">)</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">(g_1\otimes g_2)\circ(f_1\otimes f_2)
+=(g_1\circ f_1)\otimes(g_2\circ f_2).</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⊗</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">∘</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⊗</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">∘</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⊗</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">∘</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord">.</span></span></span></span></span></div>
+</div>
+<div class="note-scroll note-table" tabindex="0" role="group" aria-label="表 · 左右にスクロールできます"><table>
+<thead>
+<tr>
+<th>圏</th>
+<th>射</th>
+<th>モノイダル積</th>
+<th>単位対象</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">S</mi><mi mathvariant="bold">e</mi><mi mathvariant="bold">t</mi></mrow><annotation encoding="application/x-tex">\mathbf{Set}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6861em;"></span><span class="mord"><span class="mord mathbf">Set</span></span></span></span></span></td>
+<td>関数</td>
+<td>直積</td>
+<td>一点集合</td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">F</mi><mi mathvariant="bold">i</mi><mi mathvariant="bold">n</mi><mi mathvariant="bold">V</mi><mi mathvariant="bold">e</mi><mi mathvariant="bold">c</mi><mi mathvariant="bold">t</mi></mrow><annotation encoding="application/x-tex">\mathbf{FinVect}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathbf">FinVect</span></span></span></span></span></td>
+<td>線形写像</td>
+<td>テンソル積</td>
+<td>基礎体</td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">F</mi><mi mathvariant="bold">i</mi><mi mathvariant="bold">n</mi><mi mathvariant="bold">V</mi><mi mathvariant="bold">e</mi><mi mathvariant="bold">c</mi><mi mathvariant="bold">t</mi></mrow><annotation encoding="application/x-tex">\mathbf{FinVect}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathbf">FinVect</span></span></span></span></span></td>
+<td>線形写像</td>
+<td>直和</td>
+<td>零空間</td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">F</mi><mi mathvariant="bold">S</mi><mi mathvariant="bold">t</mi><mi mathvariant="bold">o</mi><mi mathvariant="bold">c</mi><mi mathvariant="bold">h</mi></mrow><annotation encoding="application/x-tex">\mathbf{FStoch}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathbf">FStoch</span></span></span></span></span></td>
+<td>確率的行列</td>
+<td>対象の直積</td>
+<td>一点集合</td>
+</tr>
+</tbody>
+</table></div>
+<p>同じ有限次元ベクトル空間の圏にも異なるモノイダル構造を入れられる。五角形公理と三角形公理は概要を紹介し、整合性定理の証明は省略する。</p>
+</div>
+<aside class="note-side-column" aria-label="補助欄">
+<div class="note-decoration note-decoration-tint">
+<p><strong>演習例</strong></p>
+<ul>
+<li>モノイダル積を含む射の始域・終域を答える。</li>
+<li>Setで並列合成を計算する。</li>
+<li>テンソル積と直和の違いを確認する。</li>
+<li>交換法則を具体的な関数で確かめる。</li>
+</ul>
+</div>
+</aside>
+</div>
+<nav class="chapter-links" aria-label="講義一覧"><a href="../lecture-02/">← 第2回　関手・自由圏・構文と意味論</a><a href="../">講義一覧</a><a href="../lecture-04/">第4回　ストリング図式と図式的推論 →</a></nav></article></main><footer class="site-footer"><a href="../../../../index.html">Kazuhiro Kawate</a><span>Mathematics · Linguistics · Computer Science</span><span>© 2026 Kazuhiro Kawate</span></footer></body></html>

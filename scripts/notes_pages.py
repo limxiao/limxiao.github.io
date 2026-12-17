@@ -199,10 +199,32 @@ def optional_sections(note, notes):
     return ''.join(parts)
 
 
+def chapter_links(note):
+    chapters = note.meta.get('chapters')
+    if not chapters:
+        return ''
+    label = note.localize(('講義一覧', 'Contents'))
+    if not note.chapter:
+        rows = ''.join(f'<li><a id="ref-sec:{slug}" href="{slug}/">{escape(title)}</a></li>'
+                       for slug, title in chapters.items())
+        return f'<nav class="chapter-index" aria-label="{label}"><ol>{rows}</ol></nav>'
+
+    slugs = list(chapters)
+    i = slugs.index(note.chapter)
+    links = [anchor('../', label)]
+    if i:
+        prev = slugs[i - 1]
+        links.insert(0, anchor(f'../{prev}/', '← ' + chapters[prev]))
+    if i + 1 < len(slugs):
+        nxt = slugs[i + 1]
+        links.append(anchor(f'../{nxt}/', chapters[nxt] + ' →'))
+    return f'<nav class="chapter-links" aria-label="{label}">' + ''.join(links) + '</nav>'
+
+
 def article_page(article, body, all_notes, header, footer, version, preview, *, design=None):
     note = article.note
     meta = note.meta
-    prefix = '../../../'
+    prefix = '../../../../' if note.chapter else '../../../'
     subtitle = f'<p class="note-subtitle">{escape(meta["subtitle"])}</p>' if meta.get('subtitle') else ''
     references = article.sources_html()
     nav = toc_html(article.toc, 'class="footnotes"' in body, bool(references), note)
@@ -224,6 +246,9 @@ def article_page(article, body, all_notes, header, footer, version, preview, *, 
     private = (f'<p class="preview-notice" role="note">{note.localize(("ローカルプレビュー", "Local preview"))}'
                f' · {note.status}</p>') if not note.public else ''
     index_link = '← 16案の一覧' if design else note.localize(('← 研究ノート一覧', '← Research notes'))
+    if note.chapter:
+        back = '../'
+        index_link = note.localize(('← 講義一覧へ戻る', '← Contents'))
     skip = note.localize(('本文へスキップ', 'Skip to article'))
     byline = '<p class="notes-dates">' + dates(note) + '</p>' if dates(note) else ''
     taxonomy = badges(meta['fields'] + meta['tags'] + [LANGUAGES[meta['language']]])
@@ -234,17 +259,24 @@ def article_page(article, body, all_notes, header, footer, version, preview, *, 
     if article.column_ratio:
         main_share, side_share = article.column_ratio
         ratio = f' style="--note-main-share: {main_share}fr; --note-side-share: {side_share}fr"'
+    series = bool(meta.get('chapters'))
+    share = ''
+    if series and not note.chapter:
+        subtitle = note_meta = ''
+        share = f'<div class="note-share" data-share="{locator}"></div>'
+    summary_html = '' if series else f'<p class="note-summary">{escape(summary)}</p>'
+    layout = 'note-layout series-index' if series and not note.chapter else 'note-layout'
     body = body or f'<p>{note.localize(("本文は準備中です。", "The article is in preparation."))}</p>'
     return (head + f'<body class="article-page notes-page"{design_attr}>'
             f'<a class="skip-link" href="#article-body">{skip}</a>' + header(prefix, 'notes')
-            + '<main class="article-layout note-layout"><div class="note-breadcrumb">'
-            f'<a class="notes-back" href="{back}">{index_link}</a></div>'
+            + f'<main class="article-layout {layout}"><div class="note-breadcrumb">'
+            f'<a class="notes-back" href="{back}">{index_link}</a>{share}</div>'
             f'<header class="note-title"><div class="note-context"><p class="note-kicker">{note.kind}'
             + (f'<span>{note.status}</span>' if note.public else '') + f'</p>{private}</div>'
             f'<h1>{escape(title)}</h1>{subtitle}'
-            f'<p class="note-summary">{escape(summary)}</p>{note_meta}</header>'
+            f'{summary_html}{note_meta}</header>'
             f'{nav}<article class="note-body" id="article-body" tabindex="-1"{ratio}>{body}{references}'
-            + optional_sections(note, all_notes)
+            + chapter_links(note) + optional_sections(note, all_notes)
             + '</article></main>' + footer(prefix) + '</body></html>\n')
 
 
@@ -330,19 +362,20 @@ def heading_preview_pages(root, header, footer, version):
 def build_notes(root, preview, header, footer, version, sections):
     notes = load_notes(root, preview)
     public = [note for note in notes if note.public]
+    pages = [page for note in notes for page in (note, *note.children())]
     section_number, section_title = next(
         (number, title) for number, (slug, _, title, *_) in enumerate(sections, 1) if slug == 'notes')
     html = {'notes/index.html': index_page(notes, header, footer, version, preview, section_number, section_title),
-            'notes/feed.xml': feed(public), 'sitemap.xml': sitemap(public, sections)}
+            'notes/feed.xml': feed(public), 'sitemap.xml': sitemap([p for p in pages if p.public], sections)}
     assets = {}
     has_math = False
     notes_by_slug = {note.slug: note for note in notes}
-    for note in notes:
+    for note in pages:
         try:
             article = Article(note)
             body = article.render()
             html[note.url + 'index.html'] = article_page(article, body, notes_by_slug, header, footer, version, preview)
-            assets.update({note.url + 'media/' + name: file for name, file in article.assets.items()})
+            assets.update({note.root_url + 'media/' + name: file for name, file in article.assets.items()})
             has_math |= bool(article.formulas)
         except (TypeError, ValueError) as error:
             raise ValueError(f'{note.path.relative_to(root)}: {error}') from error

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>第6回　合成的モデルと解釈可能性 — Kazuhiro Kawate</title><meta name="description" content="AIモデルを部品に分けたとき、各部品の働きから全体の振る舞いをどう説明できるか。射の合成からストリング図式、確率的な処理を経て、合成的モデルと解釈の定義を読む。"><link rel="canonical" href="https://limxiao.github.io/notes/articles/compositional-xai/lecture-06/"><meta property="og:type" content="article"><meta property="og:site_name" content="Kazuhiro Kawate"><meta property="og:title" content="第6回　合成的モデルと解釈可能性"><meta property="og:description" content="AIモデルを部品に分けたとき、各部品の働きから全体の振る舞いをどう説明できるか。射の合成からストリング図式、確率的な処理を経て、合成的モデルと解釈の定義を読む。"><meta property="og:url" content="https://limxiao.github.io/notes/articles/compositional-xai/lecture-06/"><meta property="og:image" content="https://limxiao.github.io/assets/notes-share.png"><meta property="og:image:alt" content="Kazuhiro Kawate — 研究ノート"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-17T00:00:00+09:00"><meta property="article:modified_time" content="2026-12-17T00:00:00+09:00"><link rel="icon" href="../../../../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../../../../assets/style.css?v=63cb92358676"><link rel="stylesheet" href="../../../../assets/notes.css?v=6a6561537c1c"><link rel="stylesheet" href="../../../../notes/katex/katex.min.css"><link rel="alternate" type="application/atom+xml" title="研究ノート" href="../../../../notes/feed.xml"><script src="../../../../assets/notes.js?v=f9706754aa19" defer></script></head>
+<body class="article-page notes-page"><a class="skip-link" href="#article-body">本文へスキップ</a><header class="site-header"><a class="identity" href="../../../../index.html" aria-label="Kazuhiro Kawate ホーム"><svg viewBox="0 0 38 24" aria-hidden="true"><path d="M0 6h10c8 0 10 12 18 12h10M0 18h10C18 18 20 6 28 6h10"/><path class="mark-bridge" d="M14 7c4 2 6 6 10 8"/></svg></a><nav aria-label="メインナビゲーション"><a href="../../../../guide/"  >Guide</a><a href="../../../../about/"  >About</a><a href="../../../../research/"  >Research</a><a href="../../../../projects/"  >Projects</a><a href="../../../../notes/"  aria-current=page>Notes</a></nav><a class="github-link" href="https://github.com/limxiao" aria-label="GitHubプロフィール"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v11m0-7h10m0 0v-4m0 4v7c0 3-2 5-5 5H7"/><circle cx="7" cy="3" r="2"/><circle cx="17" cy="3" r="2"/><circle cx="7" cy="19" r="2"/></svg></a></header><main class="article-layout note-layout"><div class="note-breadcrumb"><a class="notes-back" href="../">← 講義一覧へ戻る</a></div><header class="note-title"><div class="note-context"><p class="note-kicker">論文講読<span>公開</span></p></div><h1>第6回　合成的モデルと解釈可能性</h1><div class="note-meta"><div><p class="notes-dates"><span>公開 <time datetime="2026-12-17">2026-12-17</time></span><span>更新 <time datetime="2026-12-17">2026-12-17</time></span></p><p class="note-taxonomy">圏論 · 人工知能 · モノイダル圏 · ストリング図式 · 説明可能なAI · 輪読会 · 日本語</p></div><div class="note-share" data-share="https://limxiao.github.io/notes/articles/compositional-xai/lecture-06/"></div></div></header><details class="note-toc" open><summary>目次</summary><nav aria-label="目次"><ol><li><span>1</span> <a href="#ref-sec:goals">全6回の振り返り</a></li><li><a href="#references">参考文献</a></li></ol></nav></details><article class="note-body" id="article-body" tabindex="-1" style="--note-main-share: 67fr; --note-side-share: 33fr"><p><strong>モデルの構造・計算・人間による解釈をどう結びつけるか。</strong>　対応箇所　<a href="https://arxiv.org/pdf/2406.17583#page=22">§4</a>・<a href="https://arxiv.org/pdf/2406.17583#page=24">§4.1</a></p>
+<div class="note-columns">
+<div class="note-main-column">
+<p><strong>講義内容</strong></p>
+<ol>
+<li>第1〜5回の総復習</li>
+<li>モノイダルシグネチャと生成子</li>
+<li>自由モノイダル圏の構成</li>
+<li>表現関手と構文・意味の対応</li>
+<li>Definition 5の精読</li>
+<li>Definition 7の精読</li>
+<li>簡単なAIモデルを用いた総合演習</li>
+<li>質疑と輪読への接続</li>
+</ol>
+</div>
+<aside class="note-side-column" aria-label="補助欄">
+<div class="note-decoration note-decoration-tint">
+<p><strong>到達目標</strong></p>
+<p>論文の中心的な定義を自力で読み、具体例に適用する。</p>
+</div>
+</aside>
+</div>
+<details class="note-disclosure"><summary>用語と重要度（第6回）</summary>
+<div class="note-scroll note-table" tabindex="0" role="group" aria-label="表 · 左右にスクロールできます"><table>
+<thead>
+<tr>
+<th>概念</th>
+<th>英語</th>
+<th>重要度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>モノイダルシグネチャ</td>
+<td>Monoidal signature</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>生成子</td>
+<td>Generator</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>自由モノイダル圏</td>
+<td>Free monoidal category</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>表現関手</td>
+<td>Representation functor</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>合成的モデル</td>
+<td>Compositional model</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>解釈</td>
+<td>Interpretation</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>抽象的解釈</td>
+<td>Abstract interpretation</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>具体的解釈</td>
+<td>Concrete interpretation</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>部分的解釈</td>
+<td>Partial interpretation</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>完全な解釈</td>
+<td>Complete interpretation</td>
+<td>★★★★★</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<div class="note-columns">
+<div class="note-main-column">
+<p><strong>合成的モデルを読む。</strong> <a href="https://arxiv.org/pdf/2406.17583#page=22">Definition 5（p.22）</a> では、モデルを三つの要素で表す。</p>
+<div class="equation-row"><div class="note-scroll note-equation" tabindex="0" role="group" aria-label="数式  · 左右にスクロールできます"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>M</mi><mo>=</mo><mo stretchy="false">(</mo><mi>G</mi><mo separator="true">,</mo><mi mathvariant="script">C</mi><mo separator="true">,</mo><mo mathvariant="normal" lspace="0em" rspace="0em">⟦</mo><mo>−</mo><mo mathvariant="normal" lspace="0em" rspace="0em">⟧</mo><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mo mathvariant="normal" lspace="0em" rspace="0em">⟦</mo><mo>−</mo><mo mathvariant="normal" lspace="0em" rspace="0em">⟧</mo><mo>:</mo><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">e</mi></mrow><mo stretchy="false">(</mo><mi>G</mi><mo stretchy="false">)</mo><mo>→</mo><mi mathvariant="script">C</mi><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">M=(G,\mathcal C,\llbracket-\rrbracket),\qquad
+\llbracket-\rrbracket:\mathrm{Free}(G)\to\mathcal C.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">G</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathcal" style="margin-right:0.0583em;">C</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mopen"><span class="mopen">[</span><span class="mspace" style="margin-right:-0.1778em;"></span><span class="mopen">[</span></span><span class="mord">−</span><span class="mclose"><span class="mclose">]</span><span class="mspace" style="margin-right:-0.1778em;"></span><span class="mclose">]</span></span><span class="mclose">)</span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mopen"><span class="mopen">[</span><span class="mspace" style="margin-right:-0.1778em;"></span><span class="mopen">[</span></span><span class="mord">−</span><span class="mclose"><span class="mclose">]</span><span class="mspace" style="margin-right:-0.1778em;"></span><span class="mclose">]</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathrm">Free</span></span><span class="mopen">(</span><span class="mord mathnormal">G</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathcal" style="margin-right:0.0583em;">C</span><span class="mord">.</span></span></span></span></span></div>
+</div>
+<div class="note-scroll note-table" tabindex="0" role="group" aria-label="表 · 左右にスクロールできます"><table>
+<thead>
+<tr>
+<th>記号</th>
+<th>役割</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi></mrow><annotation encoding="application/x-tex">G</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">G</span></span></span></span></td>
+<td>変数、生成子、等式を指定するシグネチャ</td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">e</mi></mrow><mo stretchy="false">(</mo><mi>G</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{Free}(G)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathrm">Free</span></span><span class="mopen">(</span><span class="mord mathnormal">G</span><span class="mclose">)</span></span></span></span></td>
+<td>指定された構成要素から図式を組み立てて得られる構造の圏</td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="script">C</mi></mrow><annotation encoding="application/x-tex">\mathcal C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathcal" style="margin-right:0.0583em;">C</span></span></span></span></td>
+<td>具体的な計算を扱う意味の圏</td>
+</tr>
+<tr>
+<td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo mathvariant="normal" lspace="0em" rspace="0em">⟦</mo><mo>−</mo><mo mathvariant="normal" lspace="0em" rspace="0em">⟧</mo></mrow><annotation encoding="application/x-tex">\llbracket-\rrbracket</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen"><span class="mopen">[</span><span class="mspace" style="margin-right:-0.1778em;"></span><span class="mopen">[</span></span><span class="mord">−</span><span class="mclose"><span class="mclose">]</span><span class="mspace" style="margin-right:-0.1778em;"></span><span class="mclose">]</span></span></span></span></span></td>
+<td>必要な構造を保ち、図式に計算を対応させる表現関手</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>構文・数学的意味・人間による解釈を区別する。</strong> 例えば、長方形の横幅を固定して面積を求める計算を考える。</p>
+<div class="note-scroll note-table" tabindex="0" role="group" aria-label="表 · 左右にスクロールできます"><table>
+<thead>
+<tr>
+<th>層</th>
+<th>何を表すか</th>
+<th>例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>構文</td>
+<td>処理の組み立て方</td>
+<td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>:</mo><mi>X</mi><mo>→</mo><mi>Y</mi></mrow><annotation encoding="application/x-tex">f:X\to Y</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span></span></span></span></td>
+</tr>
+<tr>
+<td>数学的意味</td>
+<td>具体的な計算</td>
+<td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mn>2</mn><mi>x</mi></mrow><annotation encoding="application/x-tex">f(x)=2x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mord mathnormal">x</span></span></span></span></td>
+</tr>
+<tr>
+<td>人間による解釈</td>
+<td>入出力や処理が何を意味するか</td>
+<td>縦の長さ（m）から横幅2 mの長方形の面積（m²）を求める</td>
+</tr>
+</tbody>
+</table></div>
+<p>ニューラルネットワークの内部ベクトルも、計算が数学的に定義されていても各次元の意味が人間に分かるとは限らない。<a href="https://arxiv.org/pdf/2406.17583#page=25">Definition 7（p.25）</a> の図式を使って、抽象的解釈と具体的解釈がどこまで与えられ、どのように整合するかを検討する。</p>
+<p><strong>全員で読む定義</strong></p>
+<div class="note-scroll note-table" tabindex="0" role="group" aria-label="表 · 左右にスクロールできます"><table>
+<thead>
+<tr>
+<th>定義</th>
+<th>内容</th>
+<th>関連する回</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://arxiv.org/pdf/2406.17583#page=17">Definition 1</a></td>
+<td>Discard-category</td>
+<td>第5回</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/pdf/2406.17583#page=18">Definition 2</a></td>
+<td>CD-category</td>
+<td>第5回</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/pdf/2406.17583#page=22">Definition 4</a></td>
+<td>Monoidal signature</td>
+<td>第2・3・6回</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/pdf/2406.17583#page=22">Definition 5</a></td>
+<td>Compositional model</td>
+<td>第1〜6回</td>
+</tr>
+<tr>
+<td><a href="https://arxiv.org/pdf/2406.17583#page=25">Definition 7</a></td>
+<td>Interpretation</td>
+<td>第6回</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<aside class="note-side-column" aria-label="補助欄">
+<div class="note-decoration note-decoration-tint">
+<p><strong>演習例</strong></p>
+<ul>
+<li>モデルを構成要素に分解し、各要素に具体的な計算を割り当てる。</li>
+<li>各要素に人間が理解できる意味を与えられるか検討する。</li>
+<li>部分の解釈から全体の振る舞いを説明できるか議論する。</li>
+</ul>
+</div>
+</aside>
+</div>
+<h2 id="ref-sec:goals"><span class="section-number">1</span> 全6回の振り返り<a class="section-link" href="#ref-sec:goals" aria-label="節へのリンク · 全6回の振り返り">#</a></h2>
+<figure class="note-figure" id="ref-fig:roadmap">
+<p><img src="../media/roadmap.png" alt="基礎圏論から関手、モノイダル圏、ストリング図式、圏論的確率論を経て合成的モデルの精読に進む。" /></p><figcaption><span class="figure-number">図 1</span>
+<p>全6回の学習順序。</p>
+</figcaption></figure>
+<p><strong>重点的に扱う内容</strong></p>
+<p>対象・射・合成・恒等射、関手と構造保存、生成子と自由圏、モノイダル積と対称性、モノイダル関手、ストリング図式の読み書きと変形、状態・効果・スカラー、コピー・破棄・チャネルを扱う。</p>
+<details class="note-disclosure"><summary>概要を紹介する内容と発展的な話題</summary>
+<div class="note-scroll note-table" tabindex="0" role="group" aria-label="表 · 左右にスクロールできます"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>扱い方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>自然変換</td>
+<td>概念と簡単な例</td>
+</tr>
+<tr>
+<td>双関手</td>
+<td>モノイダル積の説明に必要な範囲</td>
+</tr>
+<tr>
+<td>結合子・単位子</td>
+<td>厳密化の動機</td>
+</tr>
+<tr>
+<td>整合性定理</td>
+<td>主張の直感的理解</td>
+</tr>
+<tr>
+<td>普遍性</td>
+<td>自由圏の説明に必要な範囲</td>
+</tr>
+<tr>
+<td>可換余モノイド</td>
+<td>図式による公理の理解</td>
+</tr>
+<tr>
+<td>マルコフ圏</td>
+<td>定義と有限確率の例</td>
+</tr>
+</tbody>
+</table></div>
+<p>米田の補題、随伴関手、極限・余極限、モナド・コモナド、Kan拡張、トポス、高次圏論、豊穣圏、コンパクト閉圏とダガー圏の詳細、整合性定理の証明は、発展的な学習に委ねる。</p>
+</details>
+<p><strong>精読を始める前の確認</strong></p>
+<ul>
+<li>圏・関手・モノイダル圏の定義を読み、生成子と自由圏の関係や関手が保つ構造を説明できるか。</li>
+<li>逐次合成と並列合成を区別し、図式と数式を相互に変換して等式変形を追えるか。</li>
+<li>状態・効果・スカラーを区別し、コピーと破棄の意味を説明できるか。</li>
+<li>決定論的な射と確率的な射の違いを説明し、確率的な射の合成や周辺化を図式で表せるか。</li>
+<li>Definition 5 と 7 を読み、自由モノイダル圏と表現関手の役割を説明できるか。</li>
+<li>構文・数学的意味・人間による解釈を区別し、モデルを部品に分解することと、各部品の働きから全体を説明することの関係を議論できるか。
+対象論文　Sean Tull ほか『Towards Compositional Interpretability for XAI』<a class="note-cite" href="#bib-tull2024" id="cite-tull2024-1">[1]</a>。</li>
+</ul>
+<section class="note-references"><h2 id="references">参考文献</h2><ol><li id="bib-tull2024">Sean Tull · Robin Lorenz · Stephen Clark · Ilyas Khan · Bob Coecke, <cite>Towards Compositional Interpretability for XAI</cite>, 2024. <a href="https://arxiv.org/abs/2406.17583">arXiv 2406.17583</a> · <a href="https://arxiv.org/abs/2406.17583">URL</a> <a class="cite-back" href="#cite-tull2024-1" aria-label="本文の引用へ戻る 1">↩1</a></li></ol></section><nav class="chapter-links" aria-label="講義一覧"><a href="../lecture-05/">← 第5回　圏論的確率論入門</a><a href="../">講義一覧</a></nav></article></main><footer class="site-footer"><a href="../../../../index.html">Kazuhiro Kawate</a><span>Mathematics · Linguistics · Computer Science</span><span>© 2026 Kazuhiro Kawate</span></footer></body></html>
