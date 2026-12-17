@@ -1568,7 +1568,7 @@ function revealSquare(){
  if(!right)throw Error('先に左の緑2点を融合してください。')
  const {x,y}=left,x2=right.x,y2=right.y
  split(left.i,0,idsOf(incident(left.i).filter(e=>node(other(e,left.i)).t==='p')),1)
- Object.assign(node(sel[1]),{x,y});Object.assign(left,{x:x+74,y})
+ Object.assign(node(sel[1]),{x,y});Object.assign(left,{x:x+75,y})
  split(right.i,0,[],1)
  Object.assign(node(sel[1]),{x:x2+115,y:y2});Object.assign(right,{x:x2,y:y2})
  sel=matches('square',0).find(seq=>seq.includes(left.i)&&seq.includes(right.i))
@@ -2102,8 +2102,21 @@ function copyState(a,b) {
  const n=node(a),p=node(b),edges=incident(b).filter(e=>other(e,b)!==a)
  mult(2**((1-edges.length)/2))
  sel=[]
- for(const e of edges){
-  const q=node(other(e,b)),m=mid(p,q,.36)
+ // For parallel outputs, line up crowded copies with their own wires.
+ // For a corner, slide the pair along their legs before searching off-axis.
+ const ends=edges.map(e=>node(other(e,b)))
+ const close=ends.some((q,j)=>ends.slice(j+1).some(r=>dist(q,r)*.36<75))
+ const free=close&&edges.every(e=>!e.k)
+ const row=free&&ends.every(q=>q.y===ends[0].y)
+ const column=free&&ends.every(q=>q.x===ends[0].x)
+ for(const [j,e] of edges.entries()){
+  const q=ends[j],m=mid(p,q,.36)
+  if(row)m.x=q.x
+  else if(column)m.y=q.y
+  else if(free&&ends.length===2){
+   const length=dist(p,q),limit=length-(q.t==='p'?49:75)
+   if(limit>0)Object.assign(m,mid(p,q,Math.min(length*.5,limit)/length))
+  }
   const id=add(n.t,m.x,m.y,n.a)
   replace(e,b,id);sel.push(id);morph[id]=b
  }
@@ -2167,6 +2180,20 @@ function square([a,b,c,d]){
  }
  morph[c]=a;morph[d]=b;remove(c,d)
  p.x=cx-80;q.x=cx+80;p.y=q.y=cy
+ // A collapsed square can connect to a vertical wire on the opposite side.
+ // Keep that wire straight and put the branch between its two neighbours.
+ for(const [dot,branch] of [[p,q],[q,p]]){
+  const [u,v]=neighbors(dot.i).map(i=>node(i))
+  const side=neighbors(branch.i).map(i=>node(i))
+  if(!u||!v||u.x!==v.x||(u.y-cy)*(v.y-cy)>=0||side.length!==2)continue
+  if([...incident(a),...incident(b)].some(e=>e.k))continue
+  const stem=side.find(n=>degree(n.i)>1)
+  const leaf=side.find(n=>spider(n)&&degree(n.i)===1)
+  if(!stem||!leaf||Math.abs(stem.x-u.x)<150||Math.abs(stem.y-cy)>1)continue
+  dot.x=u.x;branch.x=(stem.x+u.x)/2
+  leaf.x=branch.x;leaf.y=cy+(leaf.y<cy?-110:110)
+  break
+ }
  join(a,b);sel=[a,b];mult(Math.SQRT1_2)
 }
 function expandSquare([a,b]){
@@ -3243,7 +3270,7 @@ function railValid(e,d=g){
 // Keep each old centre in place if possible. Only the new neighbours
 // redistribute along the rail when an insertion would overlap another part.
 // The prefix minimum gives an ordered placement in O(parts * candidates).
-function railLayout(run,ids,wants){
+function railLayout(run,ids,wants,spacing){
  const {points,ts}=run,at=t=>railLookup(points,t)
  const last=ids.length-1,lo=at(run.lo),hi=at(run.hi)
  const stops=railStops(points,lo,hi)
@@ -3263,8 +3290,8 @@ function railLayout(run,ids,wants){
   for(let s=a;s<b;s+=Math.max(3,(hi-lo)/800))pool.add(s)
  }
  const radius=id=>node(id).t==='p'?9:spider(node(id))?32:26
- const gaps=ids.slice(1).map((id,i)=>radius(id)+radius(ids[i])+13)
- for(const factor of [1,.82,.64,0]){
+ const gaps=spacing?.gaps||ids.slice(1).map((id,i)=>radius(id)+radius(ids[i])+13)
+ for(const factor of spacing?[1]:[1,.82,.64,0]){
   if(!factor){
    // Very short, already trimmed intervals may contain no vertical stop.
    // Never replace such an interval by a chord or change its topology.
@@ -3281,7 +3308,7 @@ function railLayout(run,ids,wants){
      if(!best||prev[k].cost<best.cost)best=prev[k]
      k++
     }
-    if(!best)continue
+    if(!best||spacing&&j<last&&!spacing.allow(j,s))continue
     const weight=old.has(id)&&!wants.has(id)?(box(n)?5000:100):1
     row.push({s,cost:best.cost+weight*(s-target[j])**2,prev:best})
    }
@@ -3295,6 +3322,7 @@ function railLayout(run,ids,wants){
    return result
   }
  }
+ if(spacing)return
  throw Error('ワイヤーの長さが足りません。端点を少し戻してください。')
 }
 function orientRailEdge(e,u){
@@ -3990,6 +4018,180 @@ function presentValue(){
  dialog('図式の検算',result)
 }
 
+// A shape is a rectangle expanded by a disk. The resulting capsule encloses
+// wide quantum spiders as well as the strokes of the ordinary circular dots.
+function spacingShape(n){
+ if(spider(n))return {x:0,y:0,r:34,dot:true}
+ if(n.t==='p')return {x:0,y:0,r:8}
+ if(n.t==='h')return {x:20,y:20,r:5}
+ if(angled(n)){
+  if(n.phaseGate&&n.ins===1&&n.outs===1)return {x:45,y:20,r:8,dot:true}
+  return {x:Math.max(0,33*Math.max(n.ins,n.outs)-32),y:0,r:34,dot:true}
+ }
+ if(mixed(n))return {x:0,y:0,r:32,dot:true}
+ if(n.op==='discard'||n.op==='noise')return {x:32,y:23,r:3}
+ return {x:boxWidth(n)/2-6,y:21,r:8}
+}
+function crowded(a,b,p=a.n,q=b.n,gap=7){
+ const dx=Math.max(0,Math.abs(p.x-q.x)-a.x-b.x)
+ const dy=Math.max(0,Math.abs(p.y-q.y)-a.y-b.y)
+ return dx*dx+dy*dy<(a.r+b.r+gap)**2-1e-6
+}
+
+// Preserve the original order on a straight wire. Only propagate a shift
+// as far as the first empty space. Never rearrange external port ordering.
+function spaceColumn(seed,parts,byId){
+ const line=new Set([seed])
+ for(const a of line)for(const e of a.edges){
+  if(e.k)continue
+  const b=byId.get(other(e,a.n.i))
+  if(!b.rail&&Math.abs(b.n.x-seed.n.x)<.001)line.add(b)
+ }
+ const row=[...line].sort((a,b)=>a.n.y-b.n.y)
+ if(row.length<2||!row.some((a,i)=>i&&crowded(a,row[i-1])))return
+ const ys=row.map(a=>a.n.y),gap=row.map((a,j)=>j?a.y+a.r+row[j-1].y+row[j-1].r+7:0)
+ // With only two external terminals the whole column can grow vertically.
+ const deficit=gap.reduce((x,y)=>x+y,0)-(ys.at(-1)-ys[0])
+ if(deficit>0&&row[0].n.t==='p'&&row.at(-1).n.t==='p'&&parts.every(a=>a.n.t!=='p'||line.has(a))){
+  ys[0]-=deficit/2
+  ys[ys.length-1]+=deficit/2
+ }
+ const locked=row.map(a=>a.n.t==='p')
+ // Difference constraints. Intersect the permitted positions from both
+ // sides, then keep the original centres whenever the bounds allow it.
+ const hi=ys.map((y,i)=>locked[i]?y:Infinity)
+ for(let i=row.length-2;i>=0;i--)hi[i]=Math.min(hi[i],hi[i+1]-gap[i+1])
+ const place=ys.slice()
+ for(let i=0;i<place.length;i++){
+  const lo=i?place[i-1]+gap[i]:-Infinity
+  place[i]=Math.min(hi[i],Math.max(lo,ys[i]))
+  if(lo>hi[i]||locked[i]&&place[i]!==ys[i])return
+ }
+ // Balance the two possible packings so an isolated collision does not
+ // displace the far end of a chain.
+ const reverse=ys.slice()
+ for(let j=reverse.length-2;j>=0;j--)reverse[j]=Math.min(reverse[j],reverse[j+1]-gap[j+1])
+ for(let j=0;j<reverse.length;j++){
+  if(locked[j])reverse[j]=ys[j]
+  if(j)reverse[j]=Math.max(reverse[j],reverse[j-1]+gap[j])
+  place[j]=(place[j]+reverse[j])/2
+ }
+ if(row.some((a,i)=>place[i]!==a.n.y&&parts.some(b=>!line.has(b)&&crowded(a,b,{x:a.n.x,y:place[i]}))))return
+ row.forEach((a,i)=>a.n.y=place[i])
+}
+
+// Search grid offsets around the preferred centre, in increasing distance.
+// Reward alignment with a neighbour and avoid crossing over a neighbour.
+function openCentre(a,obstacles,byId){
+ const n=a.n,neighbours=a.edges.map(e=>byId.get(other(e,n.i)).n)
+ let best,cost=Infinity
+ function tryPoint(x,y){
+  const dx=x-n.x,dy=y-n.y
+  let score=dx*dx+dy*dy
+  if(score>=cost||obstacles.some(b=>crowded(a,b,{x,y})))return
+  for(const p of neighbours){
+   if(Math.abs(n.x-p.x)<.01)score+=dx*dx
+   if(Math.abs(n.y-p.y)<.01)score+=dy*dy
+   if((p.x-n.x)*(p.x-x)+(p.y-n.y)*(p.y-y)<0)score+=6400
+  }
+  if(score<cost){best={x,y};cost=score}
+ }
+ for(let d=11;d*d<cost&&d<=330;d+=11){
+  for(let j=-d;j<d;j+=11){
+   tryPoint(n.x+j,n.y-d);tryPoint(n.x-j,n.y+d)
+   tryPoint(n.x+d,n.y+j);tryPoint(n.x-d,n.y-j)
+  }
+ }
+ if(best)return best
+ // A dense imported drawing can occupy the entire search window.
+ const right=obstacles.reduce((x,b)=>Math.max(x,b.n.x+b.x+b.r),n.x)
+ return {x:right+a.x+a.r+11,y:n.y}
+}
+
+// Never lift a mounted part off the wire. Reuse the ordered placement
+// solver with the true sizes and keep each piece on its original leg.
+// Try the original path first. Grow a tight turn by grid steps, allowing
+// extra width only when the neighbouring vertical legs are too close.
+function spaceRail(run,byId){
+ const {ids,edges,rail,ts}=run,items=ids.map(i=>byId.get(i))
+ const first=rail[0],last=rail.at(-1)
+ const radius=i=>{const a=byId.get(i);return a.r+a.y}
+ const pinned=j=>j===0&&edges[0].lead?.side==='u'||
+   j===items.length-1&&edges.at(-1).lead?.side==='v'
+ const gaps=ids.slice(1).map((i,j)=>radius(i)+radius(ids[j])+7)
+ const span=Math.abs(last.x-first.x),dir=Math.sign(last.x-first.x)||1
+ const lane=ts.map(railLane)
+ let needed=span
+ for(let j=1;j<items.length;j++)for(let k=0;k<j;k++){
+  const a=items[j],b=items[k],delta=Math.abs(lane[j]-lane[k])
+  if(delta&&(a.dot||b.dot))needed=Math.max(needed,2*(a.x+a.r+b.x+b.r+7)/delta)
+ }
+ const extra=Math.ceil((needed-span)/44)*22*dir
+ const start={x:first.x-extra,y:first.y},end={x:last.x+extra,y:last.y}
+ const bend=rail[6].y>rail[3].y?1:-1
+ for(let attempt=0;attempt<=25;attempt++){
+  const h=run.h+Math.max(0,attempt-(extra?1:0))*22
+  const path=attempt?snakeRail(start,end,h,bend):rail
+  const trial=attempt?{...run,h,rail:path,points:measureRail(path)}:run
+  const lanes=railStops(trial.points,0,trial.points.at(-1).s)
+  const allow=(j,s)=>lanes.some(l=>l.lane===lane[j]&&l.a<=s&&s<=l.b)
+  const next=railLayout(trial,ids,new Map(),{gaps,allow})
+  if(!next)continue
+  const pts=items.map((a,j)=>pinned(j)?a.n:onRail(path,next[j]))
+  if(items.some((a,j)=>a.edges.some(e=>e.route&&!edges.includes(e)&&!outerLead(e,a.n.i))&&dist(a.n,pts[j])>.001))continue
+  if(items.some((a,j)=>items.some((b,k)=>j<k&&(a.dot||b.dot)&&crowded(a,b,pts[j],pts[k]))))continue
+  items.forEach((a,j)=>{
+   if(dist(a.n,pts[j])>.001)a.changed=true
+   Object.assign(a.n,pts[j])
+  })
+  edges.forEach((e,j)=>setRailSpan(e,trial,next[j],next[j+1]))
+  return true
+ }
+ return false
+}
+
+function spaceEdit(before,settle){
+ if(!g.n.some(colorSpider))return
+ const old=new Map(before.n.map(n=>[n.i,n]))
+ const parts=g.n.map(n=>{
+  const p=old.get(n.i)
+  const changed=!p||p.x!==n.x||p.y!==n.y||p.t!==n.t||p.op!==n.op||
+    p.ins!==n.ins||p.outs!==n.outs||p.phaseGate!==n.phaseGate||p.title!==n.title
+  return {n,...spacingShape(n),edges:[],changed}
+ })
+ const byId=new Map(parts.map(a=>[a.n.i,a]))
+ for(const e of g.e)for(const i of [e.u,e.v]){
+  const a=byId.get(i);a.edges.push(e)
+  if((e.route||e.yank)&&!outerLead(e,i))a.rail=true
+ }
+ const active=parts.filter(a=>a.changed)
+ const conflict=(a,b)=>a!==b&&(a.dot||b.dot||isHGate(a.n)&&isHGate(b.n))&&crowded(a,b)
+ if(!active.some(a=>parts.some(b=>conflict(a,b))))return
+ const released=settle?clone(g):null
+ for(const a of active){
+  if(a.rail||a.n.t==='p')continue
+  if(parts.some(b=>!b.rail&&Math.abs(b.n.x-a.n.x)<.001&&conflict(a,b)))spaceColumn(a,parts,byId)
+ }
+ const mounted=parts.filter(a=>a.rail)
+ if(mounted.some(a=>a.changed&&mounted.some(b=>conflict(a,b)))){
+  for(const run of railRuns(g)){
+   if(!run.edges.every(e=>e.route))continue
+   const chain=run.ids.map(i=>byId.get(i))
+   if(chain.some(a=>a.changed&&chain.some(b=>conflict(a,b))))spaceRail(run,byId)
+  }
+ }
+ // A rail can have an extra leg, with its own independent spider or box.
+ for(const a of parts)if(!a.rail&&!a.changed&&mounted.some(b=>b.changed&&conflict(a,b))){
+  a.changed=true;active.push(a)
+ }
+ const fixed=parts.filter(a=>!a.changed||a.rail)
+ for(const a of active.filter(a=>!a.rail).sort((a,b)=>Number(a.n.t==='p')-Number(b.n.t==='p'))){
+  if(fixed.some(b=>conflict(a,b)))Object.assign(a.n,openCentre(a,fixed,byId))
+  fixed.push(a)
+ }
+ return released
+}
+
 const parts={g:'緑スパイダー',r:'赤スパイダー',wire:'ワイヤー',h:'H ボックス',cup:'カップ',cap:'キャップ'}
 const btn=(act,ic,tip,cls='',disabled=false,size=19)=>`<button data-action="${act}" aria-label="${tip}" data-tip="${tip}" class="${cls}" ${disabled?'disabled':''}>${icon(ic,size)}</button>`
 const popup=$('#popup'),modal=$('#modal')
@@ -4007,10 +4209,14 @@ const storageKey=railDemoIndex||demoName==='wire'?'spiderlab2-'+demoName:'spider
 function saveLocal(){
  try{localStorage.setItem(storageKey,JSON.stringify({...snapshot(),degrees,snap,speed}))}catch{}
 }
-function commit(before,name,animateIt=false,map={}){
+function commit(before,name,animateIt=false,map={},arrange=true){
+ // A rewrite already animates from its original graph. For a free drag,
+ // ease only the short correction from the release point.
+ const released=arrange&&spaceEdit(before.g,!animateIt&&!Object.keys(map).length)
  past.push({before,name,map});if(past.length>100)past.shift()
  future=[];saveLocal();render()
  if(animateIt)animate(before.g,map)
+ else if(released)animate(released,{},160)
 }
 function change(name,fn,animateIt=false){
  const original=g
@@ -4026,7 +4232,7 @@ function change(name,fn,animateIt=false){
   toast(err.message);return false
  }
  sel=sel.filter(i=>node(i)||edge(i))
- commit(pre,name,animateIt,morph)
+ commit(pre,name,animateIt,morph,g===original)
 }
 function restore(data){
  g=clone(data.g);sel=data.sel;active=data.active;variant=data.variant
@@ -6061,8 +6267,10 @@ function duplicate(double=false){
   const ids=double?idsOf(g.n):selectedGraph()
   if(!ids.length)return
   const b=bounds(ids.map(i=>node(i))),map={}
+  // A copy of a mounted wire must translate as a unit.
+  const offset=g.e.some(e=>e.route&&ids.includes(e.u)&&ids.includes(e.v))?b.w+110:88
   for(const id of ids){
-   const n=node(id),i=add(n.t,double?2*b.x-100-n.x:n.x+88,n.y+(double?0:55),double?-n.a:n.a)
+   const n=node(id),i=add(n.t,double?2*b.x-100-n.x:n.x+offset,n.y+(double?0:55),double?-n.a:n.a)
    map[id]=i;morph[i]=id;node(i).zero=n.zero
    node(i).sym=double?negative(n.sym):n.sym?.slice()
    if(box(n))Object.assign(node(i),clone(n),{i,x:node(i).x,y:node(i).y,conj:double?!n.conj:n.conj})
@@ -6080,7 +6288,7 @@ function duplicate(double=false){
    }
    else if(a||b){
     const q=node(a?e.v:e.u)
-    const copy=wire(a||b,add('p',q.x+88,q.y+55),a?e.up:e.vp,undefined,e.q,e.k,e.h)
+    const copy=wire(a||b,add('p',q.x+offset,q.y+55),a?e.up:e.vp,undefined,e.q,e.k,e.h)
     if(e.route){
      const r=snakeTrack(e)
      if(!a)orientRailEdge(copy,copy.v)
@@ -6567,7 +6775,7 @@ document.addEventListener('pointerup',e=>{
   const map={}
   finishYanks(d,map)
   if(map.yanks&&edge(map.yanks[0].id)?.unfold){sel=[map.yanks[0].id];active='plain';variant=4}
-  if(JSON.stringify(d.before.g)!==JSON.stringify(g))commit(d.before,map.yanks?'ヤンキング':'移動',false,map)
+  if(JSON.stringify(d.before.g)!==JSON.stringify(g))return commit(d.before,map.yanks?'ヤンキング':'移動',false,map)
  }else if(d.type==='move'){
   if(!d.multi)sel=[d.key]
   suggest()
