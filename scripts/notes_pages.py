@@ -194,7 +194,7 @@ def optional_sections(note, notes):
         parts.append(f'<section class="note-end"><h2>{title}</h2><ul>{entries}</ul></section>')
     if related:
         title = note.localize(('関連記事', 'Related notes'))
-        entries = ''.join(f'<li>{anchor("../" + slug + "/", notes[slug].meta["title"])}</li>' for slug in related)
+        entries = ''.join(f'<li>{anchor("../" + notes[slug].url_slug + "/", notes[slug].meta["title"])}</li>' for slug in related)
         parts.append(f'<section class="note-end"><h2>{title}</h2><ul>{entries}</ul></section>')
     return ''.join(parts)
 
@@ -307,7 +307,8 @@ def feed(notes):
         for note in notes:
             entry = child('entry', root)
             url = SITE + note.url
-            child('id', entry, url)
+            # Keep the original Atom identifier when the article moves.
+            child('id', entry, SITE + note.original_url)
             child('title', entry, note.meta['title'])
             child('summary', entry, note.meta['summary'])
             child('link', entry, href=url)
@@ -359,6 +360,19 @@ def heading_preview_pages(root, header, footer, version):
     return pages
 
 
+def moved_page(note):
+    """Keep shared links, including query strings and former section anchors."""
+    target = ('../../' if note.chapter else '../') + note.url_slug + '/'
+    if note.chapter:
+        target += note.chapter + '/'
+    return (f'<!doctype html>\n<html lang="{note.meta["language"]}"><head><meta charset="utf-8">'
+            f'<title>{escape(note.meta["title"])}</title><meta name="robots" content="noindex">'
+            f'<link rel="canonical" href="{SITE}{note.url}">'
+            f'<script>location.replace("{target}" + location.search + location.hash)</script>'
+            f'<noscript><meta http-equiv="refresh" content="0;url={target}"></noscript>'
+            '</head><body>' + anchor(target, note.meta['title']) + '</body></html>\n')
+
+
 def build_notes(root, preview, header, footer, version, sections):
     notes = load_notes(root, preview)
     public = [note for note in notes if note.public]
@@ -376,6 +390,11 @@ def build_notes(root, preview, header, footer, version, sections):
             body = article.render()
             html[note.url + 'index.html'] = article_page(article, body, notes_by_slug, header, footer, version, preview)
             assets.update({note.root_url + 'media/' + name: file for name, file in article.assets.items()})
+            if note.original_url != note.url:
+                html[note.original_url + 'index.html'] = moved_page(note)
+                # Old pages in browser caches may still reference the original figures.
+                assets.update({f'notes/articles/{note.slug}/media/{name}': file
+                               for name, file in article.assets.items()})
             has_math |= bool(article.formulas)
         except (TypeError, ValueError) as error:
             raise ValueError(f'{note.path.relative_to(root)}: {error}') from error

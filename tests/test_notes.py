@@ -206,6 +206,38 @@ class NotesTest(unittest.TestCase):
             self.build('--dist')
         self.assertFalse((parent / 'one').exists())
 
+    def test_arxiv_urls_preserve_old_links_and_feed_identity(self):
+        original = self.public.read_text()
+        part = self.public.with_name('one.md')
+        root = self.site / '_site'
+        notes = root / 'notes'
+        url = 'https://limxiao.github.io/notes/articles/2406.17583/'
+        try:
+            part.write_text('![交換射](wire.svg)')
+            self.public.write_text(original.replace('kind: study',
+                'kind: study\narxiv_id: "2406.17583"\nchapters: {one: 第1回}'))
+            self.build('--dist')
+            for suffix in ('', 'one/'):
+                page = (notes / 'articles/2406.17583' / suffix / 'index.html').read_text()
+                self.assertIn(f'data-share="{url}{suffix}"', page)
+                old = (notes / 'articles/public-note' / suffix / 'index.html').read_text()
+                self.assertIn(f'rel="canonical" href="{url}{suffix}"', old)
+                self.assertIn('location.search + location.hash', old)
+                self.assertIn(url + suffix, (root / 'sitemap.xml').read_text())
+            self.assertIn('../2406.17583/', (notes / 'articles/second-note/index.html').read_text())
+            self.assertIn('articles/2406.17583/', (notes / 'index.html').read_text())
+            feed = (notes / 'feed.xml').read_text()
+            self.assertIn('articles/public-note/</id>', feed)
+            self.assertIn(f'href="{url}"', feed)
+            for invalid in ['2406.17583', '"../outside"', '"2406X17583"']:
+                self.public.write_text(original.replace('kind: study', f'kind: study\narxiv_id: {invalid}'))
+                with self.assertRaisesRegex(ValueError, 'arxiv_id'):
+                    read_note(self.public, True)
+        finally:
+            self.public.write_text(original)
+            part.unlink(missing_ok=True)
+            self.build('--dist')
+
     def test_removed_asset_is_pruned_and_revision_keeps_url(self):
         source = self.public.read_text()
         chapter = self.site / '_site/notes/articles/public-note'

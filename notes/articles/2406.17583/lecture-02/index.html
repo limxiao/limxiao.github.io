@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>第2回　関手・自由圏・構文と意味論 — Kazuhiro Kawate</title><meta name="description" content="AIモデルを部品に分けたとき、各部品の働きから全体の振る舞いをどう説明できるか。射の合成からストリング図式、確率的な処理を経て、合成的モデルと解釈の定義を読む。"><link rel="canonical" href="https://limxiao.github.io/notes/articles/2406.17583/lecture-02/"><meta property="og:type" content="article"><meta property="og:site_name" content="Kazuhiro Kawate"><meta property="og:title" content="第2回　関手・自由圏・構文と意味論"><meta property="og:description" content="AIモデルを部品に分けたとき、各部品の働きから全体の振る舞いをどう説明できるか。射の合成からストリング図式、確率的な処理を経て、合成的モデルと解釈の定義を読む。"><meta property="og:url" content="https://limxiao.github.io/notes/articles/2406.17583/lecture-02/"><meta property="og:image" content="https://limxiao.github.io/assets/notes-share.png"><meta property="og:image:alt" content="Kazuhiro Kawate — 研究ノート"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-17T00:00:00+09:00"><meta property="article:modified_time" content="2026-12-17T00:00:00+09:00"><link rel="icon" href="../../../../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../../../../assets/style.css?v=63cb92358676"><link rel="stylesheet" href="../../../../assets/notes.css?v=6a6561537c1c"><link rel="stylesheet" href="../../../../notes/katex/katex.min.css"><link rel="alternate" type="application/atom+xml" title="研究ノート" href="../../../../notes/feed.xml"><script src="../../../../assets/notes.js?v=f9706754aa19" defer></script></head>
+<body class="article-page notes-page"><a class="skip-link" href="#article-body">本文へスキップ</a><header class="site-header"><a class="identity" href="../../../../index.html" aria-label="Kazuhiro Kawate ホーム"><svg viewBox="0 0 38 24" aria-hidden="true"><path d="M0 6h10c8 0 10 12 18 12h10M0 18h10C18 18 20 6 28 6h10"/><path class="mark-bridge" d="M14 7c4 2 6 6 10 8"/></svg></a><nav aria-label="メインナビゲーション"><a href="../../../../guide/"  >Guide</a><a href="../../../../about/"  >About</a><a href="../../../../research/"  >Research</a><a href="../../../../projects/"  >Projects</a><a href="../../../../notes/"  aria-current=page>Notes</a></nav><a class="github-link" href="https://github.com/limxiao" aria-label="GitHubプロフィール"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v11m0-7h10m0 0v-4m0 4v7c0 3-2 5-5 5H7"/><circle cx="7" cy="3" r="2"/><circle cx="17" cy="3" r="2"/><circle cx="7" cy="19" r="2"/></svg></a></header><main class="article-layout note-layout"><div class="note-breadcrumb"><a class="notes-back" href="../">← 講義一覧へ戻る</a></div><header class="note-title"><div class="note-context"><p class="note-kicker">論文講読<span>公開</span></p></div><h1>第2回　関手・自由圏・構文と意味論</h1><div class="note-meta"><div><p class="notes-dates"><span>公開 <time datetime="2026-12-17">2026-12-17</time></span><span>更新 <time datetime="2026-12-17">2026-12-17</time></span></p><p class="note-taxonomy">圏論 · 人工知能 · モノイダル圏 · ストリング図式 · 説明可能なAI · 輪読会 · 日本語</p></div><div class="note-share" data-share="https://limxiao.github.io/notes/articles/2406.17583/lecture-02/"></div></div></header><article class="note-body" id="article-body" tabindex="-1" style="--note-main-share: 67fr; --note-side-share: 33fr"><p><strong>抽象的な構造にどう意味を与えるか。</strong>　対応箇所　<a href="https://arxiv.org/pdf/2406.17583#page=22">§4</a></p>
+<div class="note-columns">
+<div class="note-main-column">
+<p><strong>講義内容</strong></p>
+<ol>
+<li>射の合成と恒等射の復習</li>
+<li>関手の定義と具体例</li>
+<li>構造を保存するとはどういうことか</li>
+<li>有向グラフと自由圏</li>
+<li>生成子と関係式</li>
+<li>構文と意味論</li>
+<li>Definition 5への導入と質疑</li>
+</ol>
+</div>
+<aside class="note-side-column" aria-label="補助欄">
+<div class="note-decoration note-decoration-tint">
+<p><strong>到達目標</strong></p>
+<p>抽象的なモデル構造と具体的な実装の関係を理解する。</p>
+</div>
+</aside>
+</div>
+<details class="note-disclosure"><summary>用語と重要度（第2回）</summary>
+<div class="note-scroll note-table" tabindex="0" role="group" aria-label="表 · 左右にスクロールできます"><table>
+<thead>
+<tr>
+<th>概念</th>
+<th>英語</th>
+<th>重要度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>関手</td>
+<td>Functor</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>構造保存</td>
+<td>Structure preservation</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>有向グラフ</td>
+<td>Directed graph</td>
+<td>★★★★☆</td>
+</tr>
+<tr>
+<td>自由圏</td>
+<td>Free category</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>生成子</td>
+<td>Generator</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>関係式</td>
+<td>Relations / Equations</td>
+<td>★★★★☆</td>
+</tr>
+<tr>
+<td>構文</td>
+<td>Syntax</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>意味論</td>
+<td>Semantics</td>
+<td>★★★★★</td>
+</tr>
+<tr>
+<td>普遍性</td>
+<td>Universal property</td>
+<td>★★★☆☆</td>
+</tr>
+</tbody>
+</table></div>
+</details>
+<div class="note-columns">
+<div class="note-main-column">
+<p><strong>構造を保つとは何か。</strong> 関手 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>:</mo><mi mathvariant="script">C</mi><mo>→</mo><mi mathvariant="script">D</mi></mrow><annotation encoding="application/x-tex">F:\mathcal C\to\mathcal D</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">:</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathcal" style="margin-right:0.0583em;">C</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathcal" style="margin-right:0.0278em;">D</span></span></span></span> は、射の合成と恒等射を保存する。</p>
+<div class="equation-row"><div class="note-scroll note-equation" tabindex="0" role="group" aria-label="数式  · 左右にスクロールできます"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.25em" columnalign="right left" columnspacing="0em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mi>F</mi><mo stretchy="false">(</mo><mi>g</mi><mo>∘</mo><mi>f</mi><mo stretchy="false">)</mo></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mi>F</mi><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo><mo>∘</mo><mi>F</mi><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo><mo separator="true">,</mo></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mi>F</mi><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="normal">id</mi><mo>⁡</mo></mrow><mi>A</mi></msub><mo stretchy="false">)</mo></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><msub><mrow><mi mathvariant="normal">id</mi><mo>⁡</mo></mrow><mrow><mi>F</mi><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">)</mo></mrow></msub><mi mathvariant="normal">.</mi></mrow></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+F(g\circ f)&amp;=F(g)\circ F(f),\\
+F(\id_A)&amp;=\id_{F(A)}.
+\end{aligned}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:2.7em;vertical-align:-1.1em;"></span><span class="mord"><span class="mtable"><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.6em;"><span style="top:-3.76em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">∘</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mclose">)</span></span></span><span style="top:-2.26em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mop"><span class="mop"><span class="mord mathrm">id</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.1em;"><span></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.6em;"><span style="top:-3.76em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">∘</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mclose">)</span><span class="mpunct">,</span></span></span><span style="top:-2.26em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mop"><span class="mop"><span class="mord mathrm">id</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.5198em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">F</span><span class="mopen mtight">(</span><span class="mord mathnormal mtight">A</span><span class="mclose mtight">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3552em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">.</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.1em;"><span></span></span></span></span></span></span></span></span></span></span></span></div>
+</div>
+<figure class="note-figure" id="ref-fig:functor">
+<p><img src="../media/functor.png" alt="上段の対象 A、B、C と射 f、g が、下段の F(A)、F(B)、F(C) と射 F(f)、F(g) に対応する。" /></p><figcaption><span class="figure-number">図 1</span>
+<p>関手 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi></mrow><annotation encoding="application/x-tex">F</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span></span></span></span> による抽象的な構造と具体的な実装の対応。</p>
+</figcaption></figure>
+<p>有向グラフから作る自由圏では、頂点が対象、辺をつないだ道が射になる。各辺に具体的な関数を割り当てると、道に沿った関数の合成が定まる。第6回ではこの考えを並列合成のある図式に広げ、Definition 5 の表現関手を読む。</p>
+</div>
+<aside class="note-side-column" aria-label="補助欄">
+<div class="note-decoration note-decoration-tint">
+<p><strong>演習例</strong></p>
+<ul>
+<li>与えられた対応が関手か判定する。</li>
+<li>有向グラフから自由圏の対象と射を列挙する。</li>
+<li>同じ構造に異なる具体的な関数を割り当てる。</li>
+<li>生成子への割り当てから合成射の意味を計算する。</li>
+</ul>
+</div>
+</aside>
+</div>
+<nav class="chapter-links" aria-label="講義一覧"><a href="../lecture-01/">← 第1回　基礎圏論入門</a><a href="../">講義一覧</a><a href="../lecture-03/">第3回　モノイダル圏 →</a></nav></article></main><footer class="site-footer"><a href="../../../../index.html">Kazuhiro Kawate</a><span>Mathematics · Linguistics · Computer Science</span><span>© 2026 Kazuhiro Kawate</span></footer></body></html>

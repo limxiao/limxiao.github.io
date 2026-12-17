@@ -4,6 +4,7 @@ subtitle: 『Towards Compositional Interpretability for XAI』輪読会の事前
 summary: AIモデルを部品に分けたとき、各部品の働きから全体の振る舞いをどう説明できるか。射の合成からストリング図式、確率的な処理を経て、合成的モデルと解釈の定義を読む。
 language: ja
 kind: reading
+arxiv_id: "2406.17583"
 status: published
 published: 2026-12-17
 updated: 2026-12-17

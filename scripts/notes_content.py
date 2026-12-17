@@ -61,7 +61,15 @@ class Note:
 
     @property
     def root_url(self):
-        return f'{NOTES_PATH}{self.slug}/'
+        return f'{NOTES_PATH}{self.url_slug}/'
+
+    @property
+    def url_slug(self):
+        return self.meta.get('arxiv_id', self.slug)
+
+    @property
+    def original_url(self):
+        return f'{NOTES_PATH}{self.slug}/' + (self.chapter + '/' if self.chapter else '')
 
     def children(self):
         for slug, title in self.meta.get('chapters', {}).items():
@@ -137,9 +145,13 @@ def read_note(path, public):
     except yaml.YAMLError as error:
         raise ValueError(f'Invalid YAML: {error}') from error
     fields = {'title', 'subtitle', 'summary', 'language', 'kind', 'status', 'fields', 'tags',
-              'published', 'updated', 'scheduled', 'revisions', 'related', 'og_image', 'statement_numbering', 'chapters'}
+              'published', 'updated', 'scheduled', 'revisions', 'related', 'og_image', 'statement_numbering', 'chapters',
+              'arxiv_id'}
     require(isinstance(data, dict), 'Front matter must be a map')
     require(not (data.keys() - fields), f'Unknown front matter field: {data.keys() - fields}')
+    if 'arxiv_id' in data:
+        require(is_text(data['arxiv_id']) and re.fullmatch(r'[0-9]{4}\.[0-9]{4,5}', data['arxiv_id']),
+                'arxiv_id must be a quoted arXiv identifier, e.g. "2406.17583"')
     for field in ['title', 'summary']:
         require(is_text(data.get(field)), f'{field} is required')
     for field in ['subtitle', 'og_image']:
@@ -197,6 +209,8 @@ def load_notes(root, preview):
                 notes[note.slug] = note
             except (TypeError, ValueError) as error:
                 raise ValueError(f'{path.relative_to(root)}: {error}') from error
+    if len({note.url_slug for note in notes.values()}) != len(notes):
+        raise ValueError('Duplicate public article URL')
     for note in notes.values():
         missing = [slug for slug in note.meta['related']
                    if slug not in notes or (note.public and not notes[slug].public)]
