@@ -332,6 +332,42 @@ textarea{width:100%;border-radius:9px;border:1px solid var(--line);padding:10px;
 }
 @media(max-width:426px){.brand{font-size:0;gap:0}.brand svg{width:30px}header .wide,header #theme, header .dark{width:32px}}
 @media(max-width:340px){header .wide,header #theme,header .dark{width:28px}}
+#canvas,#parts [data-part]{-webkit-touch-callout:none;-webkit-user-select:none}
+#practice{display:flex;align-items:center;top:calc(var(--pad) + 63px);width:max-content;max-width:min(480px,calc(100% - 568px));gap:8px;padding:4px 6px 4px 10px;border-radius:14px;font-size:12px;color:var(--secondary);z-index:1}
+#practice .demoList{font-size:12px;gap:5px;flex-shrink:0;color:var(--accent);padding:0 5px 0 0}
+#practice button{height:32px;padding:0 6px}
+#context [data-action=midpoint]{gap:5px;font-size:12px;color:var(--accent);background:var(--tint)}
+#context:has([data-action=midpoint]) .count,#context:has([data-action=midpoint]) .count+i{display:none}
+.fingerDemos button{height:auto;min-height:100px;padding:15px;line-height:1.5}
+.fingerDemos button div{font-weight:600}
+.fingerDemos button small{font-size:12px;line-height:1.55;margin-top:5px}
+.fingerDemos svg{flex:none;margin:2px}
+.fingerDemos button:hover{border-color:var(--border-accent)}
+@media(any-pointer:coarse){
+ #tools button,.bar button{min-height:41px;min-width:40px}
+ #modal .tabs button{min-height:40px}
+ #parts [data-part]{touch-action:none}
+ #context .count{font-size:12px}
+ #context{gap:0}
+ #popup button{min-height:42px}
+ #tools,#context{touch-action:manipulation}
+}
+@media(max-width:980px){
+ #practice{max-width:min(540px,94vw)}
+}
+@media(max-height:760px){
+ #practice{top:calc(var(--pad) + 57px);line-height:1.35}
+}
+@media(max-width:710px){
+ #practice{top:calc(var(--pad) + 54px);gap:4px;font-size:11px}
+ #practice .demoList{font-size:0;gap:0}
+ .fingerDemos button{min-height:76px;padding:9px 12px}
+}
+@media(max-width:500px){
+ #context [data-action=midpoint] svg{display:none}
+ #context [data-action=midpoint]{font-size:11px}
+ #tools button{min-width:30px;min-height:36px}
+}
 
 :root{color-scheme:light;--surface:white;--sub:#fafbfc;--board:#f8f9fc;--soft:#f2f3f8;--secondary:#454b62;--accent:#6242cf;--active:#f6f4ff;--border-accent:#c5baff}
 :root[data-theme=dark]{
@@ -490,6 +526,8 @@ header #circuit svg{width:21px}
  #modal:has(.circuitPanel)[open]{animation:circuit-enter .22s ease-out}
  @keyframes circuit-enter{from{opacity:0;transform:translateY(8px) scale(.992)}}
 }
+.notebook-link{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;padding:12px 14px;margin-bottom:12px;border:1px solid var(--border-accent);color:var(--accent);background:var(--active);border-radius:10px;font-weight:600;text-decoration:none}
+.notebook-link span{font-size:12px}.notebook-link:hover,.notebook-link:focus-visible{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -513,6 +551,7 @@ header #circuit svg{width:21px}
 </header>
 <main>
  <svg id="canvas" xmlns="http://www.w3.org/2000/svg" tabindex="0" aria-label="図式キャンバス"></svg>
+ <div id="practice" class="card center" hidden></div>
  <div id="tools" class="card bar center"></div>
  <button class="card openLeft" data-action="left" aria-label="パーツ"><b data-i="Shapes"></b></button>
  <button class="card openRight" data-action="right" aria-label="変形ルール"><b data-i="Sparkles"></b></button>
@@ -620,7 +659,7 @@ const examples=[
  ['色の変換','H を反対側の脚へ通す','color'],
  ['四角形の変形','交互に並ぶ4点を2点にする','square'],
  ['オイラー分解','3つの位相ゲートの色を交換','euler'],
- ['カップとキャップ','曲がったワイヤーを伸ばす','plain',1],
+ ['カップとキャップ','ジグザグの端点を線に沿って動かす','plain',1],
  ['CNOT × 2','同じゲートを2回通す','fuse'],
  ['測定とエンコード','2本の脚をまとめて融合する','fuse'],
  ['位相の消去','共役な位相を測定で打ち消す','fuse'],
@@ -664,7 +703,7 @@ function sample(index) {
  case 7:
   a=R(0,-116,.25);b=G(0,0,.5);c=R(0,116,.75);chain(P(0,-214),a,b,c,P(0,214));sel=[a,b,c];break
  case 8:
-  sel=[join(P(-108,170),P(108,-170),'snake',110)];break
+  sel=[join(P(-132,176),P(132,-176),'snake',110)];break
  case 10:
   a=G(0,-90);b=G(0,90);join(a,b);join(a,b);leg(a,0,-210);leg(b,0,210);sel=[a,b];break
  case 11:
@@ -713,6 +752,15 @@ function validate(d){
   n.a=norm(n.a)
  }
  for(const e of d.e)if(!node(e.u,d)||!node(e.v,d)||e.u===e.v||!['','cup','cap','tilt','snake'].includes(e.k)||!nums(e.h))throw Error('ワイヤーが不正です')
+ for(const e of d.e){
+  if(e.zig!==undefined&&(!Array.isArray(e.zig)||e.zig.length!==4||!e.zig.every(nums)))throw Error('蛇行の形状が不正です')
+  if(e.bendDir!==undefined&&![1,-1].includes(e.bendDir))throw Error('折り返しの向きが不正です')
+  for(const range of [e.yank,e.unfold])if(range!==undefined&&(!Array.isArray(range)||range.length!==4||!range.every(nums)||range[2]<0||range[3]>7||range[2]>=range[3]))throw Error('ヤンキングの区間が不正です')
+  if(e.lead!==undefined&&(!e.lead||!['u','v'].includes(e.lead.side)||!['','tilt','cup','cap'].includes(e.lead.kind)||!nums(e.lead.h)))throw Error('端点の接続が不正です')
+  if(e.route!==undefined&&typeof e.route!=='boolean')throw Error('ジグザグの接続が不正です')
+  if(e.cut!==undefined&&(!e.cut||!Number.isSafeInteger(e.cut.p)||!Number.isSafeInteger(e.cut.q)||!['','tilt','cup','cap'].includes(e.cut.k)))throw Error('切り離した線の情報が不正です')
+  if(e.pin!==undefined&&typeof e.pin!=='boolean')throw Error('中点の表示設定が不正です')
+ }
  assertWiring(d)
  uid=Math.max(uid,...ids)
  return d
@@ -799,7 +847,7 @@ function validBox(n,d){
  if(n.matrix&&(!Array.isArray(n.matrix)||n.matrix.length!==2**arity(n)||!n.matrix.every(a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite))))return false
  if(n.branches&&(!n.q||!Array.isArray(n.branches)||n.branches.length<2||n.branches.length>16||!n.branches.every(m=>Array.isArray(m)&&m.length===2**arity(n)&&m.every(z=>Array.isArray(z)&&z.length===2&&z.every(Number.isFinite)))))return false
  if(n.op!=='custom'&&!angled(n)&&(n.ins!==boxTypes[n.op][1]||n.outs!==boxTypes[n.op][2]))return false
- if(processBox(n)&&(!n.q||n.tr))return false
+ if(processBox(n)&&!n.q)return false
  if(n.kind==='iso'&&n.ins>n.outs||n.kind==='unitary'&&n.ins!==n.outs)return false
  const es=sockets(n,d)
  return es.length===arity(n)&&es.every((e,p)=>portAt(e,n.i)===p&&!!e.q===portQ(n,p))
@@ -1045,6 +1093,12 @@ function allTurns(n){
  return {top,bottom,up,down}
 }
 function slideAcross(n){
+ const plan=railBoxPlan(n)
+ if(plan){
+  const s=nextRailStop(plan)
+  if(s===undefined)throw Error('次の縦線までの空きがありません。')
+  return commitRailPosition(plan,s,morph)
+ }
  const {top,bottom,up,down}=allTurns(n)
  const turns=top?up:down,flat=top?down:up
  const otherPos=e=>{
@@ -1052,7 +1106,7 @@ function slideAcross(n){
  }
  const dest=bounds(turns.map(otherPos))
  const span=Math.max(...turns.map(e=>e.h))
- morph.arc={id:n.i,dy:(top?-1:1)*span*.82}
+ morph.slide={id:n.i,turn:turns[0].i,kind:top?'cap':'cup'}
  n.x=dest.cx
  if(!flat.length)n.y=dest.cy+(top?-132:132)
  else if(top&&bottom)n.x=bounds([...up,...down].map(otherPos)).cx
@@ -1079,6 +1133,7 @@ function nested(n,out){
   const p=node(other(e,n.i))
   p.x=n.x+boxWidth(n)/2+95+(es.length-j-1)*65
   p.y=n.y+(out?150:-150);e.k=out?'cap':'cup';e.h=68+(es.length-j-1)*45
+  delete e.route;delete e.yank;delete e.lead;delete e.bendDir;delete e.unfold
  }
  sel=[n.i];active='slide';variant=0
 }
@@ -1299,7 +1354,8 @@ function cutSelection(){
   const j=other(e,id)
   if(ids.includes(j))continue
   const p=node(id),q=node(j),s=box(p)?socket(p,portAt(e,id)):p
-  const top=box(p)?portSide(p,portAt(e,id)):e.k==='cup'?false:e.k==='cap'?true:q.y<b.cy
+  const top=box(p)?portSide(p,portAt(e,id)):e.k==='snake'?
+   edgePoint(e,e.u===id ? .001 : .999).y<p.y:e.k==='cup'?false:e.k==='cap'?true:q.y<b.cy
   boundary.push({e,id,top,x:s.x*.35+q.x*.65})
  }
  const ins=boundary.filter(x=>!x.top).length,outs=boundary.length-ins
@@ -1424,22 +1480,33 @@ function discardEnds(){
  else suggest()
 }
 function attachBlank(e){
+ if(e.k==='snake')return cutRail(e)
  const a=node(e.u),b=node(e.v)
  const m=edgePoint(e,.5),d=Math.max(1,dist(a,b))
  const p=add('p',m.x+28*(a.x-b.x)/d,m.y+28*(a.y-b.y)/d)
  const q=add('p',2*m.x-node(p).x,2*m.y-node(p).y)
- wire(a.i,p,e.up,undefined,e.q);wire(q,b.i,undefined,e.vp,e.q)
- remove(e.i);sel=[p,q]
+ // Keep the shape with the cut. Reconnecting these particular tips
+ // restores the bend, size, pin and any saved reverse-yanking interval.
+ const f=wire(q,b.i,undefined,e.vp,e.q)
+ mapEnd(e,b.i,p)
+ e.cut={p,q,k:e.k};e.k=''
+ if(e.pin)f.pin=true
+ sel=[p,q]
 }
 function pushNetwork(){
- const ids=sel.filter(i=>spider(node(i)))
+ const ids=sel.filter(i=>colorSpider(node(i)))
  if(!ids.length)throw Error('色変換するスパイダーを選択してください。')
  const ends=g.e.filter(e=>ids.includes(e.u)!==ids.includes(e.v))
- for(const i of ids)node(i).t=opposite(node(i).t)
+ for(const i of ids)swapBasis(node(i))
  for(const e of ends){
   if(!edge(e.i))continue
   const i=ids.includes(e.u)?e.u:e.v,j=other(e,i)
-  if(node(j).t==='h')splicePath([j])
+  if(isHGate(node(j))){
+   // A Hadamard with both of its neighbours in the selection is
+   // conjugated on both sides and remains a single Hadamard.
+   if(incident(j).every(w=>ids.includes(other(w,j))))continue
+   morph[j]=i;splicePath([j])
+  }
   else morph[insert(e,['h'])[0]]=i
  }
  sel=ids
@@ -1786,7 +1853,7 @@ function buildLesson(id,opt={}){
 const rules={
  fuse:['融合','2.1','同じ色のスパイダーをひとつに融合し、位相を足し合わせます。'],
  split:['分割','2.1','位相の和を保ちながら、脚を2つのスパイダーに振り分けます。'],
- plain:['ワイヤー化','2.1','位相が 0 で脚が2本のスパイダーを、1本のワイヤーに置き換えます。','曲線を伸ばす','位相 0 を挿入','数に変換'],
+ plain:['ワイヤー化','2.1','位相が 0 で脚が2本のスパイダーを、1本のワイヤーに置き換えます。','曲線を伸ばす','位相 0 を挿入','数に変換','ジグザグにする'],
  chop:['脚の切断','2.1','異なる色を結ぶワイヤーは、2本ずつ取り除けます。','2本追加'],
  copy:['コピー','2.2','位相が 0 または π の1本脚を、異なる色の位相 0 の全出力にコピーします。','コピーを戻す'],
  color:['色変換','2.1','色を入れ替え、各脚の H を外すか、ない脚に H を追加します。','H の相殺','H を2つ挿入','H を分解','H にまとめる'],
@@ -1794,7 +1861,7 @@ const rules={
  euler:['位相の色交換','5.3','色が交互に並ぶ3つの位相ゲートの色を交換し、作用が変わらない位相を求めます。']
 }
 const altDesc={
- plain:['','曲がったワイヤーを伸ばし、自由な端点を縦に揃えます。','ワイヤーの途中に、同じ働きをする2本脚のスパイダーを挿入します。','脚のないスパイダーを係数 1 + exp(iθ) に変換します。'],
+ plain:['','曲がったワイヤーを伸ばし、自由な端点を縦に揃えます。','ワイヤーの途中に、同じ働きをする2本脚のスパイダーを挿入します。','脚のないスパイダーを係数 1 + exp(iθ) に変換します。','中点を左右に引くと、直線がジグザグに開きます。上下に引くとキャップやカップになります。'],
  chop:['','選んだ異なる色の2点をワイヤー2本で結びます。'],
  copy:['','同色・同位相の1本脚を2つ以上選ぶと、逆向きにコピーをたどれます。'],
  color:['','連続する2つの H は元のワイヤーと同じです。','ワイヤーに連続した2つの H を挿入します。','H を位相 π/2 の緑・赤・緑の列に分解します。','位相がすべて π/2 またはすべて 3π/2 の交互の列を H にします。'],
@@ -1827,9 +1894,10 @@ function matches(rule=active,v=variant) {
   return pairs((a,b)=>!isPair(a,b))
  case 'split':return singles(()=>true)
  case 'plain':
+  if(v===4)return g.e.filter(canUnfold).map(e=>[e.i])
   if(v===3)return singles(i=>degree(i)===0&&!hasSym(node(i)))
-  if(v)return g.e.filter(e=>v===2?!e.q:e.k&&e.k!=='tilt').map(e=>[e.i])
-  return singles((i,n)=>phaseZero(n)&&degree(i)===2)
+  if(v)return g.e.filter(e=>v===2||e.k&&e.k!=='tilt'&&canStraightenRail(e)).map(e=>[e.i])
+  return g.n.filter(n=>colorSpider(n)&&phaseZero(n)&&degree(n.i)===2).map(n=>[n.i])
  case 'chop':
   if(v)return sel.length===2&&sel.every(i=>spider(node(i)))&&isPair(...sel)?[[...sel]]:[]
   return pairs((a,b)=>isPair(a,b)&&between(a,b).length>=2)
@@ -1844,11 +1912,11 @@ function matches(rule=active,v=variant) {
   }
   return out
  case 'color':
-  if(!v)return singles(()=>true)
-  if(v===1)return g.e.filter(e=>node(e.u).t==='h'&&node(e.v).t==='h').map(e=>[e.u,e.v])
-  if(v===2)return g.e.filter(e=>!e.q).map(e=>[e.i])
-  if(v===3)return g.n.filter(n=>n.t==='h').map(n=>[n.i])
-  return matches('euler',0).filter(seq=>seq.every(i=>[.5,1.5].includes(node(i).a)&&node(i).a===node(seq[0]).a))
+  if(!v)return g.n.filter(colorSpider).map(n=>[n.i])
+  if(v===1)return g.e.filter(e=>isHGate(node(e.u))&&isHGate(node(e.v))).map(e=>[e.u,e.v])
+  if(v===2)return g.e.map(e=>[e.i])
+  if(v===3)return g.n.filter(isHGate).map(n=>[n.i])
+  return matches('euler',0).filter(seq=>seq.every(i=>[.5,1.5].includes(effectiveAngle(i))&&effectiveAngle(i)===effectiveAngle(seq[0])))
  case 'square':
   if(v)return pairs((a,b)=>isPair(a,b)&&isTri(a)&&isTri(b)&&between(a,b).length===1)
   for(const a of ids.filter(isTri)){
@@ -1858,11 +1926,14 @@ function matches(rule=active,v=variant) {
     if(c>a&&isTri(c)&&isPair(b,c)&&neighbors(d).includes(c)&&path.every(i=>neighbors(i).filter(j=>path.includes(j)).length===2&&incident(i).filter(e=>path.includes(other(e,i))).length===2))out.push(path)
    }
   }return out
- case 'euler':
-  for(const b of ids)if(!hasSym(node(b))&&degree(b)===2&&neighbors(b).length===2){
-   const [a,c]=neighbors(b)
-   if([a,c].every(i=>isPair(b,i)&&degree(i)===2&&!hasSym(node(i)))&&!between(a,c).length)out.push([a,b,c])
-  }return out
+ case 'euler':{
+  const phaseGate=n=>colorSpider(n)&&!hasSym(n)&&degree(n.i)===2
+  for(const n of g.n.filter(phaseGate)){
+   const [a,c]=neighbors(n.i)
+   if(c&&[a,c].every(i=>phaseGate(node(i))&&spiderBasis(node(i))!==spiderBasis(n))&&!between(a,c).length)out.push([a,n.i,c])
+  }
+  return out
+ }
  }
  return []
 }
@@ -1872,8 +1943,12 @@ function bestMatch(list){
  return list.sort((a,b)=>b.filter(i=>sel.includes(i)).length-a.filter(i=>sel.includes(i)).length)[0]
 }
 function suggest(){
- if(!sel.length||target())return
- for(const [r,v] of [['trace',0],['channel',0],['cancel',0],['slide',0],['tests',0],['tests',2],['tests',1],['decompose',0],['unpack',0],['fuse',0],['chop',0],['plain',0],['square',0],['copy',0],['euler',0],['color',1],['plain',1],['plain',2],['color',3],['plain',3],['color',0],['split',0],['square',1],['chop',1],['copy',1],['bend',0],['bend',1],['bend',2]]){
+ if(!sel.length)return
+ if(sel.length===1&&isHGate(node(sel[0]))&&neighbors(sel[0]).some(i=>colorSpider(node(i)))){
+  active='color';variant=0;return
+ }
+ if(target())return
+ for(const [r,v] of [['trace',0],['channel',0],['cancel',0],['slide',0],['tests',0],['tests',2],['tests',1],['decompose',0],['unpack',0],['fuse',0],['chop',0],['plain',0],['square',0],['copy',0],['euler',0],['color',1],['plain',1],['plain',4],['plain',2],['color',3],['plain',3],['color',0],['split',0],['square',1],['chop',1],['copy',1],['bend',0],['bend',1],['bend',2]]){
   if(matches(r,v).some(s=>same(s))){active=r;variant=v;return}
  }
 }
@@ -1908,6 +1983,8 @@ function split(a,phase,legs,count,sym) {
  morph[b]=a;sel=[a,b]
 }
 function straighten(e){
+ if(e.k==='snake'&&yankToStraight(e,morph))return
+ delete e.zig;delete e.yank;delete e.route;delete e.lead;delete e.unfold;delete e.bendDir
  e.k=''
  let p=node(e.u),q=node(e.v)
  if(p.t==='p')p.x=q.x
@@ -1915,32 +1992,110 @@ function straighten(e){
  if(dist(p,q)<50&&p.t==='p')p.y=q.y-120
  else if(dist(p,q)<50&&q.t==='p')q.y=p.y+120
 }
+// Keep the route for animation, including reverse playback from history.
+function trackPath(wire,ids){
+ morph.paths??=[]
+ morph.paths.push({wire,via:ids.slice()})
+}
+// A trace on a fixed box occupies two different sockets. Model it with
+// a through wire (I) because the graph disallows a direct self-edge.
+function closeSockets(n,e,f){
+ const p=portAt(e,n.i),q=portAt(f,n.i)
+ const b=makeBox('I',n.x+boxWidth(n)/2+100,n.y,{q:!!e.q},false)
+ const link=(port,v)=>attach(n,port,b,v,portSide(n,port)?'cap':'cup',84)
+ link(p,+portSide(n,p));link(q,1-+portSide(n,p))
+ return b.i
+}
 function splicePath(ids) {
+ if(spliceRail(ids))return
+ if(ids.length===1&&railPart(node(ids[0]))&&unmountRail(node(ids[0])))return
+ const bends=g.e.filter(w=>['cup','cap'].includes(w.k)&&(ids.includes(w.u)||ids.includes(w.v)))
+ const turn=bends.length===1&&{k:bends[0].k,y:controls(bends[0])[3].y}
  const ends=[]
  for(const id of ids)for(const e of incident(id)){
   if(!ids.includes(other(e,id)))ends.push({e,id,out:other(e,id)})
  }
+ const dimension=incident(ids[0])[0]?.q?4:2
  remove(...ids)
- if(!ends.length){mult(2);sel=[];return}
+ if(!ends.length){mult(dimension);sel=[];return}
  const [{out:a,e},{out:b,e:f}]=ends
  const ap=portAt(e,a),bp=portAt(f,b)
- if(a===b){if(node(a).t==='h'){remove(a);mult(0);sel=[]}else sel=[a];return}
+ if(a===b){
+  const n=node(a)
+  if(isHGate(n)||n.op==='I'){remove(a);mult(isHGate(n)?0:dimension);sel=[]}
+  else sel=[box(n)?closeSockets(n,e,f):a]
+  return
+ }
  const p=node(a),q=node(b)
  const {cy}=bounds(ids.map(i=>priorNode(i)))
  const dy=cy>Math.max(p.y,q.y)?cy-Math.max(p.y,q.y):cy<Math.min(p.y,q.y)?cy-Math.min(p.y,q.y):0
  const kind=Math.abs(dy)>25&&Math.abs(p.x-q.x)>25?dy>0?'cup':'cap':''
+ delete e.yank;delete e.route;delete e.lead;delete e.unfold;delete e.bendDir
  e.u=a;e.v=b;setPort(e,a,ap);setPort(e,b,bp);e.k=kind;e.h=clamp(Math.abs(dy),40,400);g.e.push(e);sel=[e.i]
+ if(turn){
+  e.k=turn.k
+  const s=turn.k==='cup'?1:-1,pts=controls(e)
+  e.h=Math.max(25,s*turn.y-Math.max(s*pts[0].y,s*pts.at(-1).y))
+ }
+ trackPath(e.i,ids)
+}
+// Select by physical side and wire type, keeping the canonical port number.
+// A free wire can adapt to a measurement. Never retype a connected socket.
+function wirePort(n,up,e,far){
+ if(!box(n))return
+ const slots=Array.from({length:arity(n)},(_,i)=>i).filter(i=>portSide(n,i)===up)
+ const p=slots.find(i=>portQ(n,i)===!!e.q)??slots[0]
+ if(p===undefined||node(far).t!=='p'&&portQ(n,p)!==!!e.q)throw Error('線の種類と端子の向きを確認してください。')
+ return p
+}
+function splitWireAt(e,n,near,up){
+ const far=other(e,near),oldPort=portAt(e,near)
+ const a=wirePort(n,up,e,far),b=wirePort(n,!up,e,near)
+ mapEnd(e,near,n.i,a)
+ if(box(n))e.q=portQ(n,a)
+ const w=wire(n.i,near,b,oldPort,box(n)&&portQ(n,b))
+ if(e.k==='tilt')w.k='tilt'
+ return a
+}
+function insertOnTurn(e,n,pos){
+ const sign=e.k==='cup'?1:-1
+ const [a,,,m,,,b]=controls(e)
+ const near=Math.abs(a.x-pos.x)<=Math.abs(b.x-pos.x)?a:b
+ const far=near===a?b:a
+ const depth=(m.y-near.y)*sign
+ n.x=near.x
+ n.y=near.y+sign*clamp((pos.y-near.y)*sign,68,Math.max(68,depth-88))
+ const port=splitWireAt(e,n,near.i,sign<0)
+ const face=box(n)?socket(n,port):n
+ e.h=Math.max(62,sign*m.y-Math.max(sign*face.y,sign*far.y))
+ sel=[n.i]
 }
 function insert(e,types,angles=[],at) {
+ if(e.k==='snake')return insertRail(e,types,angles,at)
+ const turn=['cup','cap'].includes(e.k)
+ if(turn||e.q){
+  const a=node(e.u),b=node(e.v)
+  const spots=types.map((_,j)=>at||(turn?(j===0?a:b):edgePoint(e,(j+1)/(types.length+1))))
+  const ids=types.map((type,j)=>{
+   const p=spots[j]
+   const n=e.q?makeBox(type==='h'?'H':'SP',p.x,p.y,{q:true,basis:type==='h'?'g':type,a:angles[j]||0},false):node(add(type,p.x,p.y,angles[j]||0))
+   if(turn)insertOnTurn(e,n,p)
+   else splitWireAt(e,n,e.u,b.y<a.y)
+   return n.i
+  })
+  sel=ids;trackPath(e.i,ids)
+  return ids
+ }
  const {u,v,vp}=e,arr=[u]
  for(let j=0;j<types.length;j++){
   const t=(j+1)/(types.length+1),p=at||edgePoint(e,t)
   arr.push(add(types[j],p.x,p.y,angles[j]||0))
  }
  arr.push(v)
- e.v=arr[1];delete e.vp;e.k=''
+ e.v=arr[1];delete e.vp;delete e.yank;delete e.route;delete e.lead;delete e.unfold;delete e.bendDir;e.k=''
  for(let i=2;i<arr.length;i++)wire(arr[i-1],arr[i],undefined,i===arr.length-1?vp:undefined)
  sel=arr.slice(1,-1)
+ trackPath(e.i,sel)
  return sel
 }
 function copyState(a,b) {
@@ -1956,6 +2111,17 @@ function copyState(a,b) {
 }
 function undoCopy(ids) {
  const {cx,cy}=bounds(ids.map(i=>node(i))),n=node(ids[0]),b=add(opposite(n.t),cx,cy)
+ const arms=ids.map(i=>incident(i)[0]).filter(e=>e.route&&e.yank)
+ const left=arms.find(e=>ids.includes(e.v)),right=arms.find(e=>ids.includes(e.u))
+ if(left&&right&&left!==right){
+  const l=snakeTrack(left),r=snakeTrack(right)
+  if(l.hi<r.lo&&[0,6,21].every(j=>dist(l.rail[j],r.rail[j])<.01)){
+   const points=measureRail(l.rail)
+   const s=(railLookup(points,l.hi)+railLookup(points,r.lo))/2,t=railLookup(points,s,'s','t')
+   Object.assign(node(b),onRail(l.rail,t))
+   railSegment(left,l,l.lo,t);railSegment(right,r,t,r.hi)
+  }
+ }
  let sign=0
  for(const id of ids){
   const e=incident(id)[0];sign+=cy-node(other(e,id)).y
@@ -1964,12 +2130,26 @@ function undoCopy(ids) {
  const a=add(n.t,cx,cy+(sign>=0?126:-126),n.a)
  join(a,b);remove(...ids);sel=[a,b];mult(2**((ids.length-1)/2))
 }
+const isHGate=n=>n?.t==='h'||box(n)&&n.op==='H'
+const colorSpider=n=>spider(n)||box(n)&&n.op==='SP'
+const spiderBasis=n=>box(n)?n.basis:n.t
+function effectiveAngle(i){
+ const n=node(i)
+ return box(n)&&n.conj?norm(-n.a):n.a
+}
+function swapBasis(n){
+ if(spider(n))n.t=opposite(n.t)
+ else n.basis=opposite(n.basis)
+}
 function changeColor(a) {
- const n=node(a);n.t=opposite(n.t)
+ const n=node(a);swapBasis(n)
  for(const e of [...incident(a)]){
   if(!edge(e.i))continue
   const b=other(e,a)
-  if(node(b).t==='h')splicePath([b])
+  if(isHGate(node(b))){
+   if(incident(b).every(w=>other(w,b)===a))continue
+   morph[b]=a;splicePath([b])
+  }
   else {const [id]=insert(e,['h']);morph[id]=a}
  }
  sel=[a]
@@ -2016,6 +2196,7 @@ function doRule(options={}) {
  const seq=target()
  if(!seq)return
  const [a,b,c]=seq,n=node(a),v=variant,r=active
+ if(r==='plain'&&v===4)return openZigzag(edge(a))
  const name=v?rules[r][v+2]:rules[r][0]
  change(name,()=>{
   if(r in chapterRules)return doChapter(seq,r,v)
@@ -2029,7 +2210,7 @@ function doRule(options={}) {
     const f=Math.cos(n.a*pi/2);mult(n.a===1?0:2*Math.abs(f),n.a/2+(f<0?1:0));remove(a);sel=[]
    }else splicePath(seq)
    break
-  case 'chop':if(v){join(a,b);join(a,b);mult(2)}else{remove(...idsOf(between(a,b).slice(-2)));mult(.5)}break
+  case 'chop':if(v){join(a,b);join(a,b);mult(2)}else{remove(...idsOf(between(a,b).sort((x,y)=>Number(!!y.route)-Number(!!x.route)).slice(-2)));mult(.5)}break
   case 'copy':if(v)undoCopy(seq);else copyState(a,b);break
   case 'square':if(v)expandSquare(seq);else square(seq);break
   case 'color':
@@ -2037,25 +2218,38 @@ function doRule(options={}) {
    else if(v===2)insert(edge(a),['h','h'])
    else if(v===3){
     const edges=incident(a)
-    n.t='r';n.a=.5
+    if(box(n)){n.op='SP';n.basis='r';n.conj=false}
+    else n.t='r'
+    n.a=.5
     const ids=edges.map(e=>{
      const q=node(other(e,a)),p=mid(n,q,Math.max(.5,Math.min(.88,80/dist(n,q))))
      return insert(e,['g'],[.5],p)[0]
     })
-    sel=[ids[0],a,ids[1]];mult(1,-.25)
+    sel=[ids[0],a,ids[1]]
+    if(!edges[0].q)mult(1,-.25)
    }else if(v===4){
-    mult(1,n.a===.5?.25:-.25)
+    // A phase and its conjugate cancel in a doubled diagram.
+    if(!incident(b)[0].q)mult(1,effectiveAngle(a)===.5?.25:-.25)
     for(const i of [a,c]){
-     for(const e of incident(i))if(other(e,i)!==b)replace(e,i,b)
      morph[i]=b
+     splicePath([i])
     }
-    remove(a,c);node(b).t='h';node(b).a=0;sel=[b]
+    const h=node(b)
+    if(box(h)){
+     h.op='H';h.conj=false;h.ins=h.outs=1
+     delete h.sym;delete h.zero
+    }else h.t='h'
+    h.a=0;sel=[b]
    }else changeColor(a)
    break
   case 'euler':{
-   const input=seq.map(i=>node(i).a),output=eulerAngles(input)
-   mult(1,input.reduce((s,x,i)=>s+x-output[i],0)/2)
-   seq.forEach((id,i)=>{let p=node(id);p.a=norm(output[i]);p.t=opposite(p.t)})
+   const input=seq.map(effectiveAngle),output=eulerAngles(input)
+   if(!incident(b)[0].q)mult(1,input.reduce((s,x,i)=>s+x-output[i],0)/2)
+   seq.forEach((id,i)=>{
+    const p=node(id)
+    p.a=norm(box(p)&&p.conj?-output[i]:output[i])
+    swapBasis(p)
+   })
    break
   }
   }
@@ -2078,6 +2272,8 @@ function doRule(options={}) {
 }
 
 function sliding(n){
+ const plan=railBoxPlan(n)
+ if(plan)return nextRailStop(plan)!==undefined
  return !processBox(n)&&!!allTurns(n)
 }
 function traceSequence(n){
@@ -2110,7 +2306,7 @@ function chapterMatches(rule,v){
    if(v===2?['cup','cap'].includes(e.k):(!e.k||e.k==='tilt')&&(box(n)?portSide(n,portAt(e,n.i))===!!v:v?p.y<n.y:p.y>n.y))out.push([e.i])
   }
   return out
- case 'slide':return singles(sliding)
+ case 'slide':return singles(sliding).concat(g.n.filter(n=>!box(n)&&railPart(n)&&railBoxPlan(n)&&sliding(n)).map(n=>[n.i]))
  case 'cancel':return bs.map(inversePair).filter(Boolean)
  case 'trace':return bs.map(traceSequence).filter(Boolean)
  case 'tests':{
@@ -2154,7 +2350,11 @@ function bendEdge(e,v){
 // Join the external legs without losing the remote socket numbers.
 function through(a,i,b,j){
  const x=other(a,i),y=other(b,j)
- if(x===y&&fixed(node(x)))throw Error('閉じたボックスの脚を先に展開してください。')
+ if(x===y&&fixed(node(x))){
+  remove(a.i,b.i)
+  if(box(node(x)))return closeSockets(node(x),a,b)
+  remove(x);mult(0);return
+ }
  remove(b.i)
  if(x===y){remove(a.i);return}
  mapEnd(a,i,y,portAt(b,y))
@@ -2163,6 +2363,7 @@ function through(a,i,b,j){
  return a.i
 }
 function undoPair(n,m){
+ if(n.ins===1&&n.outs===1)return splicePath([n.i,m.i])
  const ins=outer(n,false),outs=outer(m,true)
  sel=ins.map((e,i)=>through(e,n.i,outs[i],m.i)).filter(Boolean)
  remove(n.i,m.i)
@@ -2240,6 +2441,10 @@ function unpack(){
  for(const n of [...g.n])if(n.branches)leakBranch(n)
  for(const n of [...g.n])if(['keep','dephase'].includes(n.op))expandMeasurement(n)
  const doubled=g.e.filter(e=>e.q),ids=[...new Set(doubled.flatMap(e=>[e.u,e.v]))],pairs={}
+ // A doubled rail splits into two translated copies of the same
+ // clipped path. Do not turn every interval into a new full zigzag.
+ const railCopies=railRuns(g).filter(run=>run.edges.every(e=>e.q)&&!run.edges.some(e=>e.lead))
+ const expanded=new Map()
  const marks=[]
  const endpointOffsets=new Map()
  for(const e of doubled){
@@ -2289,7 +2494,28 @@ function unpack(){
   const a=pairs[e.u](e.up),b=pairs[e.v](e.vp)
   remove(e.i)
   if(a[0][0]===a[1][0]&&b[0][0]===b[1][0]&&a[0][0]===b[0][0])continue
-  for(let j=0;j<2;j++)wire(a[j][0],b[j][0],a[j][1],b[j][1],false,e.k,e.h)
+  expanded.set(e.i,[0,1].map(j=>wire(a[j][0],b[j][0],a[j][1],b[j][1],false,e.k,e.h)))
+ }
+ for(const run of railCopies){
+  if(run.edges.some(w=>!expanded.has(w.i)))continue
+  const offset=Math.abs(run.rail[0].x-run.rail.at(-1).x)/2+66
+  for(const j of [0,1]){
+   const links=run.edges.map(e=>expanded.get(e.i)[j])
+   const copy=[links[0].u,...links.map(w=>w.v)]
+   for(const [k,id] of copy.entries()){
+    const m=node(id),p=onRail(run.rail,run.ts[k])
+    const other=expanded.get(run.edges[Math.max(0,k-1)].i)[1-j]
+    if(id===other.u||id===other.v)continue
+    m.x=p.x+(j?offset:-offset);m.y=p.y
+   }
+   links.forEach((w,k)=>{
+    setRailSpan(w,run,run.ts[k],run.ts[k+1])
+    if(w.route&&!railValid(w)){
+     const start=onRail(run.rail,run.ts[k])
+     w.lead={side:Math.abs(node(w.u).x-start.x-(j?offset:-offset))>.01?'u':'v',kind:'',h:90}
+    }
+   })
+  }
  }
  remove(...ids.filter(i=>box(node(i))&&!degree(i)))
  sel=marks.filter(i=>node(i)).slice(0,1)
@@ -2307,6 +2533,992 @@ function doChapter(seq,r,v){
  case 'decompose':decompose(n);break
  }
  suggest()
+}
+
+// A yank changes the visible interval of one rail. Its three verticals
+// and the two round turns are never recomputed from the dragged tip.
+function snakeRail(a,b,height,bendDir){
+ const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2
+ const vertical=bendDir||(b.y>a.y?1:-1)
+ const h=Math.max(24,height),r=Math.min(Math.abs(b.x-a.x)/4,h*.75)
+ const y=cy+vertical*(h-r),z=cy-vertical*(h-r)
+ // Own the coordinates. A rule may update the live terminal objects
+ // before the original rail is used again for undo or playback.
+ const point=(x,y)=>({x,y}),pts=[point(a.x,a.y)]
+ function line(p){
+  const prev=pts.at(-1)
+  pts.push(mid(prev,p,1/3),mid(prev,p,2/3),p)
+ }
+ function turn(x1,x2,y,depth){
+  const rx=(x2-x1)/2,x=x1+rx,k=4*(Math.SQRT2-1)/3
+  pts.push(point(x1,y+k*depth),point(x-k*rx,y+depth),point(x,y+depth),
+           point(x+k*rx,y+depth),point(x2,y+k*depth),point(x2,y))
+ }
+ line(point(a.x,y));turn(a.x,cx,y,vertical*r)
+ line(point(cx,z));turn(cx,b.x,z,-vertical*r)
+ line(point(b.x,b.y))
+ return pts
+}
+function splitCubic(pts,t){
+ const [a,b,c,d]=pts,ab=mid(a,b,t),bc=mid(b,c,t),cd=mid(c,d,t)
+ const x=mid(ab,bc,t),y=mid(bc,cd,t),m=mid(x,y,t)
+ return [[a,ab,x,m],[m,y,cd,d]]
+}
+function onRail(rail,t){
+ const i=clamp(Math.floor(t),0,(rail.length-4)/3)
+ const [a,b,c,d]=rail.slice(3*i,3*i+4),u=t-i
+ const v=mid(b,c,u)
+ return mid(mid(mid(a,b,u),v,u),mid(v,mid(c,d,u),u),u)
+}
+// Exact de Casteljau cuts: no refitting of the untouched part of a turn.
+function railSlice(rail,lo,hi){
+ const pts=[]
+ for(let j=Math.floor(lo);j<hi;j++){
+  const a=Math.max(0,lo-j),b=Math.min(1,hi-j)
+  let part=rail.slice(j*3,j*3+4)
+  if(b<1)part=splitCubic(part,b)[0]
+  if(a>0)part=splitCubic(part,a/b)[1]
+  pts.push(...part.slice(pts.length?1:0))
+ }
+ return pts
+}
+function snakeTrack(e,d=g){
+ const end=i=>{const n=node(i,d);return box(n)&&!e.route?socket(n,portAt(e,i)):n}
+ const p=end(e.u),q=end(e.v)
+ if(e.yank){
+  // Save the original span relative to the first visible endpoint. This
+  // also handles translating a partially traversed wire as a whole.
+  const [dx,dy,lo,hi]=e.yank
+  const raw=snakeRail({x:0,y:0},{x:dx,y:dy},e.h,e.bendDir),start=onRail(raw,lo)
+  const anchor=e.lead?.side==='u'?q:p,origin=e.lead?.side==='u'?onRail(raw,hi):start
+  const rail=raw.map(a=>({x:anchor.x+a.x-origin.x,y:anchor.y+a.y-origin.y}))
+  if(e.lead||dist(onRail(rail,hi),q)<.001)return {rail,lo,hi}
+ }
+ return {rail:snakeRail(p,q,e.h,e.bendDir),lo:0,hi:7}
+}
+function measureRail(rail){
+ const points=[{...rail[0],t:0,s:0}]
+ for(let i=0;i<7;i++){
+  const count=i%3===0?1:24
+  for(let j=1;j<=count;j++){
+   const t=i+j/count,p=onRail(rail,t),prev=points.at(-1)
+   points.push({...p,t,s:prev.s+dist(prev,p)})
+  }
+ }
+ return points
+}
+function railLookup(points,v,key='t',value='s'){
+ const last=points.at(-1)
+ if(v>=last[key])return last[value]
+ const j=points.findIndex(p=>p[key]>=v)
+ if(j<=0)return points[0][value]
+ const a=points[j-1],b=points[j]
+ return a[value]+(b[value]-a[value])*(v-a[key])/(b[key]-a[key])
+}
+function railProject(points,p,t,travel){
+ // Prefer the current leg if the finger strays between two parallel legs.
+ // Distance along the wire prevents a shortcut across a hairpin.
+ const start=railLookup(points,t)
+ const lane=Math.floor(t/3)*3
+ if(t>lane&&t<lane+1){
+  const a=points.find(q=>q.t===lane),b=points.find(q=>q.t===lane+1)
+  const dir=Math.sign(b.y-a.y),margin=10/view.z
+  if(dir*(p.y-a.y)>margin&&dir*(b.y-p.y)>margin)return a.s+dir*(p.y-a.y)
+ }
+ let best=Infinity,progress=start
+ for(let j=1;j<points.length;j++){
+  const a=points[j-1],b=points[j],x=b.x-a.x,y=b.y-a.y
+  const u=clamp(((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1),0,1)
+  const s=a.s+u*(b.s-a.s)
+  if(Math.abs(s-start)>1.65*travel+18/view.z)continue
+  const score=dist(p,mid(a,b,u))+.22*Math.abs(s-start)
+  if(score<best){best=score;progress=s}
+ }
+ return progress
+}
+function applyInterval(e,track,lo,hi){
+ const {rail}=track,a=rail[0],b=rail.at(-1)
+ const move=(i,t)=>{
+  const n=node(i)
+  if(n.t==='p')Object.assign(n,onRail(rail,t))
+ }
+ move(e.u,lo);move(e.v,hi)
+ delete e.zig
+ if(lo===0&&hi===7&&!e.route)delete e.yank
+ else e.yank=[b.x-a.x,b.y-a.y,lo,hi]
+}
+function pullSnake(d,e,hands){
+ const old=d.before.g,src=edge(e.i,old)
+ d.tracks??=new Map()
+ if(!d.tracks.has(e.i)){
+  const track=snakeTrack(src,old)
+  track.points=measureRail(track.rail)
+  d.tracks.set(e.i,track)
+ }
+ const track=d.tracks.get(e.i),{lo,hi,points}=track
+ let l=railLookup(points,lo),r=railLookup(points,hi),left=false,right=false
+ const gap=Math.min(Math.max(44/view.z,e.route?54:0),r-l)
+ for(const h of hands){
+  const start=node(h.key,old)
+  const aim={x:start.x+h.at.x-h.start.x,y:start.y+h.at.y-h.start.y}
+  const first=h.key===e.u
+  const s=railProject(points,aim,h.progress??(first?lo:hi),dist(h.lastAim||start,aim))
+  h.lastAim=aim
+  if(first){l=s;left=true}else{r=s;right=true}
+ }
+ if(r-l<gap){
+  if(left&&right){l=clamp((l+r-gap)/2,0,points.at(-1).s-gap);r=l+gap}
+  else if(left)l=r-gap
+  else r=l+gap
+ }
+ const from=left?railLookup(points,l,'s','t'):lo,to=right?railLookup(points,r,'s','t'):hi
+ for(const h of hands)h.progress=h.key===e.u?from:to
+ applyInterval(e,track,from,to)
+}
+// One part at the end of a wire can stay in place as its free leg
+// straightens. A slice between two moving parts must remain on the rail.
+function canStraightenRail(e){
+ if(!e.route)return true
+ if(e.lead||!e.yank)return false
+ const a=node(e.u),b=node(e.v)
+ const base=a.t==='p'&&e.yank[3]===7?b:b.t==='p'&&e.yank[2]===0?a:null
+ return !!base&&incident(base.i).every(w=>w===e||!w.route)
+}
+// Store only the rail and intervals for replay. Once the last bend has
+// passed, the remaining vertical becomes an ordinary wire on release.
+function finishYank(e,track,map){
+ const {lo,hi,rail}=track
+ let [,,from,to]=e.yank||[0,0,0,7]
+ if(from===lo&&to===hi)return
+ // A touch screen may report the release a few pixels short of the
+ // vertical. Settle onto that tangent, keeping the opposite end fixed.
+ if(track.points){
+  const near=(t,k)=>Math.abs(railLookup(track.points,t)-railLookup(track.points,k))<4/view.z
+  if(hi===to&&to>6&&from<6&&near(from,6))from=6
+  if(lo===from&&from<1&&to>1&&near(to,1))to=1
+  applyInterval(e,track,from,to)
+ }
+ map.yanks??=[]
+ map.yanks.push({id:e.i,rail,lo,hi,from,to})
+ if(canStraightenRail(e)&&[0,3,6].some(i=>from>=i&&to<=i+1)){
+  e.unfold=e.yank.slice();e.k='';delete e.yank;delete e.route
+ }else{
+  delete e.unfold
+ }
+}
+function finishYanks(d,map){
+ for(const [i,track] of d.tracks||[])finishYank(edge(i),track,map)
+}
+function yankToStraight(e,map){
+ const track=snakeTrack(e),{lo,hi}=track
+ const first=node(e.u).t==='p',last=node(e.v).t==='p'
+ if(first&&hi>6)applyInterval(e,track,6,hi)
+ else if(last&&lo<1)applyInterval(e,track,lo,1)
+ else if(first&&last&&lo<4&&hi>3)applyInterval(e,track,Math.max(3,lo),Math.min(4,hi))
+ else return false
+ finishYank(e,track,map)
+ return true
+}
+function yankAnimation(old,items){
+ return items.map(({id,rail,lo,hi,from,to})=>{
+  const e=edge(id,old),points=measureRail(rail)
+  const src=controls(e,old)
+  const start=box(node(e.u,old))?node(e.u,old):src[0],end=box(node(e.v,old))?node(e.v,old):src.at(-1)
+  const reverse=dist(start,onRail(rail,lo))>.001||dist(end,onRail(rail,hi))>.001
+  const at=(a,b,t)=>railLookup(points,railLookup(points,a)*(1-t)+railLookup(points,b)*t,'s','t')
+  return {id,u:e.u,v:e.v,frame(t){
+   if(reverse)t=1-t
+   return railSlice(rail,at(lo,from,t),at(hi,to,t))
+  }}
+ })
+}
+
+// Join two *drawn* turns. Their crests determine the order and height,
+// even if the outer terminals are level or the inner legs overlap.
+function joinTurns(ea,a,eb,b){
+ const p=node(other(ea,a.i)),q=node(other(eb,b.i))
+ const dir=ea.k==='cup'?1:-1
+ const A=controls(ea)[3],B=controls(eb)[3],cy=(A.y+B.y)/2
+ const span=Math.abs(a.x-p.x)+Math.abs(b.x-q.x)
+ const sign=Math.sign(q.x-p.x)||Math.sign(a.x-p.x)||1
+ const left=p.t==='p',right=q.t==='p'
+ if(Math.abs(q.x-p.x)<176){
+  const width=sign*Math.max(220,Math.round(span/22)*22)
+  const x=left&&right?(p.x+q.x-width)/2:left?q.x-width:p.x
+  if(left)p.x=x
+  if(right)q.x=x+width
+ }
+ if(Math.abs(p.x-q.x)<55)throw Error('折り返せるように、両端のパーツを左右に離してください。')
+ // Preserve a usable straight on all three lanes, including when the
+ // two shapes were dropped directly on top of one another.
+ const r=Math.abs(p.x-q.x)/4
+ let h=Math.max(110,dir*(A.y-B.y)/2,Math.min(r+44,220))
+ const inset=Math.max(55,Math.ceil((110-(h-Math.min(r,h*.75)))/11)*11)
+ if(left&&right){
+  const half=Math.max(inset,dir*(q.y-p.y)/2)
+  p.y=cy-dir*half;q.y=cy+dir*half
+ }else if(left)p.y=q.y-dir*Math.max(2*inset,dir*(q.y-p.y))
+ else if(right)q.y=p.y+dir*Math.max(2*inset,dir*(q.y-p.y))
+ const need=90-dir*(q.y-p.y)/2
+ h=Math.max(h,Math.min(need+r,4*need))
+ const e=wire(p.i,q.i,portAt(ea,p.i),portAt(eb,q.i),!!ea.q,'snake',h)
+ if(dir!==(q.y>p.y?1:-1))e.bendDir=dir
+ if(!left||!right)railSegment(e,{rail:snakeRail(p,q,h,dir)},0,7)
+ return e
+}
+
+// A straight wire is exactly the first (or last) segment of the open rail.
+// If it was yanked earlier, recover that particular rail, even after moving
+// the wire or reloading the diagram. The retained data is geometry, not undo.
+function canUnfold(e){
+ if(!e||e.k||e.route)return false
+ const a=node(e.u),b=node(e.v)
+ if(a.t!=='p'&&b.t!=='p')return false
+ const tip=b.t==='p'?b:a,base=tip===a?b:a
+ const origin=box(base)?socket(base,portAt(e,base.i)):base
+ if(incident(base.i).some(w=>w.route))return false
+ return Math.abs(origin.x-tip.x)<.01&&Math.abs(base.x-tip.x)<.01&&Math.abs(base.y-tip.y)>=12
+}
+function unfoldPlan(e,side=0){
+ if(!canUnfold(e))return
+ const a=node(e.u),b=node(e.v)
+ const area=centerArea()
+ const attached=a.t!=='p'||b.t!=='p'
+ if(e.unfold){
+  const track=snakeTrack({...e,route:attached,yank:e.unfold})
+  if(track.lo>0||track.hi<7){
+   const tip=track.lo>0?a:b,otherEnd=tip===a?track.rail[0]:track.rail.at(-1)
+   const direction=Math.sign(otherEnd.x-tip.x)
+   if(tip.t==='p'&&direction&&(!side||direction===side))return {...track,tip,side:direction,h:e.h,bendDir:e.bendDir,attached}
+  }
+ }
+ const tip=b.t==='p'?b:a,base=tip===a?b:a
+ const length=Math.abs(base.y-tip.y),dir=Math.sign(tip.y-base.y)
+ const offset=view.x+base.x*view.z-area.cx
+ if(!side)side=offset>1?-1:1
+ const space=(area.w/2-side*offset-22)/view.z
+ const radius=clamp(Math.floor(space/44)*11,33,55)
+ const rise=Math.min(length/2,clamp(Math.round(length/33)*11,22,66))
+ const far={x:base.x+side*radius*4,y:base.y+dir*2*(length-rise)}
+ const h=Math.max(24,Math.min(radius+rise,4*rise))
+ const start=tip===a
+ const rail=start?snakeRail(far,base,h):snakeRail(base,far,h)
+ return {rail,lo:start?6:0,hi:start?7:1,tip,side,h,attached}
+}
+function openInterval(e,plan,f){
+ const {rail,lo,hi}=plan
+ const points=plan.points??=measureRail(rail)
+ const start=railLookup(points,lo),end=railLookup(points,hi)
+ const from=f===1?0:railLookup(points,start*(1-f),'s','t')
+ const to=f===1?7:railLookup(points,end+(points.at(-1).s-end)*f,'s','t')
+ e.k='snake';e.h=plan.h
+ if(plan.bendDir)e.bendDir=plan.bendDir
+ else delete e.bendDir
+ delete e.unfold
+ if(plan.attached)e.route=true
+ applyInterval(e,plan,from,to)
+}
+function openZigzag(e,plan=unfoldPlan(e)){
+ if(!plan)return
+ change('ジグザグにする',()=>{
+  openInterval(e,plan,1)
+  finishYank(e,plan,morph)
+  sel=[e.i];active='plain';variant=1
+ },true)
+}
+
+// Two adjacent wire intervals share the same seven-cubic rail. Their common
+// endpoint is the box centre, hidden under the box. Moving it transfers
+// length from one interval to the other without changing either outside end.
+function railHit(p,d=g,omit=0,radius=Math.max(18,23/view.z)){
+ let hit,best=radius
+ for(const e of d.e){
+  if(e.k!=='snake'||e.u===omit||e.v===omit)continue
+  const {rail,lo,hi}=snakeTrack(e,d),points=measureRail(rail)
+  for(let j=1;j<points.length;j++){
+   const a=points[j-1],b=points[j]
+   if(b.t<lo||a.t>hi)continue
+   const x=b.x-a.x,y=b.y-a.y
+   const u=clamp(((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1),0,1)
+   const t=clamp(a.t+u*(b.t-a.t),lo,hi),at=onRail(rail,t),err=dist(at,p)
+   if(err<best){hit={id:e.i,t,at};best=err}
+  }
+ }
+ return hit
+}
+function railEnd(n,d=g){
+ if(n?.t!=='p')return
+ const e=incident(n.i,d)[0]
+ if(e?.k!=='snake'||outerLead(e,n.i))return
+ const {lo,hi}=snakeTrack(e,d)
+ return {id:e.i,t:e.u===n.i?lo:hi,at:n}
+}
+const railPart=n=>fixed(n)||spider(n)
+function tailBox(p,d=g){
+ if(railPart(p))return p
+ if(p?.t!=='p')return
+ const e=incident(p.i,d)[0],n=node(other(e,p.i),d)
+ if(railPart(n)&&(!e.k||e.k==='tilt'))return n
+}
+function railTarget(p,tip,d=g){
+ const e=incident(tip.i,d)[0]
+ let best=Infinity,hit
+ for(const n of d.n){
+  const b=tailBox(n,d)
+  if(!b||b.i===other(e,tip.i)||incident(b.i,d).some(w=>w.route))continue
+  const dx=Math.abs(n.x-p.x),dy=Math.abs(n.y-p.y)
+  const pad=Math.max(16,24/view.z)
+  const distance=n===b?Math.hypot(Math.max(0,dx-(box(n)?boxWidth(n)/2:23)),Math.max(0,dy-27)):dist(p,n)
+  if(distance<pad&&distance<best){best=distance;hit=n}
+ }
+ return hit
+}
+function outerLead(e,id){
+ return e.lead&&e[e.lead.side]===id
+}
+function railGroup(e){
+ const group=new Set([e.u,e.v])
+ for(const i of group){
+  for(const w of incident(i)){
+   const j=other(w,i)
+   if(w.route||node(j).t==='p')group.add(j)
+  }
+ }
+ return [...group]
+}
+function railSegment(e,track,lo,hi){
+ const {rail}=track,a=rail[0],b=rail.at(-1)
+ e.k='snake';e.route=true;e.yank=[b.x-a.x,b.y-a.y,lo,hi]
+ delete e.zig;delete e.unfold
+ const dir=Math.sign(rail[6].y-rail[3].y)
+ if(dir&&dir!==(b.y>a.y?1:-1))e.bendDir=dir
+ else delete e.bendDir
+}
+function railLane(t){return clamp(Math.floor((t+1)/3),0,2)}
+function railDirection(rail,t){
+ const j=railLane(t)*9
+ return Math.sign(rail[j+3].y-rail[j].y)||1
+}
+function railStops(points,min,max){
+ const at=t=>railLookup(points,t)
+ const stops=[]
+ for(const t of [0,3,6]){
+  const inset=Math.min(28,(at(t+1)-at(t))*.32)
+  const a=Math.max(min,at(t)+(t?inset:0)),b=Math.min(max,at(t+1)-(t<6?inset:0))
+  if(a<=b)stops.push({a,b,lane:t/3})
+ }
+ return stops
+}
+function parkOnRail(stops,s){
+ let best,err=Infinity
+ for(const {a,b} of stops){
+  const x=clamp(s,a,b)
+  if(Math.abs(x-s)<err){best=x;err=Math.abs(x-s)}
+ }
+ if(best===undefined)throw Error('縦の区間が短すぎます。ボックスを置ける長さを残してください。')
+ return best
+}
+function railBoxPlan(n,d=g){
+ if(!railPart(n))return
+ const es=incident(n.i,d),links=es.filter(e=>e.route&&e.k==='snake'&&e.yank&&!outerLead(e,n.i))
+ if(!links.length)return
+ const left=links.find(e=>e.v===n.i),right=links.find(e=>e.u===n.i)
+ if(links.length!==Number(!!left)+Number(!!right))return
+ const a=left&&snakeTrack(left,d),b=right&&snakeTrack(right,d)
+ const rail=(a||b).rail,t=a?a.hi:b.lo,lo=a?a.lo:0,hi=b?b.hi:7
+ if(dist(onRail(rail,t),n)>.01||a&&b&&dist(onRail(b.rail,b.lo),n)>.01)return
+ const points=measureRail(rail),s=railLookup(points,t)
+ const margin=i=>railPart(node(i,d))?78:48
+ const min=left?Math.min(s,railLookup(points,lo)+margin(left.u)):0
+ const max=right?Math.max(s,railLookup(points,hi)-margin(right.v)):points.at(-1).s
+ const stops=railStops(points,min,max)
+ const extra=es.filter(e=>!links.includes(e)).map(e=>{
+  const m=node(other(e,n.i),d)
+  return {e,m,port:portAt(e,n.i),free:!spider(n)&&m.t==='p'&&!e.k}
+ })
+ return {id:n.i,n:clone(n),rail,points,left,right,lo,hi,t,s,min,max,stops,extra,d}
+}
+function reverseRailBox(n){
+ if(!box(n))return
+ if(mixed(n))n.op=n.op==='encode'?'measure':'encode'
+ else if(n.op==='discard'||n.op==='noise'){
+  n.op=n.op==='discard'?'noise':'discard';[n.ins,n.outs]=[n.outs,n.ins]
+ }else if(n.op!=='dephase')n.tr=!n.tr
+}
+function transposeRailBox(n){
+ if(!box(n))return
+ if(mixed(n))for(const e of incident(n.i))setPort(e,n.i,1-portAt(e,n.i))
+ reverseRailBox(n)
+}
+function railTailLayout(n,skip){
+ for(const e of incident(n.i)){
+  if(skip.includes(e.i)||e.k)continue
+  const p=node(other(e,n.i)),port=portAt(e,n.i)
+  if(p.t!=='p')continue
+  const a=socket(n,port)
+  p.x=a.x;p.y=a.y+(portSide(n,port)?-76:76)
+ }
+}
+function mountRail(hit,n,requested){
+ const e=edge(hit.id),a=node(e.u),b=node(e.v),track=snakeTrack(e),{rail,lo,hi}=track
+ const points=measureRail(rail),at=t=>railLookup(points,t)
+ const old=incident(n.i)
+ if(n.t==='h'&&e.q){
+  if(old.some(w=>w.k||node(other(w,n.i)).t!=='p'))throw Error('単線に接続した H は二重線に移せません。')
+  const part=makeBox('H',n.x,n.y,{q:true},false)
+  remove(n.i,...old.map(w=>other(w,n.i)));old.length=0;n=part
+ }
+ if(spider(n)&&e.q){
+  if(old.length)throw Error('単線に接続したスパイダーは二重線に移せません。')
+  const part=makeBox('SP',n.x,n.y,{basis:n.t,a:n.a,zero:n.zero,sym:n.sym},false)
+  remove(n.i);n=part
+ }
+ const isH=n.t==='h',simple=!box(n)
+ if(old.some(w=>w.route)||a===n||b===n)throw Error('すでにジグザグに接続されています。')
+ const single=box(n)&&(!n.ins||!n.outs)||spider(n)&&!!requested&&(hit.t===lo||hit.t===hi)
+ const first=at(hit.t)-at(lo)<=at(hi)-at(hit.t)
+ const tip=first?a:b
+ const start=single&&first,end=single&&!first
+ if(single&&tip.t!=='p')throw Error('片側だけに端子があるボックスは、空いている端に置いてください。')
+ const min=at(lo)+(start?0:railPart(a)?82:52),max=at(hi)-(end?0:railPart(b)?82:52)
+ const stops=railStops(points,min,max)
+ if(!stops.length&&!single&&(spider(n)||isH&&!old.length||box(n)&&!old.length&&arity(n)===2&&!mixed(n)&&!!n.q===!!e.q)){
+  insertRail(e,[n.t],[],onRail(rail,hit.t),n)
+  active=isH?'color':'slide';variant=0;return
+ }
+ const s=parkOnRail(stops,start?at(lo):end?at(hi):at(hit.t))
+ const t=railLookup(points,s,'s','t')
+ const forward=railDirection(rail,t)<0
+ const free=w=>!w.k&&node(other(w,n.i)).t==='p'
+ // If the user picked a particular tail, keep its canonical port. A
+ // connection from the lower tip continues toward increasing rail t.
+ const chosen=old.find(w=>other(w,n.i)===requested)
+ const wanted=first?forward:!forward
+ if(!simple&&(single&&portSide(n,0)!==wanted||chosen&&portSide(n,portAt(chosen,n.i))!==wanted))transposeRailBox(n)
+ const slots=simple?[0,1]:Array.from({length:arity(n)},(_,i)=>i)
+ const port=(out,prefer)=>{
+  if(simple)return out?1:0
+  const valid=slots.filter(i=>portSide(n,i)===out)
+  if(prefer&&chosen)return portAt(chosen,n.i)
+  return valid.find(i=>!old.some(w=>portAt(w,n.i)===i&&!free(w)))??valid[0]
+ }
+ let lp=start?undefined:port(!forward,!first),rp=end?undefined:port(forward,first)
+ const taken=old.filter(w=>spider(n)?w===chosen:isH||[lp,rp].includes(portAt(w,n.i)))
+ // A box already in a diagram can be docked by its remaining free
+ // terminal. Keep the occupied side as a lead to the original boundary.
+ const occupied=taken.filter(w=>!free(w))
+ const lead=occupied[0]
+ if(lead){
+  if(occupied.length>1||single||tip.t!=='p'||lead.k==='snake'||lead===chosen)
+   throw Error('この端子は接続済みです。空いている端子を選んでください。')
+  if(!simple&&portAt(lead,n.i)!==(first?lp:rp)){transposeRailBox(n);[lp,rp]=[rp,lp]}
+ }
+ const q=i=>simple?false:portQ(n,i)
+ if((!start&&a.t!=='p'&&q(lp)!==!!e.q)||(!end&&b.t!=='p'&&q(rp)!==!!e.q))
+  throw Error('接続先の単線・二重線とボックスの端子を合わせてください。')
+ for(const w of taken)if(w!==lead)remove(other(w,n.i))
+ Object.assign(n,onRail(rail,t))
+ const bp=portAt(e,b.i),parts=[]
+ if(!start){
+  mapEnd(e,b.i,n.i,simple?undefined:lp)
+  e.q=q(lp);railSegment(e,track,lo,t);parts.push(e.i)
+ }else{
+  mapEnd(e,a.i,n.i,simple?undefined:rp);remove(a.i)
+ }
+ if(!end){
+  const w=start?e:wire(n.i,b.i,simple?undefined:rp,bp,q(rp),'snake',e.h)
+  w.q=q(rp);railSegment(w,track,t,hi);parts.push(w.i)
+  if(e.lead?.side==='v'&&w!==e){w.lead=e.lead;delete e.lead}
+ }else remove(b.i)
+ if(lead){
+  const half=edge(parts[first?0:1]),remote=other(lead,n.i)
+  mapEnd(half,tip.i,remote,portAt(lead,remote))
+  half.lead={side:first?'u':'v',kind:lead.k,h:lead.h}
+  remove(tip.i,lead.i)
+ }
+ if(!simple){
+  for(const i of slots)if(!incident(n.i).some(w=>portAt(w,n.i)===i))addTail(n,i,76)
+  railTailLayout(n,parts)
+ }
+ sel=[n.i];active=isH?'color':'slide';variant=0
+}
+function tryRailJoin(from,to){
+ for(const [a,b] of [[from,to],[to,from]]){
+  const hit=railEnd(a),n=tailBox(b)
+  if(hit&&n){mountRail(hit,n,b.i);return true}
+ }
+ return false
+}
+function unmountRail(n){
+ const plan=railBoxPlan(n)
+ if(!plan)return false
+ const {left,right,lo,hi,extra}=plan
+ if(!left||!right||left.lead&&right.lead||!!left.q!==!!right.q||extra.some(w=>!w.free))return false
+ for(const w of extra)remove(w.m.i)
+ if(right.lead)left.lead=right.lead
+ mapEnd(left,n.i,right.v,portAt(right,right.v))
+ remove(n.i)
+ railSegment(left,plan,lo,hi)
+ if(node(left.u).t==='p'&&node(left.v).t==='p'&&!left.lead){
+  delete left.route
+  if(lo===0&&hi===7)delete left.yank
+ }
+ sel=[left.i];active='plain';variant=1
+ return true
+}
+function railAngle(plan,t){
+ const {rail}=plan,a=onRail(rail,Math.max(0,t-.0001)),b=onRail(rail,Math.min(7,t+.0001))
+ const dir=railDirection(rail,plan.t)
+ return Math.atan2(-(b.x-a.x)*dir,(b.y-a.y)*dir)*180/pi
+}
+function railBoxPosition(plan,s){
+ const t=railLookup(plan.points,s,'s','t')
+ return {t,pos:onRail(plan.rail,t),flipped:railLane(plan.t)%2!==railLane(t)%2}
+}
+function commitRailPosition(plan,s,map){
+ const {id,left,right,lo,hi,extra}=plan,n=node(id)
+ const {t,pos,flipped}=railBoxPosition(plan,s)
+ Object.assign(n,pos)
+ if(flipped)transposeRailBox(n)
+ if(left)railSegment(left,plan,lo,t)
+ if(right)railSegment(right,plan,t,hi)
+ for(const {m,free} of extra)if(free){
+  const dir=flipped?-1:1
+  m.x=pos.x+dir*(m.x-plan.n.x);m.y=pos.y+dir*(m.y-plan.n.y)
+ }
+ map.ride={id}
+ sel=[id];active=n.t==='h'?'color':'slide';variant=0
+}
+function nextRailStop(plan){
+ const lane=railLane(plan.t)
+ const stop=plan.stops.find(p=>p.lane===lane+1)||plan.stops.find(p=>p.lane===lane-1)
+ return stop&&(stop.a+stop.b)/2
+}
+function rideBox(d,plan,p){
+ if(!d.ride){d.ride=plan;d.s=plan.s}
+ const aim={x:plan.n.x+p.x-d.start.x,y:plan.n.y+p.y-d.start.y}
+ const t=railLookup(plan.points,d.cursorS??d.s,'s','t')
+ d.cursorS=clamp(railProject(plan.points,aim,t,dist(d.lastAim||plan.n,aim)),railLookup(plan.points,plan.lo),railLookup(plan.points,plan.hi))
+ d.lastAim=aim
+ if(!resistRailH(d,plan,aim))d.s=clamp(d.cursorS,plan.min,plan.max)
+}
+function releaseRide(d){
+ const plan=d.ride
+ let s=plan.stops.length?parkOnRail(plan.stops,d.s):plan.s
+ // Leaving the box on a turn would make the canonical ports ambiguous.
+ // Settle to the straight on the nearest side, following the same route.
+ if(Math.abs(s-plan.s)<2)s=plan.s
+ if(s===plan.s)render()
+ else{
+  const map={}
+  try{
+   commitRailPosition(plan,s,map);assertWiring(g)
+   commit(d.before,'ジグザグをスライド',false,map)
+  }catch(err){restore(d.before);render();toast(err.message);return}
+ }
+ if(Math.abs(s-d.s)>1)animate(d.before.g,{ride:{id:plan.id,start:d.s}},clamp(Math.abs(s-d.s)*2,100,330))
+}
+function replayRide(old,ride){
+ const plan=railBoxPlan(node(ride.id,old),old),dest=railBoxPlan(node(ride.id))
+ if(!plan||!dest)return
+ return {plan,from:ride.start??plan.s,to:dest.s}
+}
+function railBoxFrame(plan,s){
+ const {n,rail,lo,hi,left,right}=plan
+ const {pos,t}=railBoxPosition(plan,s),angle=spider(n)?0:railAngle(plan,t)
+ const flipped=Math.abs(angle)>102,shown=clone(n)
+ if(flipped)reverseRailBox(shown)
+ const fade=clamp(Math.abs(Math.abs(angle)-102)/7,0,1)
+ let body=drawNode(shown).replaceAll('<text ','<text opacity="'+fade+'" ')
+ if(flipped)body='<g transform="rotate(180)">'+body+'</g>'
+ const wires=new Map(),ends=new Map(),cos=Math.cos(angle*pi/180),sin=Math.sin(angle*pi/180)
+ const turn=p=>({x:pos.x+cos*(p.x-n.x)-sin*(p.y-n.y),y:pos.y+sin*(p.x-n.x)+cos*(p.y-n.y)})
+ if(left)wires.set(left.i,railSocketPath(railSlice(rail,lo,t),left,plan.d,n,turn))
+ if(right)wires.set(right.i,railSocketPath(railSlice(rail,t,hi),right,plan.d,n,turn))
+ for(const {e,m,port,free} of plan.extra){
+  const start=spider(n)?pos:turn(socket(n,port)),end=free?turn(m):box(m)?socket(m,portAt(e,m.i)):m
+  if(free)ends.set(m.i,end)
+  const path=free?curve(start,end,'tilt',e.h):curve(start,end,e.k,e.h)
+  if(e.v===n.i)path.reverse()
+  wires.set(e.i,path)
+ }
+ return {id:n.i,body,pos,angle,wires,ends}
+}
+// The rail passes under the body. For off-centre ports, ease the last
+// section into the actual socket without changing the rest of the rail.
+function railSocketPath(pts,e,d,held,turn){
+ for(const id of [e.u,e.v]){
+  const n=node(id,d)
+  if(outerLead(e,id)){
+   const a=box(n)?socket(n,portAt(e,id)):n
+   if(id===e.u)pts=curve(a,pts[0],e.lead.kind,e.lead.h).slice(0,-1).concat(pts)
+   else pts=pts.concat(curve(pts.at(-1),a,e.lead.kind,e.lead.h).slice(1))
+   continue
+  }
+  if(!box(n))continue
+  const a=socket(n,portAt(e,id))
+  if(a.x===n.x)continue
+  const reverse=id===e.v
+  if(reverse)pts.reverse()
+  const dest=pts[3],far=pts[2],depth=Math.min(22,dist(pts[0],dest)/4)
+  const b={x:a.x,y:a.y+(portSide(n,portAt(e,id))?-depth:depth)}
+  const move=held?.i===id?turn:p=>p
+  pts[0]=move(a);pts[1]=move(b);pts[2]=mid(dest,far,.75)
+  if(reverse)pts.reverse()
+ }
+ return pts
+}
+// Keep the rail endpoints when changing a gate (e.g. X to CNOT) or
+// editing its matrix, number of ports or type of wire.
+function updateRailBox(n,next){
+ const plan=railBoxPlan(n)
+ if(!plan)return false
+ const {left,right,extra}=plan,edges=[left,right].filter(Boolean)
+ const assignments=new Map(),used=new Set()
+ for(const e of [...edges,...extra.filter(a=>!a.free).map(a=>a.e)]){
+  const side=portSide(n,portAt(e,n.i))
+  const old=portAt(e,n.i)
+  const fits=i=>i<arity(next)&&!used.has(i)&&portSide(next,i)===side
+  const p=fits(old)?old:Array.from({length:arity(next)},(_,i)=>i).find(fits)
+  if(p===undefined)throw Error('接続中の側には端子が必要です。')
+  if(node(other(e,n.i)).t!=='p'&&portQ(next,p)!==!!e.q)throw Error('接続先の線種を合わせてください。')
+  used.add(p);assignments.set(e,p)
+ }
+ for(const {m,e,free} of extra)if(free){
+  const p=portAt(e,n.i)
+  if(p<arity(next)&&!used.has(p)){assignments.set(e,p);used.add(p)}
+  else remove(m.i)
+ }
+ Object.assign(n,next)
+ for(const [e,p] of assignments){setPort(e,n.i,p);e.q=portQ(n,p)}
+ for(let p=0;p<arity(n);p++)if(!used.has(p))addTail(n,p,76)
+ railTailLayout(n,idsOf(edges))
+ return true
+}
+
+// A logical wire may contain several boxes and spiders. Collect the actual
+// directed intervals, never infer a connection from two nearby drawings.
+function railRun(e,d=g){
+ if(e?.k!=='snake')return
+ const track=snakeTrack(e,d),{rail}=track
+ const edges=[e],seen=new Set([e.i])
+ let {lo,hi}=track
+ for(const left of [true,false]){
+  const side=left?'u':'v',otherSide=left?'v':'u'
+  for(;;){
+   const end=left?edges[0]:edges.at(-1)
+   if(!end.route||end.lead?.side===side)break
+   const next=incident(end[side],d).find(w=>{
+    if(seen.has(w.i)||w[otherSide]!==end[side]||!w.route||!w.yank||w.k!=='snake'||w.lead?.side===otherSide)return false
+    const t=left?w.yank[3]:w.yank[2]
+    if(Math.abs(t-(left?lo:hi))>.00001)return false
+    const r=snakeTrack(w,d).rail
+    return [0,6,21].every(k=>dist(rail[k],r[k])<.01)
+   })
+   if(!next)break
+   seen.add(next.i)
+   if(left){edges.unshift(next);lo=next.yank[2]}
+   else{edges.push(next);hi=next.yank[3]}
+  }
+ }
+ const ids=[edges[0].u,...edges.map(w=>w.v)]
+ const ts=[lo,...edges.slice(1).map(w=>w.yank[2]),hi]
+ return {rail,edges,ids,ts,lo,hi,points:measureRail(rail),h:e.h,d}
+}
+function railRuns(d){
+ const seen=new Set(),runs=[]
+ for(const e of d.e)if(e.k==='snake'&&!seen.has(e.i)){
+  const r=railRun(e,d)
+  for(const w of r.edges)seen.add(w.i)
+  runs.push(r)
+ }
+ return runs
+}
+function railValid(e,d=g){
+ if(!e?.route||!e.yank||e.k!=='snake')return false
+ const {lo,hi}=snakeTrack(e,d)
+ return lo===e.yank[2]&&hi===e.yank[3]&&(lo!==0||hi!==7||
+  Math.hypot(node(e.v,d).x-node(e.u,d).x-e.yank[0],node(e.v,d).y-node(e.u,d).y-e.yank[1])<.01||!!e.lead)
+}
+// Keep each old centre in place if possible. Only the new neighbours
+// redistribute along the rail when an insertion would overlap another part.
+// The prefix minimum gives an ordered placement in O(parts * candidates).
+function railLayout(run,ids,wants){
+ const {points,ts}=run,at=t=>railLookup(points,t)
+ const last=ids.length-1,lo=at(run.lo),hi=at(run.hi)
+ const stops=railStops(points,lo,hi)
+ const old=new Map(run.ids.map((id,j)=>[id,at(ts[j])]))
+ const target=ids.map(id=>wants.get(id)??old.get(id))
+ target[0]=lo;target[last]=hi
+ for(let a=0;a<last;){
+  let b=a+1
+  while(target[b]==null)b++
+  for(let j=a+1;j<b;j++)target[j]=target[a]+(j-a)*(target[b]-target[a])/(b-a)
+  a=b
+ }
+ if(last===1)return [run.lo,run.hi]
+ const pool=new Set(target)
+ for(const {a,b} of stops){
+  pool.add(a);pool.add(b)
+  for(let s=a;s<b;s+=Math.max(3,(hi-lo)/800))pool.add(s)
+ }
+ const radius=id=>node(id).t==='p'?9:spider(node(id))?32:26
+ const gaps=ids.slice(1).map((id,i)=>radius(id)+radius(ids[i])+13)
+ for(const factor of [1,.82,.64,0]){
+  if(!factor){
+   // Very short, already trimmed intervals may contain no vertical stop.
+   // Never replace such an interval by a chord or change its topology.
+   for(let j=1;j<last;j++)pool.add(lo+(hi-lo)*j/last)
+  }
+  const xs=[...pool].filter(s=>s>lo&&s<hi&&(!factor||stops.some(p=>s>=p.a&&s<=p.b)||ts.some(t=>Math.abs(at(t)-s)<.001))).sort((a,b)=>a-b)
+  const gap=i=>factor?gaps[i]*factor:Math.min(40,(hi-lo)/last*.99)
+  let prev=[{s:lo,cost:0}]
+  for(let j=1;j<=last;j++){
+   const row=[],id=ids[j],n=node(id)
+   let k=0,best
+   for(const s of j===last?[hi]:xs){
+    while(k<prev.length&&prev[k].s+gap(j-1)<=s+.00001){
+     if(!best||prev[k].cost<best.cost)best=prev[k]
+     k++
+    }
+    if(!best)continue
+    const weight=old.has(id)&&!wants.has(id)?(box(n)?5000:100):1
+    row.push({s,cost:best.cost+weight*(s-target[j])**2,prev:best})
+   }
+   prev=row
+   if(!prev.length)break
+  }
+  if(prev.length){
+   const result=[]
+   for(let k=prev[0];k;k=k.prev)result.unshift(railLookup(points,k.s,'s','t'))
+   result[0]=run.lo;result[last]=run.hi
+   return result
+  }
+ }
+ throw Error('ワイヤーの長さが足りません。端点を少し戻してください。')
+}
+function orientRailEdge(e,u){
+ if(e.u===u)return
+ const p=e.up,q=e.vp
+ ;[e.u,e.v]=[e.v,e.u];setPort(e,e.u,q);setPort(e,e.v,p)
+ if(e.lead)e.lead.side=e.lead.side==='u'?'v':'u'
+}
+function setRailSpan(e,run,lo,hi){
+ e.h=run.h
+ railSegment(e,run,lo,hi)
+ if(node(e.u).t==='p'&&node(e.v).t==='p'&&!e.lead){
+  delete e.route
+  if(lo===0&&hi===7)delete e.yank
+ }
+}
+function layRail(run,ids,edges,wants=new Map()){
+ const ts=railLayout(run,ids,wants)
+ for(let i=1;i<ids.length-1;i++){
+  const n=node(ids[i]),j=run.ids.indexOf(n.i)
+  const pos=onRail(run.rail,ts[i])
+  if(j>=0&&Math.abs(run.ts[j]-ts[i])<.000001&&dist(pos,n)<.00001){ts[i]=run.ts[j];continue}
+  const turn=j>=0&&railLane(run.ts[j])%2!==railLane(ts[i])%2
+  if(turn&&box(n))transposeRailBox(n)
+  if(box(n))for(const w of incident(n.i)){
+   const m=node(other(w,n.i))
+   if(!edges.includes(w)&&!w.k&&m.t==='p'){
+    m.x=pos.x+(turn?-1:1)*(m.x-n.x);m.y=pos.y+(turn?-1:1)*(m.y-n.y)
+   }
+  }
+  Object.assign(n,pos)
+ }
+ edges.forEach((e,j)=>{
+  orientRailEdge(e,ids[j])
+  setRailSpan(e,run,ts[j],ts[j+1])
+ })
+ return ts
+}
+// Split an interval by arc length. Rule-driven insertions can be on a
+// hairpin or a short leg, so they must not rely on a screen hit test.
+function insertRail(e,types,angles=[],at,existing){
+ const run=railRun(e),index=run.edges.indexOf(e)
+ const dest=e.v,port=e.vp,ids=types.map((type,i)=>{
+  if(existing)return existing.i
+  if(!e.q)return add(type,0,0,angles[i]||0)
+  return makeBox(type==='h'?'H':'SP',0,0,{q:true,basis:type==='h'?'g':type,a:angles[i]||0},false).i
+ })
+ const added=ids.map((id,j)=>wire(id,ids[j+1]??dest,undefined,j===ids.length-1?port:undefined,!!e.q))
+ if(e.lead?.side==='v'){added.at(-1).lead=e.lead;delete e.lead}
+ mapEnd(e,dest,ids[0])
+ const chain=run.ids.slice(),edges=run.edges.slice(),wants=new Map()
+ chain.splice(index+1,0,...ids);edges.splice(index+1,0,...added)
+ if(at&&ids.length===1){
+  const hit=railProject(run.points,at,(run.ts[index]+run.ts[index+1])/2,Infinity)
+  wants.set(ids[0],clamp(hit,railLookup(run.points,run.ts[index]),railLookup(run.points,run.ts[index+1])))
+ }
+ const ts=layRail(run,chain,edges,wants)
+ ids.forEach((id,j)=>{
+  const n=node(id)
+  if(!box(n))return
+  const forward=(railDirection(run.rail,ts[index+j+1])<0)!==!!n.tr
+  setPort(edges[index+j],id,forward?0:1)
+  setPort(edges[index+j+1],id,forward?1:0)
+ })
+ sel=ids
+ return ids
+}
+// Remove a contiguous chain, retaining the original bounding interval,
+// remote sockets and any already yanked tips.
+function spliceRail(ids){
+ const first=incident(ids[0]).find(e=>e.route&&!outerLead(e,ids[0]))
+ if(!first||ids.some(id=>degree(id)!==2))return false
+ const run=railRun(first),indices=ids.map(id=>run.ids.indexOf(id)).sort((a,b)=>a-b)
+ const a=indices[0],b=indices.at(-1)
+ if(a<1||b>=run.edges.length||b-a+1!==ids.length)return false
+ const left=run.edges[a-1],right=run.edges[b]
+ if(!!left.q!==!!right.q||left.lead&&right.lead||left.u===right.v)return false
+ if(right.lead)left.lead=right.lead
+ if(run.edges.slice(a-1,b+1).some(w=>w.pin))left.pin=true
+ mapEnd(left,left.v,right.v,right.vp)
+ remove(...ids)
+ setRailSpan(left,run,run.ts[a-1],run.ts[b+1])
+ sel=[left.i]
+ return true
+}
+
+// Topological rules operate on the graph. Reuse the old route on the
+// surviving chain; side legs are not candidates for the main path.
+function restoreRailPath(run,map){
+ const {ids,edges,d}=run
+ const start=ids[0],end=ids.at(-1)
+ if(start===end||!node(start)||!node(end))return false
+ const oldLinks=new Set(edges.map(w=>w.i))
+ const allowed=new Set(ids)
+ for(const id of oldLinks){
+  const link=edge(id)
+  if(link){allowed.add(link.u);allowed.add(link.v)}
+ }
+ const todo=[start],prev=new Map([[start,null]])
+ for(const i of todo){
+  if(prev.has(end))break
+  for(const e of incident(i).sort((a,b)=>+oldLinks.has(b.i)-oldLinks.has(a.i))){
+   const j=other(e,i)
+   if(prev.has(j)||(!oldLinks.has(e.i)&&edge(e.i,d))||(!allowed.has(j)&&node(j,d)))continue
+   prev.set(j,{i,e});todo.push(j)
+  }
+ }
+ if(!prev.has(end))return false
+ const chain=[end],es=[]
+ for(let j=end;j!==start;){
+  const {i,e}=prev.get(j)
+  chain.unshift(i);es.unshift(e);j=i
+ }
+ if(!es.some(w=>oldLinks.has(w.i)))return false
+ const wants=new Map()
+ for(const i of chain.slice(1,-1)){
+  if(ids.length===chain.length){
+   wants.set(i,railLookup(run.points,run.ts[chain.indexOf(i)]))
+   continue
+  }
+  const group=ids.filter(j=>j===i||map[j]===i)
+  if(group.length>1){
+   const values=group.map(j=>railLookup(run.points,run.ts[ids.indexOf(j)]))
+   wants.set(i,(Math.min(...values)+Math.max(...values))/2)
+  }
+ }
+ // A rewrite can move a boundary spider without changing its ID. Leave
+ // the original bends anchored to the untouched side and bridge the gap.
+ for(const side of ['u','v']){
+  const first=side==='u',e=first?es[0]:es.at(-1)
+  const id=first?start:end,t=first?run.lo:run.hi
+  if(!e.lead&&dist(onRail(run.rail,t),node(id))>.001){
+   e.lead={side:e.u===id?'u':'v',kind:'',h:90}
+  }
+ }
+ layRail(run,chain,es,wants)
+ return true
+}
+function reconcileRails(old,map){
+ // Slides, rotations, cuts and manual yanks already carry exact intervals.
+ // Only reflow when a surviving edge no longer reaches its recorded end.
+ const needs=e=>e?.k==='snake'&&e.route&&!railValid(e)
+ if(!g.e.some(needs))return
+ for(const run of railRuns(old)){
+  if(!run.edges.some(w=>needs(edge(w.i))))continue
+  if(restoreRailPath(run,map))continue
+  // A rewrite such as copying can split a chain into separate fragments.
+  // Each fragment keeps its own slice instead of drawing a whole new snake.
+  run.edges.forEach((w,j)=>{
+   const e=edge(w.i)
+   if(!needs(e))return
+   let lo=run.ts[j],hi=run.ts[j+1]
+   for(const side of ['u','v']){
+    const n=node(e[side]),first=side==='u'
+    const t=first?lo:hi
+    if(dist(onRail(run.rail,t),n)<.01||outerLead(e,n.i))continue
+    if(!node(n.i,old)&&degree(n.i)===1){
+     const a=railLookup(run.points,lo),b=railLookup(run.points,hi),gap=Math.min(46,(b-a)/3)
+     const pos=railLookup(run.points,first?a+gap:b-gap,'s','t')
+     Object.assign(n,onRail(run.rail,pos))
+     if(first)lo=pos;else hi=pos
+    }else if(!e.lead)e.lead={side,kind:'',h:90}
+   }
+   setRailSpan(e,run,lo,hi)
+  })
+ }
+}
+function cutRail(e){
+ const track=snakeTrack(e),{rail,lo,hi}=track,points=measureRail(rail)
+ const a=railLookup(points,lo),b=railLookup(points,hi)
+ const gap=Math.min(31,(b-a)/4)
+ const cut=delta=>railLookup(points,(a+b)/2+delta,'s','t')
+ const left=cut(-gap),right=cut(gap)
+ const create=t=>{const p=onRail(rail,t);return add('p',p.x,p.y)}
+ const p=create(left),q=create(right)
+ const f=wire(q,e.v,undefined,e.vp,e.q)
+ if(e.lead?.side==='v'){f.lead=e.lead;delete e.lead}
+ if(e.pin)f.pin=true
+ mapEnd(e,e.v,p)
+ const run={rail,h:e.h}
+ setRailSpan(e,run,lo,left);setRailSpan(f,run,right,hi)
+ sel=[p,q]
+}
+function rejoinRail(a,b){
+ if(a.t!=='p'||b.t!=='p')return false
+ const first=incident(a.i)[0],last=incident(b.i)[0]
+ if(first===last||first.k!=='snake'||last.k!=='snake'||!!first.q!==!!last.q)return false
+ if(first.u===a.i)return last.v===b.i&&rejoinRail(b,a)
+ if(last.u!==b.i)return false
+ const t=snakeTrack(first),r=snakeTrack(last)
+ if(t.hi>=r.lo||[0,6,21].some(i=>dist(t.rail[i],r.rail[i])>.01))return false
+ mapEnd(first,a.i,last.v,last.vp)
+ if(last.lead)first.lead=last.lead
+ if(last.pin)first.pin=true
+ remove(a.i,b.i)
+ setRailSpan(first,{rail:t.rail,h:first.h},t.lo,r.hi)
+ sel=[first.i];active='plain';variant=1
+ return true
+}
+
+// A plain extension is just a lead. Two independent zigzags need a
+// through-connection so each retains its own geometry and remains editable.
+function joinRailTips(a,b,ea,eb){
+ if(ea.k!=='snake')return joinRailTips(b,a,eb,ea)
+ const far=other(eb,b.i)
+ function link(e,tip,dest,port,kind='',h=90){
+  if(e.k==='snake'&&!e.lead){
+   const track=snakeTrack(e)
+   railSegment(e,track,track.lo,track.hi)
+   e.lead={side:e.u===tip.i?'u':'v',kind,h}
+  }
+  mapEnd(e,tip.i,dest,port)
+ }
+ if(eb.k!=='snake'&&!ea.lead&&far!==other(ea,a.i)){
+  link(ea,a,far,portAt(eb,far),eb.k,eb.h)
+  if(eb.pin)ea.pin=true
+  sel=[ea.i]
+ }else{
+  const c=mid(a,b),n=makeBox('I',c.x,c.y,{q:!!ea.q},false)
+  const top=a.y<b.y?1:0
+  link(ea,a,n.i,top);link(eb,b,n.i,1-top)
+  sel=[n.i]
+ }
+ remove(a.i,b.i);suggest()
 }
 
 const canvas=$('#canvas'),main=$('main')
@@ -2356,32 +3568,36 @@ function formula(seq) {
   ((s==='0'||s==='0°')&&!node(seq[i])?.zero?'':label(x,28,s,s.length>4?11:14))
  return `<svg class="formula" viewBox="0 0 224 56">${path('M6 28H93 M157 28H218',2.1)+dot(28,17,a?fmt(a[0]):'α',0)+dot(71,17,a?fmt(a[1]):'β',1)+path('M108 28H134 M127 21L134 28 127 35',2,purple)+dot(187,20,result,0)}</svg>`
 }
-// Edges consist of two cubic segments. A fixed number of control points
-// allows every bend (including a cup or cap) to interpolate continuously.
+// Ordinary wires have two cubic segments. A snake uses a clipped rail.
 function curve(p,q,k,h,offset=0){
  const dx=q.x-p.x,dy=q.y-p.y,m=mid(p,q)
  const pt=(x,y)=>({x,y})
  if(k==='cap'||k==='cup'){
   const s=k==='cup'?1:-1,y=(s===1?Math.max(p.y,q.y):Math.min(p.y,q.y))+s*h
-  return [p,pt(p.x,p.y+(y-p.y)*.62),pt(p.x,y),pt(m.x,y),pt(q.x,y),pt(q.x,q.y+(y-q.y)*.62),q]
+  const spread=Math.max(0,54-Math.abs(dx))*(dx<0?-1:1)
+  return [p,pt(p.x-spread,p.y+(y-p.y)*.62),pt(p.x-spread,y),pt(m.x,y),pt(q.x+spread,y),pt(q.x+spread,q.y+(y-q.y)*.62),q]
  }
- if(k==='snake'){
-  const s=dy<0?-1:1
-  return [p,pt(p.x,p.y+s*h*2),pt(m.x,p.y+s*h*2),m,pt(m.x,q.y-s*h*2),pt(q.x,q.y-s*h*2),q]
- }
+ if(k==='snake')return snakeRail(p,q,h)
  let c=mid(p,q,.33),d=mid(p,q,.67)
  if(offset){
   const L=Math.hypot(dx,dy)||1
   const x=dy/L*offset*1.34,y=-dx/L*offset*1.34
   c=pt(p.x+.18*dx+x,p.y+.18*dy+y);d=pt(q.x-.18*dx+x,q.y-.18*dy+y)
  }else if(k!=='tilt'){
-  if(Math.abs(dy)>Math.abs(dx)){c=pt(p.x,m.y);d=pt(q.x,m.y)}
-  else {c=pt(m.x,p.y);d=pt(m.x,q.y)}
+  // Blend the two alignments near a diagonal as a free wire opens up.
+  const v=clamp(.5+2*(Math.abs(dy)-Math.abs(dx))/(Math.abs(dx)+Math.abs(dy)||1),0,1)
+  c=mid(pt(m.x,p.y),pt(p.x,m.y),v)
+  d=mid(pt(m.x,q.y),pt(q.x,m.y),v)
  }
  const v=mid(c,d),b=mid(p,c),f=mid(d,q),l=mid(b,v),r=mid(f,v)
  return [p,b,l,mid(l,r),r,f,q]
 }
 function controls(e,d=g) {
+ if(e.k==='snake'){
+  const {rail,lo,hi}=snakeTrack(e,d)
+  const pts=railSlice(rail,lo,hi)
+  return e.route?railSocketPath(pts,e,d):pts
+ }
  const group=between(e.u,e.v,d)
  const p=node(e.u,d),q=node(e.v,d)
  const sign=Math.abs(p.x-q.x)>Math.abs(p.y-q.y)?Math.sign(p.x-q.x):Math.sign(q.y-p.y)
@@ -2389,14 +3605,87 @@ function controls(e,d=g) {
  return curve(box(p)?socket(p,e.up):p,box(q)?socket(q,e.vp):q,e.k,e.h,box(p)||box(q)?0:offset)
 }
 function edgePoint(e,t,d=g){
- let arr=controls(e,d).slice(t<.5?0:3,t<.5?4:7)
- const u=t<.5?t*2:t*2-1
- while(arr.length>1)arr=arr.slice(1).map((p,i)=>mid(arr[i],p,u))
- return arr[0]
+ if(e.k==='snake'){
+  const {rail,lo,hi}=snakeTrack(e,d),points=measureRail(rail)
+  const s=railLookup(points,lo)*(1-t)+railLookup(points,hi)*t
+  return onRail(rail,railLookup(points,s,'s','t'))
+ }
+ return onRail(controls(e,d),2*t)
+}
+// Match segment counts for transitions into a different kind of wire.
+function extraSegments(pts,size){
+ while(pts.length<size){
+  let at=0,longest=-1
+  for(let j=0;j<pts.length-1;j+=3){
+   const len=dist(pts[j],pts[j+3])
+   if(len>longest){at=j;longest=len}
+  }
+  const [a,b]=splitCubic(pts.slice(at,at+4),.5)
+  pts.splice(at,4,...a,...b.slice(1))
+ }
+ return pts
 }
 function dpath(pts){
  const [p,...controls]=pts
  return 'M'+p.x+','+p.y+' C'+controls.map(q=>q.x+','+q.y).join(' ')
+}
+// Subdivide both cubics exactly, giving the joined wire the same number
+// of control points as the chain of legs. No sampling or refitting.
+function subdivideWire(pts,count){
+ const out=[pts[0]]
+ for(const start of [0,3]){
+  let [a,b,c,d]=pts.slice(start,start+4)
+  for(let left=count;left>1;left--){
+   const t=1/left,ab=mid(a,b,t),bc=mid(b,c,t),cd=mid(c,d,t)
+   const abc=mid(ab,bc,t),bcd=mid(bc,cd,t)
+   a=mid(abc,bcd,t);b=bcd;c=cd
+   out.push(ab,abc,a)
+  }
+  out.push(b,c,d)
+ }
+ return out
+}
+// Match the *whole* path from one external terminal to the other. Moving
+// the shared knots with the disappearing spiders keeps both ends pinned.
+function wireTransitions(old,paths,map={}){
+ if(!paths?.length)return
+ const edges=new Map(),knots=new Map()
+ for(const {wire,via} of paths){
+  const merging=!!node(via[0],old)
+  const chain=merging?old:g,single=merging?g:old,e=edge(wire,single)
+  // A compound rewrite may have replaced part of this path again.
+  if(!e||via.some(i=>!node(i,chain)||node(i,single)||box(node(i,chain))))continue
+  const ids=[e.u,...via,e.v]
+  const legs=ids.slice(1).map((end,j)=>between(ids[j],end,chain)[0])
+  if(legs.some(l=>!l)||!legs.some(l=>l.i===wire))continue
+  if(e.k==='snake'||legs.some(l=>l.k==='snake'))continue
+  const pts=controls(e,single),origin=via.length===1&&map[via[0]]
+  // H boxes emerge from the spider and retract into it on the inverse move.
+  const joined=origin===e.u?[...Array(6).fill(pts[0]),...pts]:
+   origin===e.v?[...pts,...Array(6).fill(pts[6])]:subdivideWire(pts,legs.length),separate=[]
+  legs.forEach((l,j)=>{
+   const pts=controls(l,chain)
+   if(l.u!==ids[j])pts.reverse()
+   separate.push(...pts.slice(j?1:0))
+   edges.set(l.i,null)
+  })
+  const from=merging?separate:joined,to=merging?joined:separate
+  const bend=!origin&&via.length===1&&(e.k==='cup'||e.k==='cap')
+  edges.set(wire,t=>{
+   const pts=from.map((p,j)=>mid(p,to[j],t))
+   // Ease both tangents towards horizontal before the dot vanishes.
+   if(bend){
+    const y=pts[6].y
+    for(const j of [5,7])pts[j].y=y+(pts[j].y-y)*(merging?1-t:t)
+   }
+   return pts
+  })
+  via.forEach((id,j)=>{
+   const k=6*(j+1)
+   knots.set(id,{from:from[k],to:to[k]})
+  })
+ }
+ return {edges,knots}
 }
 function drawNode(n){
  const t=n.t
@@ -2413,48 +3702,97 @@ function selectionBox(ids=sel) {
  const pad=arr.every(n=>n.t==='p')?15:48
  return `<rect x="${x-pad}" y="${y-pad}" width="${w+2*pad}" height="${h+2*pad}" rx="${Math.min(22,pad)}" fill="${purple}" fill-opacity=".063" stroke="${purple}" stroke-width="2.25" stroke-dasharray="7 6" stroke-linecap="round" pointer-events="none"/>`
 }
-function draw(t=1,old=null,map={}) {
+function draw(t=1,old=null,map={},motion) {
  let s='',top=''
  const moving=t<1&&old
- const arc=moving&&map.arc,shift=arc?4*t*(1-t)*arc.dy:0
- if(!moving)s=selectionBox()
+ const yanked=new Map()
+ if(moving)for(const y of motion?.yanks||[]){
+  const a=y.frame(t)
+  yanked.set(y.id,a);yanked.set(y.u,a[0]);yanked.set(y.v,a.at(-1))
+ }
+ const slide=moving?motion?.slide:drag?.slide
+ const ride=moving?motion?.ride:drag?.ride?{plan:drag.ride,from:drag.s,to:drag.s}:null
+ const pose=ride?railBoxFrame(ride.plan,ride.from+(ride.to-ride.from)*t):slide&&slideFrame(slide,moving?(slide.reverse?1-t:t):drag.progress)
+ if(!moving&&!pose&&!drag?.press&&!drag?.tracks)s=selectionBox()
  function mapped(n,d){
   const id=map[n.i]
   if(id&&node(id,d))return node(id,d)
   return Object.keys(map).filter(k=>map[k]===n.i).map(i=>node(+i,d)).find(Boolean)||n
  }
  for(const e of moving?[...g.e,...old.e.filter(e=>!edge(e.i))]:g.e){
+  const pathMotion=moving?motion?.edges?.get(e.i):undefined
+  if(pathMotion===null)continue // drawn with the rest of the chain
   const start=moving&&edge(e.i,old),end=moving?edge(e.i):e
-  let arr=controls(end||start,end?g:old),alpha=1
-  if(moving){
+  let arr=pathMotion?pathMotion(t):controls(end||start,end?g:old),alpha=1
+  if(yanked.has(e.i))arr=yanked.get(e.i)
+  else if(moving&&!pathMotion){
    if(start&&end){
     const src=controls(start,old)
     if(start.u===end.v||start.v===end.u)src.reverse()
+    extraSegments(src,arr.length);extraSegments(arr,src.length)
     arr=arr.map((p,j)=>mid(src[j],p,t))
    }else{
     const dest=end?old:g,f=end?1-t:t
-    const u=node(arr[0].i,dest)||mapped(arr[0],dest),v=node(arr[6].i,dest)||mapped(arr[6],dest)
-    arr=arr.map((p,j)=>mid(p,mid(u,v,j/6),f));alpha=1-f
+    const u=node(e.u,dest)||mapped(node(e.u,end?g:old),dest),v=node(e.v,dest)||mapped(node(e.v,end?g:old),dest)
+    arr=arr.map((p,j)=>mid(p,mid(u,v,j/(arr.length-1)),f));alpha=1-f
    }
   }
-  if(arc&&(arc.id===e.u||arc.id===e.v))arr.forEach((p,j)=>{p.y+=shift*(arc.id===e.u?1-j/6:j/6)})
-  const d=dpath(arr),on=sel.includes(e.i)&&!moving
-  s+=`<g data-id="${e.i}" class="edge" opacity="${alpha}">${on?path(d,14,darkUI?'#4b4077':'#cfc6ff'):''}${wireArt(d,e,on)}${path(d,20,'transparent','class="hit"')}</g>`
-  if(on&&['cup','cap'].includes(e.k))top+=`<g data-handle="${e.i}" style="cursor:ns-resize">${circle(arr[3].x,arr[3].y,8,'#fff',purple,3)}</g>`
+  if(pose?.wires.has(e.i))arr=pose.wires.get(e.i)
+  if(moving&&!pathMotion&&motion?.arcs&&start&&end&&e.k!=='snake'){
+   for(const [id,k] of [[e.u,0],[e.v,arr.length-1]]){
+    const arc=motion.arcs.get(id)
+    if(!arc||box(node(id))||!([start.u,start.v].includes(id)))continue
+    const p=arc(t).pos,j=k?k-1:1
+    arr[j]={x:arr[j].x+p.x-arr[k].x,y:arr[j].y+p.y-arr[k].y};arr[k]=p
+   }
+  }
+  const track=drag?.tracks?.get(e.i)
+  if(track)s+=path(dpath(track.rail),2.5,purple,'opacity=".42" stroke-dasharray="3 7" pointer-events="none"')
+  const d=dpath(arr),on=sel.includes(e.i)&&!moving&&!pose
+  s+=`<g data-id="${e.i}" class="edge" opacity="${alpha}">${on?path(d,14,darkUI?'#4b4077':'#cfc6ff'):''}${wireArt(d,e,on)}${path(d,Math.max(20,hitWidth()/view.z),'transparent','class="hit"')}</g>`
+  if(!moving&&!pose&&(on||e.pin)&&tool==='select')top+=midpointHandle(e,e.k==='snake'?edgePoint(e,.5):arr[3])
  }
  for(const n of moving?[...g.n,...old.n.filter(n=>!node(n.i))]:g.n){
   const a=moving&&node(n.i,old),b=moving?node(n.i):n
   let loc=n,alpha=1,scale=1,body=drawNode(n)
   if(moving){
-   loc=mid(a||mapped(n,old),b||mapped(n,g),t)
-   if(arc&&arc.id===n.i)loc.y+=shift
-   if(!a||!b){alpha=a?1-t:t;scale=.6+.4*alpha}
+   const knot=motion?.knots?.get(n.i)
+   loc=knot?mid(knot.from,knot.to,t):mid(a||mapped(n,old),b||mapped(n,g),t)
+
+   if(knot){scale=a?1-t:t;alpha=Math.min(1,4*scale)}
+   else if(!a||!b){alpha=a?1-t:t;scale=.6+.4*alpha}
    else if(a.a!==b.a||a.t!==b.t||a.zero!==b.zero||a.tr!==b.tr||a.conj!==b.conj||a.op!==b.op||a.q!==b.q||a.kind!==b.kind||a.ins!==b.ins||a.outs!==b.outs||a.title!==b.title||a.basis!==b.basis||a.result!==b.result||String(a.sym)!==String(b.sym)){
-    body=`<g opacity="${1-t}">${drawNode(a)}</g><g opacity="${t}">${body}</g>`;scale=1+.075*Math.sin(t*pi)
+    body=`<g opacity="${spider(a)&&spider(b)?1:1-t}">${drawNode(a)}</g><g opacity="${t}">${body}</g>`;scale=1+.075*Math.sin(t*pi)
    }
   }
+  if(yanked.has(n.i))loc=yanked.get(n.i)
+  if(drag?.tracks&&n.t==='p'&&(n.i===drag.key||drag.hands?.some(h=>h.key===n.i))){
+   body=circle(0,0,19/view.z,purple,'none').replace('<circle ','<circle opacity=".17" ')+circle(0,0,10,paper,purple,3)
+  }
+  let rotation=0
+  if(moving&&motion?.arcs?.has(n.i)){
+   const arc=motion.arcs.get(n.i)(t)
+   loc=arc.pos
+   if(isHGate(n))rotation=arc.angle
+  }
+  if(pose?.ends?.has(n.i))loc=pose.ends.get(n.i)
+  if(pose&&n.i===(pose.id??slide?.id)){
+   loc=pose.pos;rotation=pose.angle;scale=1;body=pose.body
+  }
   const hover=drag?.over===n.i||wireStart?.i===n.i
-  s+=`<g data-id="${n.i}" class="piece" opacity="${alpha}" transform="translate(${loc.x} ${loc.y}) scale(${scale})">${hover?circle(0,0,n.t==='p'?12:39,darkUI?'#38334d':'#ebe5ff',purple,2):''}${body}${n.t==='p'?circle(0,0,14,'transparent','none'):''}</g>`
+  s+=`<g data-id="${n.i}" class="piece" opacity="${alpha}" transform="translate(${loc.x} ${loc.y}) rotate(${rotation}) scale(${scale})">${hover?circle(0,0,n.t==='p'?12:39,darkUI?'#38334d':'#ebe5ff',purple,2):''}${body}${n.t==='p'?circle(0,0,Math.max(14,hitWidth()*.62/view.z),'transparent','none'):''}</g>`
+ }
+ if(!moving&&!drag&&sel.length===1&&tool==='select'&&edge(sel[0]))top+=unfoldHandle(edge(sel[0]))
+ if(!moving&&drag?.press)top+=pressFeedback(drag)
+ if(!moving&&drag?.dock){
+  const {at,source}=drag.dock
+  if(source)top+=path('M'+source.x+' '+source.y+' L'+at.x+' '+at.y,2.7,purple,'stroke-dasharray="5 6" pointer-events="none"')
+  top+='<g pointer-events="none">'+circle(at.x,at.y,17/view.z,'none',purple,3/view.z)+circle(at.x,at.y,5/view.z,purple,'none')+'</g>'
+ }else if(drag?.tracks&&drag.type!=='unfold'&&drag.key&&g.n.some(railPart)){
+  const tip=node(drag.key),p=drag.at
+  if(tip&&dist(tip,p)*view.z>24)top+='<g opacity=".65" pointer-events="none">'+
+   path('M'+tip.x+' '+tip.y+' L'+p.x+' '+p.y,2,purple,'stroke-dasharray="4 6"')+
+   circle(p.x,p.y,9/view.z,paper,purple,2/view.z)+'</g>'
  }
  if(drag?.type==='box'){
   const {x,y,w,h}=bounds([drag.start,drag.at])
@@ -2468,10 +3806,11 @@ function draw(t=1,old=null,map={}) {
 }
 function centerArea(){
  const w=main.clientWidth,h=main.clientHeight,left=w>980?236:0,right=w>980?316:0
- return {cx:(w+left-right)/2,cy:h/2+(w<=710?-25:4),w:Math.max(230,w-left-right-36),h:Math.max(140,h-(w<=710?218:172))}
+ const guide=Number.isInteger(g.practice)?58:0
+ return {cx:(w+left-right)/2,cy:h/2+(w<=710?-25:4)+guide/2,w:Math.max(230,w-left-right-36),h:Math.max(140,h-(w<=710?218:172)-guide)}
 }
 function fit(limit=1.45){
- const area=centerArea(),pts=[...g.n,...g.e.flatMap(e=>[.25,.5,.75].map(t=>edgePoint(e,t)))]
+ const area=centerArea(),pts=[...g.n,...g.e.flatMap(e=>e.k==='snake'?controls(e):[.25,.5,.75].map(t=>edgePoint(e,t)))]
  const b=bounds(pts.length?pts:[{x:0,y:0}])
  const z=clamp(Math.min(limit,area.w/(b.w+114),area.h/(b.h+55)),.1,3)
  view={x:area.cx-z*b.cx,y:area.cy-z*b.cy,z}
@@ -2481,15 +3820,52 @@ function zoom(z,x=centerArea().cx,y=centerArea().cy){
  view={x:x+(view.x-x)*z/view.z,y:y+(view.y-y)*z/view.z,z}
  draw();$('#percent').textContent=Math.round(z*100)+'%'
 }
-function animate(old,map={},ms=790){
+function animate(old,map={},ms=790,startAt=0){
  cancelAnimationFrame(animation)
  const start=performance.now(),duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:ms/speed
+ const motion=duration?wireTransitions(old,map.paths,map)||{}:{}
+ if(duration)railTransitions(old,map,motion)
+ if(duration&&map.yanks)motion.yanks=yankAnimation(old,map.yanks)
+ if(duration&&map.ride)motion.ride=replayRide(old,map.ride)
+ if(duration&&map.slide)motion.slide=slidePlan(old,g,map.slide)
  function frame(now){
   let f=duration?clamp((now-start)/duration,0,1):1
-  draw(f*f*(3-2*f),old,map)
+  draw(startAt+(1-startAt)*f*f*(3-2*f),old,map,motion)
   animation=f<1?requestAnimationFrame(frame):null
  }
  frame(start)
+}
+
+// A rewrite changes the subdivision of a rail, not its drawn shape. Paint
+// each part of the old path once and move the knots by travelled distance.
+function railTransitions(old,map,motion){
+ if(map.yanks||map.ride||map.slide||!old.e.some(w=>w.k==='snake'))return
+ const after=railRuns(g)
+ for(const a of railRuns(old)){
+  const b=after.find(r=>a.ids[0]===r.ids[0]&&a.ids.at(-1)===r.ids.at(-1)&&
+   Math.abs(r.lo-a.lo)<.001&&Math.abs(r.hi-a.hi)<.001&&[0,6,21].every(i=>dist(a.rail[i],r.rail[i])<.01))
+  if(!b||a.ids.length===b.ids.length&&a.ids.every((id,i)=>b.ids[i]===id&&Math.abs(a.ts[i]-b.ts[i])<.001))continue
+  if(a.edges.concat(b.edges).some(w=>w.lead||!!w.q!==!!a.edges[0].q))continue
+  const edges=motion.edges??=new Map()
+  for(const w of b.edges)edges.set(w.i,null)
+  for(const w of a.edges){
+   const path=controls(w,old)
+   edges.set(w.i,()=>path)
+  }
+  const arcs=motion.arcs??=new Map()
+  const {rail,points}=a
+  const at=(r,id)=>r.ids.includes(id)?railLookup(points,r.ts[r.ids.indexOf(id)]):null
+  for(const id of new Set([...a.ids.slice(1,-1),...b.ids.slice(1,-1)])){
+   const x=at(a,id),y=at(b,id)
+   const source=x??at(a,map[id])??y,dest=y??at(b,map[id])??x
+   if(source==null||dest==null)continue
+   arcs.set(id,t=>{
+    const u=railLookup(points,source+(dest-source)*t,'s','t')
+    const angle=railAngle({rail,t:u},u)
+    return {pos:onRail(rail,u),angle:((angle+270)%180)-90}
+   })
+  }
+ }
 }
 
 // Each double wire indexes a pair (bra, ket). A doubled linear map has
@@ -2606,7 +3982,7 @@ function presentValue(){
   result+='<h3>結果ごとの内訳</h3><div class="results"><table><thead><tr><th>測定結果</th><th>値</th></tr></thead><tbody>'+rows+'</tbody></table></div><p>正規化された量子状態を測定した場合、各行の値がその結果の確率になります。下の表の A は全結果の和です。</p>'
  }
  if(ports.length){
-  const frame=bounds(g.n.concat(g.e.map(e=>edgePoint(e,.5))))
+  const frame=bounds(g.n.concat(g.e.flatMap(e=>e.k==='snake'?controls(e):[edgePoint(e,.5)])))
   const fig=g.e.map(e=>wireArt(dpath(controls(e)),e)).join('')+g.n.map(n=>n.t==='p'?circle(n.x,n.y,19,'white',purple,3)+label(n.x,n.y,ports.indexOf(n.i)+1,24,purple):`<g transform="translate(${n.x} ${n.y})">${drawNode(n)}</g>`).join('')
   result+=`<svg class="splitfig verifyfig" viewBox="${frame.x-44} ${frame.y-44} ${frame.w+88} ${frame.h+88}">${fig}</svg><p>端点の番号順に 0 または 1 を割り当て、内部のワイヤーについて和を取ります。全体の係数も含みます。${doubled?"二重線の端点は共役側、元の側の順で2桁です。":""}</p>`
  }else result+='<p>閉じた図の値を全体の係数も含めて求めます。</p>'
@@ -2624,8 +4000,12 @@ function toast(s){
 }
 function snapshot(){return {g:clone(g),sel:[...sel],active,variant}}
 const priorNode=i=>node(i,pre.g)
+// A direct link to the practice diagram never replaces the main workspace.
+const demoName=new URLSearchParams(location.search).get('demo')
+const railDemoIndex=new Map([['yanking',3],['box-yanking',5],['connect',6],['rail-color',7]]).get(demoName)
+const storageKey=railDemoIndex||demoName==='wire'?'spiderlab2-'+demoName:'spiderlab2'
 function saveLocal(){
- try{localStorage.setItem('spiderlab2',JSON.stringify({...snapshot(),degrees,snap,speed}))}catch{}
+ try{localStorage.setItem(storageKey,JSON.stringify({...snapshot(),degrees,snap,speed}))}catch{}
 }
 function commit(before,name,animateIt=false,map={}){
  past.push({before,name,map});if(past.length>100)past.shift()
@@ -2633,8 +4013,13 @@ function commit(before,name,animateIt=false,map={}){
  if(animateIt)animate(before.g,map)
 }
 function change(name,fn,animateIt=false){
+ const original=g
  pre=snapshot();morph={}
- try{fn();assertWiring(g)}
+ try{
+  fn()
+  if(g===original)reconcileRails(pre.g,morph)
+  assertWiring(g)
+ }
  catch(err){
   restore(pre);render()
   if(modal.open)throw err
@@ -2663,7 +4048,7 @@ function render(){
  $('#rename').innerHTML='<span>'+esc(g.name)+'</span>'+icon('Pencil',15)
  $('#tools').innerHTML=[['select','MousePointer2','選択 (V)'],['pan','Hand','移動 (Space)'],['wire','Spline','ワイヤーで接続 (W)'],['erase','Eraser','消しゴム (E)']].map(([t,ic,l])=>btn('tool:'+t,ic,l,t===tool?'selected':'',false,21)).join('')+'<i></i>'+btn('undo','Undo2','元に戻す (Ctrl+Z)','',!past.length,21)+btn('redo','Redo2','やり直す (Ctrl+Shift+Z)','',!future.length,21)
  canvas.dataset.tool=tool
- lessonCard()
+ lessonCard();showPractice()
  main.style.setProperty('--guideHeight',($('#lesson').offsetHeight+12)+'px')
  const tileScroll=$('#parts .tiles')?.scrollTop||0,oldTab=$('#parts .tabs .on')?.dataset.action
  $('#parts').innerHTML=`<h2>${icon('Shapes',20)}パーツ${btn('left','X','閉じる','close')}</h2>
@@ -2681,6 +4066,7 @@ function render(){
  let message=tool==='wire'?'始点と終点を選択':tool==='erase'?'クリックして削除':tool==='pan'?'ドラッグで移動':''
  ctx.innerHTML=message?`<span>${message}</span>${btn('tool:select','X','終了')}`:
  `<span class="count">${icon('CheckCircle2',17)}${count}個を選択中</span><i></i>`+
+ (e?'<button data-action="midpoint" aria-pressed="'+!!e.pin+'" aria-label="'+(e.pin?'中点を隠す':'中点を表示したままにする')+'">'+icon('Eye',16)+(e.pin?'中点を隠す':'中点を固定')+'</button>':'')+
  (ns.length||e||selectedBox()?btn('edit','SlidersHorizontal',e?'ワイヤーを調整':selectedBox()?'ボックスを編集':'位相・色を編集'):'')+
  btn('duplicate','Copy','複製 (Ctrl+D)')+btn('more','Ellipsis','その他の操作')+btn('delete','Trash2','削除 (Delete)','danger')+'<i></i>'+btn('clear','X','選択を解除 (Esc)')
  const sc=$('#scalar')
@@ -2694,8 +4080,20 @@ function scalarText(){
 }
 function renderRules(){
  let seq=target(),list=matches(),r=rules[active],v=variant
+ const completed=g.practice===3&&g.e.length===1&&!g.e[0].k&&active==='plain'&&v===1
+ const chosen=sel.length===1&&node(sel[0])
+ const cross=active==='color'&&!v&&isHGate(chosen)?neighbors(chosen.i).map(i=>node(i)).filter(colorSpider):[]
+ const connecting=g.practice===6&&active==='slide'&&g.e.length===3&&g.n.filter(box).length===1&&g.e.some(e=>e.k==='snake'&&!e.route&&node(e.u).t==='p')
+ const yank=completed||active==='plain'&&v===1&&edge((seq||list[0]||[])[0])?.k==='snake'
+ if(yank)r=r.map((s,i)=>i===3?'ヤンキング':s)
  const name=v?r[2+v]:r[0]
  let desc=(v?altDesc[active][v]:r[2])
+ if(yank)desc='端点を線に沿って動かすと、通った部分だけが消えます。ボタンで最後の直線まで進めます。'
+ if(completed)desc='キャップとカップの折り返しを通過し、同じ働きをする1本のワイヤーになりました。'
+ if(active==='slide'&&spider(node(sel[0])))desc='スパイダーをつかんで線をたどります。折り返しても色と位相はそのままで、ほかの脚もつながったままです。'
+ else if(active==='slide'&&g.e.some(e=>e.route))desc='箱をつかんで線をたどります。折り返すたびに転置され、2回通ると元の向きに戻ります。'
+ if(connecting)desc='左下の丸を A に重ね、紫の輪が出たら離します。接続後は A を線に沿って動かせます。'
+ if(cross.length)desc='H をつないだスパイダーへ押し込みます。紫の輪が一周すると色が変わり、位相はそのままです。'
  if(degrees)desc=desc.replaceAll('3π/2','270°').replaceAll('π/2','90°').replaceAll(' π ',' 180° ').replaceAll(' 0 ',' 0° ')
  let inner=active==='fuse'?formula(seq):''
  if(r.length>3){
@@ -2704,9 +4102,16 @@ function renderRules(){
  inner+=`<p>${desc}</p>`
  const more=active in chapterRules
  const example=more?20+chapterExamples.findIndex(x=>x[2]===active):{fuse:0,split:1,plain:2,chop:3,copy:4,color:5,square:6,euler:7}[active]
- if(!seq&&list.length)inner+=`<button data-action="find" class="primary">${icon('Scan',17)}対象を選択</button>`
+ if(cross.length)inner+=cross.map((n,j)=>{
+  const where=cross.length===1?'':((n.basis||n.t)==='g'?'緑':'赤')+' '+fmt(n.a)+' '+(n.y<chosen.y?'↑':'↓')
+  return `<button data-action="cross:${n.i}" class="primary">${icon('Play',16)}H を押し通す ${where}</button>`
+ }).join('')
+ else if(connecting)inner+=`<button data-action="dockDemo" class="primary">${icon('Spline',17)}左下に接続する</button>`
+ else if(completed)inner+=`<button data-action="demo:3" class="primary">${icon('RotateCcw',17)}もう一度試す</button>`
+ else if(!seq&&list.length)inner+=`<button data-action="find" class="primary">${icon('Scan',17)}対象を選択</button>`
  else if(!seq)inner+=`<div class="muted">この選択には適用できません</div><button data-action="sample:${example}" class="secondary">${icon('BookOpen',16)}例題で試す</button>`
  else inner+=`<div class="row"><button class="primary" data-action="apply">${icon('Play',16)}${active==='split'?'分割を設定':variant?name:more?chapterActions[active]:name+'を実行'}</button>${list.length>1?btn('next','ArrowRightLeft','次の対象を選択','secondary'):''}</div>`
+ if(active==='slide'&&colorSpider(chosen))inner+=`<button class="secondary" data-action="cross:${chosen.i}">${icon('ArrowRightLeft',16)}色変換</button>`
  const el=$('#rules')
  el.innerHTML=`<h2>${icon('Sparkles',20)}変形ルール${btn('right','X','閉じる','close')}</h2>${tabPair('category',more)}<div class="rulelist">${Object.entries(rules).filter(([k])=>(k in chapterRules)===more).map(([k,[title,chapter]])=>{
  const on=k===active
@@ -2752,12 +4157,21 @@ function edit(){
  const e=edge(sel[0]),ns=sel.map(i=>node(i)).filter(spider)
  if(e){
   const p=node(e.u),q=node(e.v),adjust=p.t==='p'||q.t==='p'
-  dialog('ワイヤーを調整',(p.t==='p'&&q.t==='p'?check('量子線（二重線）','q',e.q):'')+`<label>形状<select name="kind">${[['','自動（縦揃え）'],['tilt','直線（傾斜可）'],['cup','カップ ∪'],['cap','キャップ ∩'],['snake','蛇行（引き伸ばし用）']].map(([v,s])=>`<option value="${v}" ${e.k===v?'selected':''}>${s}</option>`).join('')}</select></label><div id="dimensions">`+field('幅','width',Math.max(60,Math.round(Math.abs(p.x-q.x))),`type="number" min="60" max="1500" ${adjust?'':'disabled'}`)+field('高さ','height',Math.round(e.h),'type="number" min="25" max="1000"')+`<p>${adjust?'端点で幅、頂点で高さを調整できます。':'接続中の幅は両端のパーツの距離で決まります。'}</p></div>`,d=>{
+  dialog('ワイヤーを調整',(p.t==='p'&&q.t==='p'?check('量子線（二重線）','q',e.q):'')+`<label>形状<select name="kind">${[['','自動（縦揃え）'],['tilt','直線（傾斜可）'],['cup','カップ ∪'],['cap','キャップ ∩'],['snake','ジグザグ（ヤンキング）']].map(([v,s])=>`<option value="${v}" ${e.k===v?'selected':''}>${s}</option>`).join('')}</select></label><div id="dimensions">`+field('幅','width',Math.max(60,Math.round(Math.abs(p.x-q.x))),`type="number" min="60" max="1500" ${adjust?'':'disabled'}`)+field('高さ','height',Math.round(e.h),'type="number" min="25" max="1000"')+`<p>${adjust?'端点で幅、頂点で高さを調整できます。':'接続中の幅は両端のパーツの距離で決まります。'}</p></div>`,d=>{
    const k=d.get('kind')
    if(['cup','cap'].includes(k)&&!adjust&&Math.abs(q.x-p.x)<30)throw Error('左右の間隔をあけてください。')
    change('ワイヤーを調整',()=>{
     if(p.t==='p'&&q.t==='p')e.q=d.has('q')
-    e.k=k;e.h=+d.get('height')
+    if(e.route){
+     if(k!==e.k||+d.get('height')!==Math.round(e.h))throw Error('ジグザグの形を変えるには、先にボックスを外してください。')
+     return
+    }
+    e.k=k;e.h=+d.get('height');delete e.zig;delete e.yank;delete e.unfold;delete e.bendDir
+    if(k==='snake'&&adjust){
+     const [x,y]=p.t==='p'?[q,p]:[p,q]
+     const width=Number(d.get('width'))
+     y.x=x.x+(y.x<x.x?-1:1)*(Math.abs(p.x-q.x)<55&&width===60?264:width)
+    }
     if(k===''&&adjust)straighten(e)
     if(['cup','cap'].includes(k)&&adjust){
      const [x,y]=p.t==='p'?[q,p]:[p,q]
@@ -2801,13 +4215,18 @@ function apply(){
  else doRule()
  if(innerWidth<=980)main.classList.remove('right')
 }
-function showSamples(group=boxPalette?'boxes':'base'){
- dialog('例題集','<p>選択した例題をキャンバスに開きます。元に戻す操作で前の図に戻れます。</p>'+tabPair('library',group==='boxes')+'<div class="samples">'+examples.map(([n,d,r],i)=>(group==='boxes')!==(i>=20)?'':`<button data-action="sample:${i}">${ruleIcon(r)}<div>${n}<small>${d}</small></div></button>`).join('')+'</div>')
+function showSamples(group=coarseInput.matches?'touch':boxPalette?'boxes':'base'){
+ const tabs=[['base','スパイダー'],['boxes','ボックス'],['touch','指で試す']].map(([id,title])=>'<button class="'+(group===id?'on':'')+'" data-action="library:'+id+'">'+title+'</button>').join('')
+ const fingers=group==='touch'
+ const content=fingers?fingerDemos.map(([title,tip],i)=>'<button data-action="demo:'+i+'">'+fingerArt(i)+'<div>'+title+'<small>'+tip+'</small></div></button>').join(''):
+  examples.map(([n,d,r],i)=>(group==='boxes')!==(i>=20)?'':'<button data-action="sample:'+i+'">'+ruleIcon(r)+'<div>'+n+'<small>'+d+'</small></div></button>').join('')
+ const intro=fingers?'1本指で変形、余白を2本指で移動・拡大縮小。どの操作も元に戻せます。':'選択した例題をキャンバスに開きます。元に戻す操作で前の図に戻れます。'
+ dialog('例題集','<p>'+intro+'</p><div class="tabs">'+tabs+'</div><div class="samples'+(fingers?' fingerDemos':'')+'">'+content+'</div>')
  modal.classList.add('big')
  modal.scrollTop=0
 }
 function help(){
- dialog('Spider Lab の使い方',`<div class="help"><h3>1　例題で変形する</h3><p>最初の図では中央の緑2つが選択済みです。「融合を実行」で位相を足し、次に「脚の切断」で左右のワイヤーを2本ずつ消してみましょう。ルールの § は教科書の節番号です。</p>
+ dialog('Spider Lab の使い方',`<div class="help"><h3>指で試す</h3><p>「例題集」→「指で試す」から練習できます。余白を2本指でなぞって移動、ピンチで拡大・縮小。別々のパーツや2つの端点は両手で動かせます。</p><p>H をつながったスパイダーに押し込みます。輪が満ちる前に戻すと取り消せます。カップ・キャップではボックスを曲がる方向に動かし、頂点を越して離すと転置されます。ヤンキングでは端点をつかみ、元の線に沿って動かします。通過した部分はドラッグ中に点線で見えます。逆向きになぞると線が戻ります。</p><p>新しい縦のワイヤーを選んで「ジグザグ」をタップすると、折り返しが2つできます。中点を左右に引くと、途中で止めることもできます。カップとキャップの端点を重ねて作った線も同じように扱えます。</p><p>緑・赤のスパイダーは線に重ね、折り返しに沿って動かします。色・位相とほかの脚のつながりを保ちます。</p><p>ジグザグにボックスを置くには、箱を線に重ねるか、線の丸い端点を箱またはその丸い端点までドラッグします。箱を動かすと折り返すたびに転置されます。</p><p>線をタップして中点を表示します。中点を上へ引くとキャップ、下へ引くとカップです。中点のタップで表示を固定・解除できます。固定しても位置は動かせます。Alt を押したままドラッグすると通常の移動になります。</p><h3>1　例題で変形する</h3><p>最初の図では中央の緑2つが選択済みです。「融合を実行」で位相を足し、次に「脚の切断」で左右のワイヤーを2本ずつ消してみましょう。ルールの § は教科書の節番号です。</p>
  <h3>2　図を描く</h3><p>パーツをドラッグするか、クリックで追加します。ワイヤー上にスパイダーや H を落とすと途中に挿入できます。接続ツール（W）で始点と終点を順にクリックするか、ドラッグします。丸い端点は別の端点やスパイダーに重ねるとつながります。</p>
  <p>ワイヤーは縦に吸着し、離すと自動で曲がります。Alt で吸着を解除できます。ダブルクリックで傾斜を許可した直線やカップ、キャップに変更できます。端点を左右に動かすと幅、中央のハンドルで高さを調整します。</p>
  <h3>3　選択して編集する</h3><p>クリック、Shift + クリック、または範囲ドラッグで選択。ルールを開くと該当箇所を選択します。複数候補は ⇄ で切り替えます。選択バーの … から反転や量子図式への二重化もできます。上下・左右の反転は位相の符号も反転します。回転は位相を保ちます。</p>
@@ -2815,17 +4234,51 @@ function help(){
  <h3>4　ボックスと量子線</h3><p>左の「ボックス」から配置し、ダブルクリックで種類や端子数を設定します。下が入力、上が出力です。丸い端を同じ線種の端に重ねて接続します。単線は1ビットの添字、二重線は共役側と元の側の2本分です。測定 M と符号化 E の基底は緑が Z、赤が X です。</p><p>一般のボックスでは等長性などを仮定できます。名前が同じで同じ性質を指定したものを同一視します。転置は ᵀ、共役は *、随伴は † です。反転で Sure の性質が保たれるとは限りません。ノイズは破棄を反転した非正規化の状態です。</p><p>「結果の和」で全結果または特定の結果を選べます。テストの和なら右のルールで破棄に変換できます。「二重線の展開」は図全体に作用します。既に展開した単線を再び二重化する場合は範囲を確認してください。</p><p>位相には α・β・γ・θ・φ の線形式を使えます。「検算」で数値を代入できます。</p>
  <h3>5　教科書と応用</h3><p>「教科書」では章別の図を選び、左側の条件から測定結果・基底を変更できます。条件を変えるとその例題を組み直します。元に戻す操作で以前の編集に戻れます。「操作」から選択した図の置換や正規化ができます。一般のボックスには行列を入力できます。暗い環境ではヘッダーの月を押してください。</p>
  <h3>6　係数と再生</h3><p>「検算」では各端点に 0 と 1 を割り当てた値を一覧できます。直前の変形と値が一致するかも確かめられます。端点は単線換算で12個までです。計算が大きくなりすぎる場合は先に図を簡約してください。</p><p>正規化した H と非正規化のスパイダーを使い、変形で生じた係数を左下に表示します。係数を押すと編集できます。閉じた図式は順に簡約して数に変換できます。図は下から上へ読みます。</p>
- <p>Space + ドラッグで移動、ホイールでズーム、F で全体表示。Ctrl / ⌘ + Z で元に戻す、Shift を加えてやり直し。右下で再生速度の変更や直前の変化の再生ができます。保存メニューから図の書き出し・読込ができます。</p><h3>7　量子回路への変換</h3><p>上部の「量子回路」で、選択に関係なく図全体を変換します。原図の入力と出力を左から番号付けし、回路では時間が左から右に進みます。ゲートを選ぶと作用を確認できます。入出力のない補助線、測定結果の選別、係数が必要な場合はそれらも表示されます。回路上の二重線は古典ビットです。</p><p>「回路を編集」で変換結果を縦向きの図として開きます。元に戻すと元の図に戻れます。標準命令で表せる場合は OpenQASM 3 形式を保存できます。全体の係数の絶対値はプログラムのコメントに記録します。</p></div>`) 
+ <p>Space + ドラッグで移動、ホイールでズーム、F で全体表示。Ctrl / ⌘ + Z で元に戻す、Shift を加えてやり直し。右下で再生速度の変更や直前の変化の再生ができます。保存メニューから図の書き出し・読込ができます。図式と量子回路の SVG は背景透過で保存されます。明るい背景に貼る場合はライトモード、暗い背景にはダークモードでの保存がおすすめです。</p><h3>7　量子回路への変換</h3><p>上部の「量子回路」で、選択に関係なく図全体を変換します。原図の入力と出力を左から番号付けし、回路では時間が左から右に進みます。ゲートを選ぶと作用を確認できます。入出力のない補助線、測定結果の選別、係数が必要な場合はそれらも表示されます。回路上の二重線は古典ビットです。</p><p>「回路を編集」で変換結果を縦向きの図として開きます。元に戻すと元の図に戻れます。標準命令で表せる場合は OpenQASM 3 形式を保存できます。全体の係数の絶対値はプログラムのコメントに記録します。</p></div>`) 
 }
 function download(data,mime,suffix){
  const url=URL.createObjectURL(new Blob([data],{type:mime})),a=document.createElement('a')
  a.href=url;a.download=g.name+'.'+suffix;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
 }
+// Knock out gaps instead of covering the ink with the canvas background.
+function cutWireGaps(art,gaps,[x,y,w,h]){
+ if(!gaps)return art
+ const area=`x="${x}" y="${y}" width="${w}" height="${h}"`
+ return `<defs><mask id="wireGaps" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="white"/>${gaps}</mask></defs><g mask="url(#wireGaps)">${art}</g>`
+}
+function diagramSVG(){
+ // Export the committed geometry, independent of the current animation,
+ // zoom, selection, hit targets and unfinished drag.
+ let wires='',gaps='',parts=''
+ for(const e of g.e){
+  const d=dpath(controls(e))
+  if(e.q)gaps+=path(d,3.65,'black')
+  wires+=path(d,e.q?9:3.45,ink)
+ }
+ for(const n of g.n){
+  if(n.t==='p'){
+   gaps+=circle(n.x,n.y,6.4,'black','none')
+   parts+=circle(n.x,n.y,6.4,'none',ink,2.7)
+  }else parts+=`<g transform="translate(${n.x} ${n.y})">${drawNode(n)}</g>`
+ }
+ const measure=document.createElementNS(canvas.namespaceURI,'g')
+ measure.setAttribute('visibility','hidden')
+ measure.innerHTML=wires+parts
+ canvas.append(measure)
+ try{
+  if(g.s[0]!==1||g.s[1]){
+   const {x,y,width}=measure.getBBox()
+   const factor=label(x+width/2,y-23,scalarText().replace(/<[^>]*>/g,''),14,ink)
+   parts+=factor
+   measure.insertAdjacentHTML('beforeend',factor)
+  }
+  const {x,y,width,height}=measure.getBBox()
+  const bounds=[x-30,y-30,width+60,height+60]
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${bounds.join(' ')}" font-family="Arial,sans-serif">${cutWireGaps(wires,gaps,bounds)}${parts}</svg>`
+ }finally{measure.remove()}
+}
 function exportSVG(){
- const old=sel;sel=[];draw()
- const {x,y,width,height}=canvas.firstElementChild.getBBox()
- download(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x-30} ${y-30} ${width+60} ${height+60}" font-family="Arial,sans-serif">${darkUI?`<rect x="${x-30}" y="${y-30}" width="${width+60}" height="${height+60}" fill="${paper}"/>`:""}${canvas.firstElementChild.innerHTML}${g.s[0]!==1||g.s[1]?label(x+50,y-15,scalarText().replace(/<[^>]*>/g,''),14,ink):''}</svg>`,'image/svg+xml','svg')
- sel=old;draw()
+ download(diagramSVG(),'image/svg+xml','svg')
 }
 
 let boxPalette=false
@@ -2883,6 +4336,32 @@ function drawBox(n){
  const p=border(0,n.op==='custom'?'#e0daff':kets.includes(n.op)?'#d5ecff':'#ffe59d')+q
  return p+label(0,tag?-6:0,esc(title),Math.min(20,(w-20)/Math.max(1,Array.from(title,c=>/[a-zA-Zπ0-9()ᵀ†]/.test(c)?.61:1).reduce((s,x)=>s+x,0))))+(tag?label(0,11,tag,10,'#6552aa'):'')
 }
+// A drop on the wire puts the through ports in series. A part with
+// terminals on only one side uses the nearest open end, as on a zigzag.
+function placeBox(e,n,pos,tip){
+ if(e){
+  const turn=e.k==='cup'||e.k==='cap'
+  const ends=[node(e.u),node(e.v)]
+  const single=!n.ins||!n.outs
+  if(single&&!tip){
+   tip=ends.filter(p=>p.t==='p').sort((a,b)=>dist(a,pos)-dist(b,pos))[0]
+   if(!tip)throw Error('片側だけに端子があるボックスは、空いている端に置いてください。')
+  }
+  if(tip){
+   const remote=other(e,tip.i)
+   n.x=tip.x;n.y=tip.y
+   const up=turn?e.k==='cap':node(remote).y<n.y
+   if(single&&portSide(n,0)!==up)transposeRailBox(n)
+   const used=wirePort(n,up,e,remote)
+   mapEnd(e,tip.i,n.i,used);remove(tip.i)
+   e.q=portQ(n,used)
+  }else if(turn)insertOnTurn(e,n,pos)
+  else splitWireAt(e,n,e.u,ends[1].y<ends[0].y)
+ }
+ const used=new Set(incident(n.i).map(w=>portAt(w,n.i)))
+ for(let i=0;i<arity(n);i++)if(!used.has(i))addTail(n,i)
+ sel=[n.i]
+}
 function addExtra(t,pos){
  change('ボックスを追加',()=>{
   tool='select';wireStart=null
@@ -2892,24 +4371,12 @@ function addExtra(t,pos){
    sel=[e.i];active='unpack';variant=0;return
   }
   const p=nearest(pos),loose=p?.t==='p'
-  const e=loose?incident(p.i)[0]:edgeAt(pos)
+  const hit=railEnd(p)||railHit(pos)
+  const e=hit?edge(hit.id):loose?incident(p.i)[0]:edgeAt(pos)
   const op=boxPresets[t]||t
   const n=makeBox(op,x,y,{q:['keep','dephase','ctrlX','ctrlZ'].includes(op)?true:e?!!e.q:!['custom','COPY','ADD'].includes(op)},false)
-  let used=-1
-  if(loose){
-   const remote=node(other(e,p.i))
-   const up=remote.y<y
-   used=Array.from({length:arity(n)},(_,i)=>i).find(i=>portQ(n,i)===!!e.q&&(arity(n)===1||portSide(n,i)===up))
-   if(used===undefined)throw Error('入力は下、出力は上です。端点の線種と向きを確認してください。')
-   mapEnd(e,p.i,n.i,used);remove(p.i)
-   if(arity(n)===1&&portSide(n,0)!==up)n.y=remote.y+(portSide(n,0)?115:-115)
-  }else if(e&&arity(n)===2&&!mixed(n)){
-   const a=node(e.u),b=node(e.v),lo=a.y>=b.y?a:b,hi=lo===a?b:a
-   const hp=portAt(e,hi.i)
-   mapEnd(e,hi.i,n.i,0);wire(n.i,hi.i,1,hp,!!e.q)
-   used=2
-  }
-  if(used!==2)for(let i=0;i<arity(n);i++)if(i!==used)addTail(n,i)
+  if(hit){mountRail(hit,n);return}
+  placeBox(e,n,pos,loose?p:null)
   sel=[n.i];active='trace';variant=0;suggest()
   if(!(active in chapterRules)){active='trace';variant=0}
  })
@@ -2952,6 +4419,7 @@ function editBox(n){
   const free=before.map(e=>node(other(e,n.i)))
   if(resize&&free.some(p=>p.t!=='p'))throw Error('先に接続を外してください。')
   change('ボックスを編集',()=>{
+   if(updateRailBox(n,update)){suggest();return}
    const turned=update.tr!==n.tr||update.conj!==n.conj
    Object.assign(n,update)
    if(resize){
@@ -3012,6 +4480,7 @@ function editAdvanced(n){
   const reset=next.q!==n.q||next.ins!==n.ins||next.outs!==n.outs
   if(reset&&neighbors(n.i).some(i=>node(i).t!=='p'))throw Error('端子数と線種は接続を外してから変更してください。')
   change('パーツを編集',()=>{
+   if(updateRailBox(n,next)){suggest();return}
    if(reset)remove(...neighbors(n.i))
    Object.assign(n,next)
    if(reset)for(let p=0;p<arity(n);p++)addTail(n,p)
@@ -3036,7 +4505,7 @@ function drawAdvanced(n){
   const w=Math.max(32,Math.max(n.ins,n.outs)*33)
   return '<ellipse cx="0" cy="0" rx="'+w+'" ry="32" stroke="'+ink+'" stroke-width="3" fill="'+colors[n.basis]+'"/>'+(n.q?'<ellipse cx="0" cy="0" rx="'+(w-5)+'" ry="27" fill="none" stroke="#203043" stroke-width="1.6"/>':'')+(text?label(0,0,text,Math.min(22,(w-6)*3/text.length)):'')
  }
- const txt={COPY:'COPY',ADD:'⊕',keep:'M+',dephase:'Δ',ctrlX:'cX',ctrlZ:'cZ'}[n.op]
+ const txt={COPY:'COPY',ADD:'⊕',keep:'M+',dephase:'Δ',ctrlX:'cX',ctrlZ:'cZ'}[n.op]+(n.tr?'ᵀ':'')
  const w=boxWidth(n)
  const color=n.op==='ADD'?red:n.op==='COPY'?green:isCtrl(n)?'#a9caff':colors[n.basis]
  return '<rect x="'+(-w/2)+'" y="-27" width="'+w+'" height="54" rx="13" stroke="'+ink+'" stroke-width="3" fill="'+color+'"/>'+label(0,0,txt,21)
@@ -3099,7 +4568,7 @@ function bookDialog(ch=1){
  const tabs=[1,2,3,4,5,6].map(i=>'<button class="'+(ch===i?'on':'')+'" data-action="book:'+i+'">'+i+'章</button>').join('')
  const items=book.filter(b=>b[0][0]===String(ch)).map(([s,name,key,tip])=>'<button data-action="lesson:'+key+'"><span><em>§ '+s+'</em>'+name+'</span><small>'+tip+'</small></button>').join('')
  const names=['','ワイヤーとボックス','スパイダー','確実な過程','量子と古典','非局所性と変形','確率']
- dialog('教科書の操作','<div class="tabs chapters">'+tabs+'</div><div class="catalog"><h3>'+names[ch]+'</h3>'+items+'</div><p>図を開いて条件を変えたり、パーツを動かして変形を試したりできます。第7章は用語解説です。</p>')
+ dialog('教科書の操作','<a class="notebook-link" href="/projects/spider-lab/notebook/" target="_blank" rel="noopener">検証ノートを開く　<span>全31節・179図 ↗</span></a><div class="tabs chapters">'+tabs+'</div><div class="catalog"><h3>'+names[ch]+'</h3>'+items+'</div><p>図を開いて条件を変えたり、パーツを動かして変形を試したりできます。第7章は用語解説です。</p>')
  modal.classList.add('big');modal.scrollTop=0
 }
 function openLesson(id,params={},rebuild=false){
@@ -3266,6 +4735,14 @@ function circuitBoundary(d){
  const inputs=[],outputs=[]
  for(const n of d.n.filter(n=>n.t==='p')){
   const e=incident(n.i,d)[0],m=node(other(e,n.i),d)
+  // The external boundary is determined by the visible end of the
+  // rail, independent of the box's current transpose.
+  if(e.route&&e.k==='snake'){
+   const {rail,lo,hi}=snakeTrack(e,d),first=e.u===n.i
+   const inner=onRail(rail,first?Math.min(hi,lo+.001):Math.max(lo,hi-.001))
+   ;(inner.y>n.y?outputs:inputs).push(n.i)
+   continue
+  }
   const out=e.k==='cup'?true:e.k==='cap'?false:box(m)?portSide(m,portAt(e,m.i)):
    n.y!==m.y?n.y<m.y:m.t==='p'?n.x>m.x||n.x===m.x&&n.i>m.i:n.x>m.x
   ;(out?outputs:inputs).push(n.i)
@@ -3575,7 +5052,7 @@ function checkCircuit(source,c){
 // Only offer a program when each operation has a standard instruction.
 // Classical inputs, arbitrary blocks and outcome filtering are excluded.
 function circuitQasm(c){
- if(c.post||c.custom||!c.s[0]||c.ops.some(o=>hasSym(o.n)))return ''
+ if(c.post||c.custom||!c.s[0]||c.ops.some(o=>hasSym(o.n)||o.n.tr&&processBox(o.n)))return ''
  const nq=c.tracks.filter(t=>!t.classical).length
  if(!nq||c.tracks.some(t=>t.classical&&t.input))return ''
  const code=['OPENQASM 3.0;','include "stdgates.inc";','qubit['+nq+'] q;']
@@ -3699,6 +5176,7 @@ function circuitFactor(c){
 }
 function circuitInfo(n){
  const op=n.op,k=kets.indexOf(op),b=n.basis==='r'?'X':'Z'
+ if(n.tr&&processBox(n))return [({ctrlX:'cX',ctrlZ:'cZ',keep:'M+',dephase:'Δ'})[op]+'ᵀ',boxTypes[op][0]+'の転置','折り返しによって入力側と出力側が入れ替わった演算です。','custom']
  if(k>=0){
   const v=['0','1','+','−'][k]
   return n.tr?['⟨'+v+'|','射影','測定で指定した状態が得られた枝を取り出します。','post']:['|'+v+'⟩','状態の準備','この線を |'+v+'⟩ から開始します。','init']
@@ -3771,7 +5249,7 @@ function circuitSVG(c,exporting=false){
  }:{
   default:['#ede7ff','#8b70ef','#5235bd'],phase:['#d0f9e8','#43bd91','#13553b'],xphase:['#ffe3e5','#eb8798','#a2354d'],measure:['#dcecfe','#7cacf1','#295fa5'],post:['#ffeed1','#e7a958','#7b471c'],init:['#e0f4ff','#76b6d5','#205e7f'],custom:['#e8ebf5','#adb7d1','#383d59']
  }
- let lines='',gates='',marks=''
+ let lines='',gates='',marks='',gaps=''
  for(let col=1;col<=c.depth;col++){
   marks+=tx(x(col),19,String(col).padStart(2,'0'),11,sub)
  }
@@ -3794,36 +5272,46 @@ function circuitSVG(c,exporting=false){
    return '<rect x="'+(u-gw/2)+'" y="'+(cy-20)+'" width="'+gw+'" height="40" rx="9" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1.6"/>'+tx(u,cy,title,Math.min(16,(gw-9)/(title.length*.68||1)),color)
   }
   const dot=(v,r=5)=>circle(u,v,r,accent,accent,1)
+  const channel=mixed(n)||n.op==='keep'
+  const qt=channel?lanes.find(i=>c.tracks[i].q):null
+  const openY=n.op==='CNOT'?y(ins[1]):channel?y(lanes.find(i=>i!==qt)):null
+  const radius=n.op==='CNOT'?15:5
   if(lanes.length>1){
-   body+=path('M'+u+' '+top+'V'+bottom,6,panel)
-   body+=path('M'+u+' '+top+'V'+bottom,2.3,accent)
+   const full='M'+u+' '+top+'V'+bottom
+   if(exporting){
+    gaps+=path(full,6,'black')
+    if(openY!=null)gaps+=circle(u,openY,radius,'black','none')
+    const a=top+(openY===top?radius:0),b=bottom-(openY===bottom?radius:0)
+    body+=path('M'+u+' '+a+'V'+b,2.3,accent)
+   }else body+=path(full,6,panel)+path(full,2.3,accent)
   }
   if(n.op==='CNOT'){
-   const t=y(ins[1])
-   body+=dot(y(ins[0]),6)+circle(u,t,15,panel,accent,2.4)+path('M'+(u-9)+' '+t+'h18M'+u+' '+(t-9)+'v18',2.2,accent)
+   const t=openY
+   body+=dot(y(ins[0]),6)+circle(u,t,radius,exporting?'none':panel,accent,2.4)+path('M'+(u-9)+' '+t+'h18M'+u+' '+(t-9)+'v18',2.2,accent)
   }else if(n.op==='SWAP'){
    for(const t of v)body+=path('M'+(u-8)+' '+(t-8)+'l16 16m0 -16l-16 16',2.7,accent)
   }else if(isCtrl(n)){
    body+=dot(y(ins[0]))+drawGate(y(ins[1]),title)
-  }else if(mixed(n)||n.op==='keep'){
-   const qt=lanes.find(i=>c.tracks[i].q),bt=lanes.find(i=>i!==qt)
-   body+=drawGate(y(qt),title)+circle(u,y(bt),5,panel,accent,2)
+  }else if(channel){
+   body+=drawGate(y(qt),title)+circle(u,openY,radius,exporting?'none':panel,accent,2)
   }else{
    for(const t of v.slice(1))body+=dot(t,4)
    body+=drawGate(v[0],title)
   }
   const attr=exporting?'':' data-action="cstep:'+j+'" aria-label="'+esc(caption)+'"'
-  gates+='<g'+attr+'><title>'+esc(caption)+'</title><rect class="gateHalo" x="'+(u-49)+'" y="'+(top-27)+'" width="98" height="'+(bottom-top+54)+'" rx="12" fill="'+accent+'" fill-opacity="0"/>'+body+'</g>'
+  const halo=exporting?'':'<rect class="gateHalo" x="'+(u-49)+'" y="'+(top-27)+'" width="98" height="'+(bottom-top+54)+'" rx="12" fill="'+accent+'" fill-opacity="0"/>'
+  gates+='<g'+attr+'><title>'+esc(caption)+'</title>'+halo+body+'</g>'
  }
  const pad=exporting?52:0
  const title=c.name+'　× '+circuitFactor(c)
  const header=exporting?tx(w/2,25,title,Math.min(15,(w-20)/title.length)):''
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+(h+pad)+'" width="'+w+'" height="'+(h+pad)+'" font-family="Arial, sans-serif" aria-label="量子回路図"><rect width="100%" height="100%" fill="'+panel+'"/>'+header+'<g transform="translate(0 '+pad+')">'+marks+lines+gates+'</g></svg>'
+ const background=exporting?'':'<rect width="100%" height="100%" fill="'+panel+'"/>'
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+(h+pad)+'" width="'+w+'" height="'+(h+pad)+'" font-family="Arial, sans-serif" aria-label="量子回路図">'+background+header+'<g transform="translate(0 '+pad+')">'+marks+cutWireGaps(lines,gaps,[0,0,w,h])+gates+'</g></svg>'
 }
 function circuitSource(c){
  if(!g.n.length)return ''
  const pts=g.n.flatMap(n=>box(n)?[{x:n.x-boxWidth(n)/2,y:n.y},{x:n.x+boxWidth(n)/2,y:n.y}]:[n])
- const b=bounds(pts.concat(g.e.flatMap(e=>[.25,.5,.75].map(t=>edgePoint(e,t)))))
+ const b=bounds(pts.concat(g.e.flatMap(e=>e.k==='snake'?controls(e):[.25,.5,.75].map(t=>edgePoint(e,t)))))
  const wires=g.e.map(e=>wireArt(dpath(controls(e)),e)).join('')
  const art=g.n.map(n=>{
   if(n.t==='p'){
@@ -3865,7 +5353,7 @@ function showCircuit(c){
  const zoomButtons='<div class="cZoom">'+btn('czoom:minus','Minus','回路を縮小','',false,15)+btn('czoom:fit','Maximize','回路全体を表示','',false,14)+btn('czoom:plus','Plus','回路を拡大','',false,15)+'</div>'
  const scroll='<section class="cResult"><h3>量子回路 '+icon('ArrowRight',16)+'<span>時間の向き</span>'+zoomButtons+'</h3><div id="cScroll">'+circuitSVG(c)+'</div></section>'
  const qasm=circuitQasm(c)
- const footer='<div class="cFoot"><button class="cSave" data-action="csvg">'+icon('Download',16)+'SVG 保存</button>'+(qasm?'<button class="cSave" data-action="cqasm">'+icon('FileDown',16)+'OpenQASM</button>':'')+'<div class="space"></div><button class="primary" data-action="capply">'+icon('Pencil',16)+'回路を編集</button></div>'
+ const footer='<div class="cFoot"><button class="cSave" data-action="csvg" title="背景透過で SVG を保存">'+icon('Download',16)+'SVG 保存</button>'+(qasm?'<button class="cSave" data-action="cqasm">'+icon('FileDown',16)+'OpenQASM</button>':'')+'<div class="space"></div><button class="primary" data-action="capply">'+icon('Pencil',16)+'回路を編集</button></div>'
  dialog('量子回路','<div class="circuitPanel"><div class="cTitle"><strong>'+esc(c.name)+'</strong>'+buttons+'</div>'+metrics+'<div class="cGrid">'+source+scroll+'</div><div class="cDetail">'+(c.ops.length?controls:'')+'<div id="cDescription"></div></div>'+note+footer+'</div>')
  modal.scrollTop=0;sizeCircuit();showCircuitStep(c.step)
 }
@@ -3944,6 +5432,546 @@ function toggleTheme(){
 }
 refreshTheme()
 
+// Finger, Pencil and mouse all use the same diagram coordinates. The only
+// editable points are terminals and a constrained midpoint per wire.
+const coarseInput=matchMedia('(any-pointer: coarse)')
+const hitWidth=()=>coarseInput.matches?36:18
+function midpointHandle(e,p){
+ const z=view.z,r=clamp(9/z,5,38)
+ const cursor=e.k==='snake'||canUnfold(e)?'move':'ns-resize'
+ return '<g data-handle="'+e.i+'" style="cursor:'+cursor+'">'+
+  circle(p.x,p.y,r,e.pin?purple:paper,purple,2.4/z)+
+  circle(p.x,p.y,r*.32,e.pin?paper:purple,'none')+
+  circle(p.x,p.y,Math.max(14,hitWidth()*.62)/z,'transparent','none')+'</g>'
+}
+function pinMidpoint(id){
+ const e=edge(id)
+ if(!e)return
+ if(e.pin)delete e.pin
+ else e.pin=true
+ if(!e.pin)sel=sel.filter(i=>i!==id)
+ render();saveLocal()
+}
+function dragBend(d,p){
+ const e=edge(d.handle),old=edge(d.handle,d.before.g),pts=controls(old,d.before.g)
+ if(old.route)return
+ const dxScreen=(p.x-d.start.x)*view.z,dyScreen=(p.y-d.start.y)*view.z
+ if(!d.axis&&Math.hypot(dxScreen,dyScreen)>6)d.axis=Math.abs(dxScreen)>1.45*Math.abs(dyScreen)?'x':'y'
+ if(d.axis==='x'&&d.type==='height'&&!old.k&&beginUnfold(d,old,Math.sign(dxScreen))){
+  dragUnfold(d,p);return
+ }
+ if(old.k==='snake'){
+  if(d.axis==='x'&&d.type==='height')scrubRail(d,e,old,dxScreen)
+  else if(!old.yank&&d.axis==='y')e.h=clamp(old.h+p.y-d.start.y,44,1000)
+  return
+ }
+ const a=pts[0],b=pts.at(-1),m=edgePoint(old,.5,d.before.g)
+ const l=node(e.u),r=node(e.v),freeL=l.t==='p',freeR=r.t==='p'
+ const turn=old.k==='cup'||old.k==='cap'
+ const level=freeL&&!freeR?b.y:freeR&&!freeL?a.y:(a.y+b.y)/2
+ const y=p.y-d.start.y+(turn?m.y:level)
+ const delta=y-level,sign=Math.sign(delta),dead=7/view.z
+ // With loose ends the first part of the pull opens the width. Recompute
+ // from pointer-down geometry every time, so crossing zero is reversible.
+ const spread=Math.max(0,Math.min(1,(Math.abs(delta)-dead)/Math.max(30,Math.min(100,Math.abs(a.y-b.y)*.38))))
+ const width=Math.abs(a.x-b.x)>=55?Math.abs(a.x-b.x):clamp(dist(a,b)*.78,110,210)
+ const dx=(a.x>b.x?-1:1)*width
+ // Height adjustments must leave an existing turn's far end in place,
+ // especially when the other end is a socket on a box.
+ if(!turn||Math.abs(a.x-b.x)<55){
+  const remoteY=level-sign*130
+  if(freeL)Object.assign(l,mid(a,{x:freeR?(a.x+b.x-dx)/2:b.x-dx,y:box(r)?remoteY:level},spread))
+  if(freeR)Object.assign(r,mid(b,{x:freeL?(a.x+b.x+dx)/2:a.x+dx,y:box(l)?remoteY:level},spread))
+ }
+ const first=freeL?l:a,last=freeR?r:b
+ const h=sign>0?y-Math.max(first.y,last.y):Math.min(first.y,last.y)-y
+ e.k=h>dead?sign>0?'cup':'cap':old.k==='tilt'?'tilt':''
+ e.h=e.k==='cup'||e.k==='cap'?clamp(h,1,1000):old.h
+ delete e.unfold;delete e.bendDir;delete e.zig;delete e.yank;delete e.route;delete e.lead
+ sel=[e.i]
+}
+function cubicAt(pts,t){
+ const j=t<.5?0:3,u=t*2-j/3
+ const a=mid(pts[j],pts[j+1],u),b=mid(pts[j+1],pts[j+2],u),c=mid(pts[j+2],pts[j+3],u)
+ const p=mid(a,b,u),q=mid(b,c,u)
+ return {pos:mid(p,q,u),dx:q.x-p.x,dy:q.y-p.y}
+}
+function guideSamples(pts){
+ return Array.from({length:81},(_,i)=>cubicAt(pts,i/80).pos)
+}
+function projectGuide(guide,p,last=0){
+ let best=Infinity,t=0
+ for(let i=1;i<guide.length;i++){
+  const a=guide[i-1],b=guide[i],dx=b.x-a.x,dy=b.y-a.y
+  const f=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1)
+  const u=(i-1+f)/(guide.length-1)
+  const score=dist(p,mid(a,b,f))+.02*Math.abs(last-u)
+  if(score<best){best=score;t=u}
+ }
+ return t
+}
+function slideTurn(n){
+ if(box(n)&&!processBox(n)&&allTurns(n)){
+  const {top,up,down}=allTurns(n)
+  return (top?up:down)[0]
+ }
+ if(n.t==='h'||spider(n)){
+  const es=incident(n.i)
+  if(es.some(e=>e.k==='snake'))return
+  if(es.some(e=>!e.k||e.k==='tilt'))return es.find(e=>e.k==='cup'||e.k==='cap')
+ }
+}
+function slideSimple(n){
+ const turn=slideTurn(n)
+ const offset=e=>Math.abs(node(other(e,n.i)).x-n.x)
+ const flat=incident(n.i).filter(e=>!e.k||e.k==='tilt').sort((a,b)=>offset(a)-offset(b))[0]
+ const dest=node(other(turn,n.i))
+ morph.slide={id:n.i,turn:turn.i,kind:turn.k}
+ n.x=box(dest)?socket(dest,portAt(turn,dest.i)).x:dest.x
+ flat.k=turn.k;flat.h=turn.h;turn.k=''
+}
+// Use one rail for direct manipulation, the rule button and both history
+// directions. Port numbers stay canonical while their positions rotate.
+function slidePlan(old,current,{id,turn,kind}){
+ const reverse=edge(turn,old)?.k!==kind
+ const from=reverse?current:old,to=reverse?old:current
+ const a=node(id,from),b=node(id,to)
+ if(!a||!b)return
+ const sign=kind==='cup'?1:-1
+ const legs=incident(id,from).map(e=>{
+  const f=edge(e.i,to)
+  const src=controls(e,from),dst=controls(f,to)
+  if(e.u!==id)src.reverse()
+  if(f.u!==id)dst.reverse()
+  const bend=e.k===kind
+  const side=!box(a)?(bend?sign:-sign):portSide(a,portAt(e,id))?-1:1
+  return {i:e.i,src,dst,bend,side,extra:spider(a)&&e.k===f.k}
+ })
+ const arcs=legs.filter(w=>w.bend&&!w.extra)
+ const y=arcs.reduce((sum,w)=>sum+w.src[3].y,0)/arcs.length
+ const anchor=sign>0?Math.max(a.y,b.y):Math.min(a.y,b.y)
+ const rail=curve(a,b,kind,Math.max(44,sign*(y-anchor)))
+ const halfTurn=-sign*(Math.sign(b.x-a.x)||1)*180
+ return {id,a,b,sign,reverse,legs,rail,halfTurn,guide:guideSamples(rail)}
+}
+function slideFrame(plan,t){
+ const {a,b,sign,rail,halfTurn,legs}=plan
+ const {pos,dx,dy}=cubicAt(rail,t)
+ const angle=Math.abs(b.x-a.x)<1?halfTurn*t:Math.abs(Math.atan2(dx,dy*sign))*Math.sign(halfTurn)*180/pi
+ const co=Math.cos(angle*pi/180),si=Math.sin(angle*pi/180)
+ const wires=new Map()
+ for(const {i,src,dst,side,bend,extra} of legs){
+  if(extra){
+   const e=edge(i)
+   wires.set(i,curve(pos,src[6],e.k,e.h));continue
+  }
+  const x=src[0].x-a.x,y=src[0].y-a.y
+  const socket={x:pos.x+co*x-si*y,y:pos.y+si*x+co*y}
+  const end=src[6],along={x:-si*side,y:co*side}
+  const forward=len=>({x:socket.x+along.x*len,y:socket.y+along.y*len})
+  const arc=bend?src:dst,flat=bend?dst:src
+  const u=Math.abs(si),v=Math.abs(co)
+  let pts
+  if(along.y*sign>0){
+   // As the socket reaches the crest the first cubic contracts to a
+   // point. The second still ends at the fixed terminal with zero tilt.
+   const summit={
+    x:arc[3].x+(socket.x-arc[3].x)*u**4,
+    y:socket.y+sign*Math.max(0,(arc[3].y-socket.y)*sign)*(1-u**8)
+   }
+   const len=Math.max(.01,Math.min(dist(arc[0],arc[1])*v*v,dist(socket,summit)*.65,Math.abs(socket.y-summit.y)*.62/Math.max(.01,v)))
+   const first=forward(len)
+   pts=[socket,first,{x:first.x,y:summit.y},summit,{x:end.x,y:summit.y},
+    {x:end.x,y:end.y+(summit.y-end.y)*.62},end]
+  }else{
+   const k=clamp((end.x-socket.x)*along.x,0,dist(socket,end))
+   const len=k+Math.min(Math.abs(end.y-socket.y)*.5,dist(flat[0],flat[1])*2)*v**4
+   const first=forward(len)
+   const last={x:end.x,y:end.y+(socket.y-end.y)*(.5+.12*u)}
+   const l=mid(socket,first),r=mid(last,end),v1=mid(first,last)
+   const h=mid(l,v1),j=mid(v1,r)
+   pts=[socket,l,h,mid(h,j),j,r,end]
+   // Respect a deliberately tilted or offset straight section at rest.
+   if(flat[1].x!==flat[0].x||Math.abs(flat[0].x-end.x)>1){
+    const w=v**8
+    pts=pts.map((p,j)=>j<2?p:mid(p,flat[j],w))
+   }
+  }
+  wires.set(i,pts)
+ }
+ if(spider(a))return {pos,angle:0,body:drawNode(a),wires}
+ // Rotate the box itself; turn the lettering upright on the far side.
+ const flipped=Math.abs(angle)>100
+ const fade=clamp(Math.abs(Math.abs(angle)-100)/9,0,1)
+ const lettered=drawNode(flipped?b:a).replaceAll('<text ','<text opacity="'+fade+'" ')
+ const body=flipped?'<g transform="rotate('+halfTurn+')">'+lettered+'</g>':lettered
+ return {pos,angle,body,wires}
+}
+function startSlide(d){
+ const orig=g,prev=morph
+ try{
+  g=clone(orig);morph={}
+  const held=node(d.key)
+  if(!box(held))slideSimple(held)
+  else slideAcross(held)
+  assertWiring(g)
+  d.slide=slidePlan(orig,g,morph.slide)
+  d.next=g;d.map=morph;d.progress=0
+ }finally{g=orig;morph=prev}
+}
+function followSlide(d,p){
+ const {a,guide}=d.slide
+ const to={x:a.x+p.x-d.start.x,y:a.y+p.y-d.start.y}
+ d.progress=projectGuide(guide,to,d.progress)
+ if(!isHGate(a))return
+ const leg=d.slide.legs.find(w=>w.bend)
+ const target=leg&&node(other(edge(leg.i),a.i))
+ if(d.progress>.72&&(colorSpider(target)||isHGate(target))){
+  const gap=dist(to,target)
+  if(gap<59){
+   applyPressure(d,target.i,clamp((59-gap)/51,0,1))
+   return
+  }
+ }
+ releasePressure(d)
+}
+function endSlide(d){
+ const full=d.progress>=.5
+ if(full){
+  g=d.next;sel=[d.key];active=node(d.key).t==='h'?'color':'slide';variant=0
+  commit(d.before,spider(node(d.key))?'スパイダーをスライド':'スライドと転置',false,d.map)
+ }else render()
+ const left=full?1-d.progress:d.progress
+ if(left>.001)animate(full?d.before.g:d.next,d.map,Math.max(110,510*left),1-left)
+}
+function colorGate(n){
+ return isHGate(n)
+}
+function releasePressure(d){
+ clearTimeout(d.press?.timer)
+ d.press=null
+}
+function pressFeedback(d){
+ const {id,load}=d.press,n=node(id)
+ if(!n)return ''
+ const r=41,perimeter=2*pi*r
+ return '<g pointer-events="none" transform="translate('+n.x+' '+n.y+') rotate(-90)">'+
+  '<circle r="41" stroke="'+purple+'" stroke-opacity=".24" stroke-width="4" fill="none"/>'+
+  '<circle r="41" stroke="'+purple+'" stroke-linecap="round" stroke-width="4" fill="none" stroke-dasharray="'+load*perimeter+' '+perimeter+'"/></g>'
+}
+function pushH(d){
+ if(drag!==d||!d.press)return
+ const target=d.press.id,cancel=isHGate(node(target))
+ if(d.ride)commitRailPosition(d.ride,d.s,{})
+ const preview=clone(d.slide?d.next:g)
+ releasePressure(d);drag=null;canvas.style.cursor=''
+ restore(d.before)
+ pre=snapshot();morph={}
+ try{
+  if(cancel){
+   splicePath([d.key,target])
+   active='color';variant=2
+  }else{
+   changeColor(target)
+   active='color';variant=0;sel=[target]
+  }
+  reconcileRails(pre.g,morph)
+  assertWiring(g)
+ }catch(err){restore(d.before);render();toast(err.message);return}
+ commit(d.before,cancel?'H の相殺':'色変換',false,morph)
+ animate(preview,morph,460)
+}
+function applyPressure(d,id,load){
+ if(d.press?.id!==id){releasePressure(d);d.press={id}}
+ d.press.load=load
+ if(load>=.98){
+  if(!d.press.timer)d.press.timer=setTimeout(()=>pushH(d),135)
+ }else {clearTimeout(d.press.timer);d.press.timer=null}
+}
+// The unconstrained finger can continue after the H has reached its
+// normal parking limit. Only the immediately connected neighbour can
+// be crossed. Nearby parallel legs never count as a contact.
+function resistRailH(d,plan,aim){
+ if(!isHGate(plan.n))return false
+ const {left,right,points,lo,hi,s}=plan
+ for(const [w,id,t,sign] of [[left,left?.u,lo,-1],[right,right?.v,hi,1]]){
+  if(!w||outerLead(w,id))continue
+  const n=node(id)
+  if(!colorSpider(n)&&!isHGate(n))continue
+  const end=railLookup(points,t),distance=sign*(end-s)
+  const reach=Math.min(82,distance-3)
+  if(reach<8)continue
+  const r=dist(aim,n)
+  // A single fast swipe may cross an entire bend between pointer events.
+  const gap=r<23?Math.min(r,Math.max(0,sign*(end-d.cursorS))):sign*(end-d.cursorS)
+  if(gap>=reach||r>reach+18)continue
+  const load=clamp((reach-gap)/(reach*.87),0,1)
+  d.s=end-sign*(reach-Math.min(23,reach*.28)*load)
+  applyPressure(d,id,load)
+  return true
+ }
+ releasePressure(d)
+ return false
+}
+function resistH(d,p){
+ const n=node(d.key),start=node(d.key,d.before.g)
+ const to={x:start.x+p.x-d.start.x,y:start.y+p.y-d.start.y}
+ const ns=neighbors(n.i).map(i=>node(i)).filter(s=>colorSpider(s)||isHGate(s))
+ for(const s of ns){
+  const r=dist(start,s)
+  if(r<10)continue
+  const turn=between(n.i,s.i).some(w=>w.k==='cup'||w.k==='cap')
+  if(turn&&dist(to,s)>27)continue
+  const ux=(start.x-s.x)/r,uy=(start.y-s.y)/r
+  const gap=(to.x-s.x)*ux+(to.y-s.y)*uy,side=(to.x-s.x)*uy-(to.y-s.y)*ux
+  const reach=Math.min(r-2,59)
+  if(gap>=reach||Math.abs(side)>Math.min(55,Math.max(31,34/view.z)))continue
+  const load=clamp((reach-gap)/(reach*.88),0,1)
+  const hold=reach-Math.min(10,reach*.18)*load
+  n.x=s.x+ux*hold+uy*side*(1-load)
+  n.y=s.y+uy*hold-ux*side*(1-load)
+  applyPressure(d,s.i,load)
+  return true
+ }
+ releasePressure(d)
+ return false
+}
+
+// A second contact either grips another part or navigates the canvas.
+// Keep a single undo entry for two grips and none for viewport changes.
+function secondContact(e){
+ const d=drag
+ if(!d.touch||e.pointerType!=='touch'||!canvas.contains(e.target)||d.type==='part')return
+ e.preventDefault()
+ if(d.type==='pair'||d.id===e.pointerId)return
+ const id=+e.target.closest('[data-id]')?.dataset.id
+ const handle=+e.target.closest('[data-handle]')?.dataset.handle
+ const first=d.type==='height'?{handle:d.handle}:d.type==='move'&&node(d.key)?{key:d.key}:null
+ const second=handle?{handle}:node(id)?{key:id}:null
+ const grip=first&&second&&(first.key||first.handle)!==(second.key||second.handle)
+ const start=d.before
+ const p=point(e)
+ const previous={x:d.x,y:d.y},current={x:e.clientX,y:e.clientY}
+ const held={...first,id:d.id,at:d.at,start:d.start}
+ const added={...second,id:e.pointerId,at:p,start:p}
+ if(grip){
+  // Either hand may brace the rail. Once the other starts moving, leave
+  // the brace stationary and use the same constrained gesture as one hand.
+  if(held.key&&added.key&&[held,added].some(h=>railBoxPlan(node(h.key)))){
+   if(!d.moved)d.brace=[{...held,...previous},{...added,...current}]
+   document.body.setPointerCapture(e.pointerId)
+   return
+  }
+  // Holding a spider with the other hand shouldn't interrupt an H push.
+  const h=[held,added].find(c=>colorGate(node(c.key)))
+  const target=h===held?added:held
+  if(h&&colorSpider(node(target.key))&&neighbors(h.key).includes(target.key)){
+   if(h===added){restore(start);sel=[h.key];drag={...d,...h,type:'move',moving:[h.key],moved:false,x:e.clientX,y:e.clientY}}
+   document.body.setPointerCapture(e.pointerId)
+   return
+  }
+ }
+ releasePressure(d)
+ if(d.type!=='pan')restore(start)
+ wireStart=null;lastTap={time:0}
+ const a=d.atScreen||previous
+ drag={type:'pair',touch:true,before:start,grip:!!grip,hands:[held,added],screens:[a,current],initial:{...view},center:mid(a,current),span:Math.max(12,dist(a,current))}
+ if(grip)sel=[first.key||first.handle,second.key||second.handle].filter(i=>!!edge(i)===!!first.handle)
+ document.body.setPointerCapture(e.pointerId)
+ draw()
+}
+function movePair(e,d){
+ const i=d.hands.findIndex(h=>h.id===e.pointerId)
+ if(i<0)return
+ d.screens[i]={x:e.clientX,y:e.clientY}
+ if(!d.grip){
+  const [a,b]=d.screens,now=mid(a,b),r=canvas.getBoundingClientRect(),v=d.initial
+  const z=clamp(v.z*dist(a,b)/d.span,.1,4)
+  view={x:now.x-r.x-(d.center.x-r.x-v.x)*z/v.z,y:now.y-r.y-(d.center.y-r.y-v.y)*z/v.z,z}
+  $('#percent').textContent=Math.round(z*100)+'%'
+ }else{
+  d.hands[i].at=point(e)
+  const old=d.before.g,wires=new Set()
+  for(const h of d.hands){
+   if(h.handle)continue
+   const n=node(h.key),src=node(h.key,old)
+   n.x=src.x+h.at.x-h.start.x;n.y=src.y+h.at.y-h.start.y
+   if(n.t==='p')wires.add(incident(h.key)[0])
+  }
+  for(const e of wires){
+   const a=node(e.u),b=node(e.v)
+   if(e.k==='snake'&&!e.lead){
+    pullSnake(d,e,d.hands.filter(h=>h.key===e.u||h.key===e.v))
+   }
+   if(e.k==='cup'||e.k==='cap'){
+    if(a.t==='p'&&b.t==='p'&&d.hands.every(h=>h.key===a.i||h.key===b.i)){
+     a.y=b.y=(a.y+b.y)/2
+     const dx=Math.sign(node(e.v,old).x-node(e.u,old).x)||1
+     if((b.x-a.x)*dx<55){const x=(a.x+b.x)/2;a.x=x-27.5*dx;b.x=x+27.5*dx}
+    }
+   }
+  }
+  for(const h of d.hands)if(h.handle){
+   const e=edge(h.handle),terminal=d.hands.find(t=>t.key===e.u||t.key===e.v)
+   dragBend({...h,before:d.before},h.at)
+   if(terminal&&node(terminal.key).t==='p'){
+    const n=node(terminal.key),otherEnd=node(other(e,n.i))
+    const x=node(n.i,old).x+terminal.at.x-terminal.start.x
+    const sign=Math.sign(node(n.i,old).x-node(otherEnd.i,old).x)||1
+    n.x=otherEnd.x+sign*Math.max(55,sign*(x-otherEnd.x))
+   }
+  }
+  sel=d.hands.map(h=>h.key||h.handle).filter(j=>!!edge(j)===!!d.hands[0].handle)
+ }
+ draw()
+}
+function finishPair(e,d){
+ if(!d.hands.some(h=>h.id===e.pointerId))return
+ drag=null;canvas.style.cursor=''
+ const map={}
+ finishYanks(d,map)
+ if(d.grip&&JSON.stringify(g)!==JSON.stringify(d.before.g)){suggest();commit(d.before,map.yanks?'ヤンキング':'2本指で移動',false,map)}
+ else render()
+}
+
+const fingerDemos=[
+ ['H を押し通す','H を赤い点へ押し込むと、反対側の脚に H が現れます。',5],
+ ['カップを滑る','ボックスを下へ引き、曲線をなぞって右へ。',20],
+ ['キャップを滑る','ボックスを上へ押し、曲線をなぞって右へ。',35],
+ ['ヤンキング','左下の丸をつかんで ∩ → ∪ とたどります。',8],
+ ['中点で曲げる','中点を上でキャップ、下でカップに。タップで表示を固定します。',-1],
+ ['ジグザグを滑る','A を線に沿って動かし、2つの折り返しを通ります。',8],
+ ['端点とボックスをつなぐ','左下の丸を A へ。A を線に重ねてもつながります。',8],
+ ['ジグザグで色変換','左の H を上の山に沿って緑の点へ。紫の輪が一周するまで押します。',8]
+]
+function fingerArt(i){
+ let body=''
+ if(!i)body=path('M28 52V21M10 4Q10 21 28 21T46 4M28 21V4')+circle(28,21,8,red)+
+  '<rect x="20" y="32" width="16" height="16" rx="3" fill="'+yellow+'" stroke="'+ink+'" stroke-width="1.7"/>'+label(28,40,'H',11)
+ if(i===1||i===2){
+  const top=i===2
+  body='<g transform="'+(top?'translate(0 54) scale(1 -1)':'')+'">'+path('M10 4V25C10 55 46 55 46 25V4')+'<rect x="1.5" y="13" width="18" height="13" rx="3" fill="'+yellow+'" stroke="'+ink+'" stroke-width="1.75"/></g>'
+ }
+ if([3,5,6,7].includes(i))body=path('M10 50V20a9 9 0 0 1 18 0V34a9 9 0 0 0 18 0V4')+circle(10,50,3,paper)+circle(46,4,3,paper)
+ if(i===5||i===6){
+  const x=i===5?10:28
+  body+='<rect x="'+(x-9)+'" y="26" width="18" height="14" rx="3" fill="#e0daff" stroke="'+ink+'" stroke-width="1.5"/>'+label(x,33,'A',10)
+ }
+ if(i===7)body+=circle(28,26,7,green)+'<rect x="2" y="26" width="16" height="16" rx="3" fill="'+yellow+'" stroke="'+ink+'" stroke-width="1.6"/>'+label(10,34,'H',11)
+ if(i===4)body=path('M5 27H51')+path('M28 4V15M24 8L28 4 32 8M28 39V50M24 46L28 50 32 46',1.8,purple)+circle(28,27,6,paper,purple,2.5)
+ return '<svg width="56" height="54" viewBox="0 0 56 54" aria-hidden="true">'+body+'</svg>'
+}
+function initRailDemo(i){
+ g.name=fingerDemos[i][0];g.practice=i;sel=[]
+ if(i===5){
+  const n=makeBox('custom',0,0,{q:false},false)
+  mountRail({id:g.e[0].i,t:.36},n)
+ }else if(i===7){
+  mountRail({id:g.e[0].i,t:3.5},node(add('g',0,0,.25)))
+  mountRail({id:g.e[0].i,t:.4},node(add('h',0,0)))
+ }else if(i===6){
+  const n=makeBox('custom',0,204,{q:false},false)
+  // Keep the loose box clear of the bend even on small touchscreens.
+  addTail(n,0,50);addTail(n,1,50)
+  active='slide';variant=0
+ }
+}
+function startDemo(i){
+ const [name,,idx]=fingerDemos[i]
+ modal.close()
+ change('例題',()=>{
+  if(idx>=0)sample(idx)
+  else{
+   g=empty(name);active='plain';variant=2
+   const line=(x,y,w)=>join(add('p',x-w/2,y),add('p',x+w/2,y))
+   sel=[line(0,-82,245)]
+   line(0,82,245)
+  }
+  g.name=name;g.practice=i
+  if([3,5,6,7].includes(i))initRailDemo(i)
+  boxPalette=idx>=20||i===5||i===6;advancedPalette=false;tool='select'
+  main.classList.remove('left','right','guide')
+  fit(1.1)
+ })
+}
+function showPractice(){
+ const tip=$('#practice'),i=g.practice
+ tip.hidden=!Number.isInteger(i)||!fingerDemos[i]
+ if(tip.hidden)return
+ let hint=fingerDemos[i][1]
+ const snake=g.e.find(e=>e.k==='snake')
+ if(i===3&&snake?.yank)hint='端点から続きをなぞれます。点線を逆にたどると戻ります。'
+ if([3,5,6].includes(i)&&g.e.some(e=>e.route))hint='箱を ∩ → ∪ と滑らせます。丸い端点を動かすとヤンキング。'
+ if(i===5&&!g.e.some(e=>e.route))hint='ボックスを線に重ねると、また滑らせられます。'
+ if(i===7&&g.n.some(n=>n.t==='r'))hint='赤に変わり、位相はそのままです。右の H を点へ戻してみましょう。'
+ if(i===3&&!snake)hint='直線に戻りました。線を選んで「ジグザグ」を押すと、もう一度開きます。'
+ tip.innerHTML='<button class="demoList" data-action="library:touch">'+icon('Hand',17)+'指で試す</button><span>'+hint+'</span>'+([3,5,6,7].includes(i)?btn('demo:'+i,'RotateCcw','この例題を最初から試す','',false,17):'')+btn('demoClose','X','ヒントを閉じる','',false,16)
+}
+
+// Keep the circular endpoints available for wiring. The separate pull tab
+// has the same screen-space target size at every diagram zoom level.
+function unfoldHandle(e){
+ const plan=unfoldPlan(e)
+ if(!plan)return ''
+ const {tip,side}=plan,z=view.z
+ const x=tip.x+side*84/z,y=tip.y
+ const text='ジグザグ'
+ const title='タップでジグザグにする · 左右にドラッグして開く'
+ return `<g transform="translate(${x} ${y}) scale(${1/z})" data-unfold="${e.i}" role="button" aria-label="${title}" style="cursor:ew-resize">
+  <title>${title}</title>
+  <rect x="-57" y="-23" width="114" height="46" fill="transparent"/>
+  <rect x="-54" y="-17" width="108" height="34" rx="17" fill="${paper}" stroke="${purple}" stroke-width="1.5"/>
+  <g pointer-events="none">${path('M-41 7 V-4 a4 4 0 0 1 8 0 V4 a4 4 0 0 0 8 0 V-7',2.2,purple)}
+  ${label(10,0,text,13,purple)}${path(side>0?'M42 -4 l4 4 -4 4':'M46 -4 l-4 4 4 4',1.8,purple)}</g></g>`
+}
+function beginUnfold(d,e,side){
+ const plan=unfoldPlan(e,side)
+ if(!plan)return false
+ Object.assign(d,{type:'unfold',key:plan.tip.i,wire:e.i,plan,tracks:new Map([[e.i,plan]])})
+ return true
+}
+function dragUnfold(d,p){
+ const e=edge(d.wire),delta=(p.x-d.start.x)*view.z
+ if(!d.direction&&Math.abs(delta)>5){
+  d.direction=Math.sign(delta)
+  if(d.direction!==d.plan.side)beginUnfold(d,edge(e.i,d.before.g),d.direction)
+ }
+ const width=Math.abs(d.plan.rail.at(-1).x-d.plan.rail[0].x)*view.z
+ d.f=clamp((d.direction||d.plan.side)*delta/clamp(width*.68,72,165),0,1)
+ if(d.f>0)openInterval(e,d.plan,d.f)
+ else g=clone(d.before.g)
+}
+function endUnfold(d){
+ if(!d.moved){openZigzag(edge(d.wire),d.plan);return}
+ if(!(d.f>.015)){restore(d.before);render();return}
+ const e=edge(d.wire),map={}
+ if(d.f>.97)openInterval(e,d.plan,1)
+ finishYank(e,d.plan,map)
+ sel=[e.i];active='plain';variant=1
+ commit(d.before,'ジグザグにする',false,map)
+}
+
+// Continue a partial fold with a second horizontal pull. Lock the moving
+// end for this gesture and keep both turns fixed in diagram coordinates.
+function scrubRail(d,e,old,dx){
+ if(!d.tracks){
+  const track=snakeTrack(old,d.before.g)
+  if(track.lo>0&&track.hi<7)return
+  const direction=Math.sign(track.rail.at(-1).x-track.rail[0].x)||1
+  d.first=track.lo>0||track.hi===7&&dx*direction>0
+  d.direction=d.first?direction:-direction
+  track.points=measureRail(track.rail)
+  d.tracks=new Map([[e.i,track]])
+ }
+ const {rail,points,lo,hi}=d.tracks.get(e.i)
+ const span=clamp(Math.abs(rail.at(-1).x-rail[0].x)*view.z*.68,72,165)
+ const a=d.first?0:1,b=d.first?6:7
+ const start=railLookup(points,d.first?lo:hi),L=railLookup(points,a),R=railLookup(points,b)
+ const s=clamp(start+dx*d.direction*(d.first?1:-1)*(R-L)/span,L,R)
+ const to=railLookup(points,s,'s','t')
+ applyInterval(e,{rail},d.first?to:lo,d.first?hi:to)
+}
+
 function point(e){
  const r=canvas.getBoundingClientRect()
  return {x:(e.clientX-r.x-view.x)/view.z,y:(e.clientY-r.y-view.y)/view.z}
@@ -3965,9 +5993,17 @@ function addPart(t,p,on){
   const e=on||edgeAt(p)
   if(['g','r','h'].includes(t)){
    const end=nearest(p,[])
-   if(end?.t==='p'){
+   const hit=railEnd(end)||railHit(p)
+   if(hit){mountRail(hit,node(add(t,x,y)));return}
+   if(end?.t==='p'&&incident(end.i)[0].q){
+    const line=incident(end.i)[0]
+    const n=makeBox(t==='h'?'H':'SP',end.x,end.y,{q:true,basis:t==='h'?'g':t},false)
+    placeBox(line,n,p,end)
+   }else if(end?.t==='p'){
     end.t=t;sel=[end.i]
     if(t==='h')leg(end.i,end.x,end.y+(node(neighbors(end.i)[0]).y>=end.y?-110:110))
+   }else if(e&&!e.q&&['cap','cup'].includes(e.k)){
+    insertOnTurn(e,node(add(t,x,y)),p)
    }else if(e)insert(e,[t],[],p)
    else {
     const id=add(t,x,y);sel=[id]
@@ -3994,6 +6030,7 @@ function freeSpace(t){
 function erase(ids){
  if(!ids.length)return
  change('削除',()=>{
+  if(ids.length===1&&railPart(node(ids[0]))&&unmountRail(node(ids[0])))return
   // Cutting an H leg creates an open end, keeping H two-legged.
   for(const e of [...g.e])if(ids.includes(e.i)||ids.includes(e.u)||ids.includes(e.v)){
    for(const id of [e.u,e.v]){
@@ -4011,7 +6048,9 @@ function erase(ids){
 function selectedGraph(){
  const ids=new Set(sel.filter(i=>node(i)))
  for(const id of sel){
-  const e=edge(id);if(e){ids.add(e.u);ids.add(e.v)}
+  const e=edge(id)
+  if(e?.route)for(const i of railGroup(e))ids.add(i)
+  else if(e){ids.add(e.u);ids.add(e.v)}
  }
  for(const id of [...ids])for(const j of neighbors(id))if(node(j).t==='p')ids.add(j)
  return [...ids]
@@ -4030,10 +6069,24 @@ function duplicate(double=false){
   }
   for(const e of [...g.e]){
    const a=map[e.u],b=map[e.v]
-   if(a&&b)wire(a,b,e.up,e.vp,e.q,e.k,e.h)
+   if(a&&b){
+    const copy=wire(a,b,e.up,e.vp,e.q,e.k,e.h)
+    if(e.zig)copy.zig=e.zig.map((v,j)=>double&&j%2===0?-v:v)
+    for(const key of ['yank','unfold'])if(e[key])copy[key]=e[key].map((v,j)=>double&&j===0?-v:v)
+    if(e.bendDir)copy.bendDir=e.bendDir
+    if(e.route)copy.route=true
+    if(e.lead)copy.lead=clone(e.lead)
+    if(e.pin)copy.pin=true
+   }
    else if(a||b){
     const q=node(a?e.v:e.u)
-    wire(a||b,add('p',q.x+88,q.y+55),a?e.up:e.vp,undefined,e.q,e.k,e.h)
+    const copy=wire(a||b,add('p',q.x+88,q.y+55),a?e.up:e.vp,undefined,e.q,e.k,e.h)
+    if(e.route){
+     const r=snakeTrack(e)
+     if(!a)orientRailEdge(copy,copy.v)
+     if(e.lead)copy.lead=clone(e.lead)
+     setRailSpan(copy,{rail:r.rail,h:e.h},r.lo,r.hi)
+    }
    }
   }
   if(double){mult(g.s[0],-g.s[1]);fit(1)}
@@ -4064,12 +6117,27 @@ function flip(axis){
     }
    }
   }
+  for(const e of g.e)if(e.zig&&ids.includes(e.u)&&ids.includes(e.v)){
+   e.zig=e.zig.map((v,j)=>axis==='both'||axis===(j%2?'v':'h')?-v:v)
+  }
+  for(const e of g.e)if(ids.includes(e.u)&&ids.includes(e.v)){
+   if(axis!=='h'&&e.bendDir)e.bendDir*=-1
+   for(const range of [e.yank,e.unfold])if(range){
+    if(axis!=='v')range[0]*=-1
+    if(axis!=='h')range[1]*=-1
+   }
+  }
   if(axis!=='h')for(const e of g.e)if(ids.includes(e.u)&&ids.includes(e.v))e.k=e.k==='cup'?'cap':e.k==='cap'?'cup':e.k
   if(axis!=='both'&&ids.length===g.n.length)g.s[1]=norm(-g.s[1])
   suggest()
  },true)
 }
 function wirePoint(start,to,off){
+ const tip=node(start.i)
+ if(railEnd(tip)){
+  const boxTarget=railTarget(to,tip)
+  if(boxTarget)return boxTarget
+ }
  const dest=nearest(to)
  if(dest)return dest
  const p=grid(to,off)
@@ -4080,22 +6148,46 @@ function wirePoint(start,to,off){
  return p
 }
 function connect(from,to,k=''){
- if(from.i&&from.i===to.i||dist(from,to)<18)return
+ if(from.i&&from.i===to.i||dist(from,to)<18&&!(from.i&&to.i))return
  change('接続',()=>{
   const a=node(from.i),b=node(to.i)
+  if((a&&b&&rejoinRail(a,b))||tryRailJoin(a,b))return
+  if(railEnd(a)||railEnd(b)){
+   const [tip,remote]=railEnd(a)?[a,b]:[b,a]
+   const rail=incident(tip.i)[0],track=snakeTrack(rail)
+   if(remote&&remote.t!=='p'&&!fixed(remote)&&!rail.q&&remote.i!==other(rail,tip.i)&&!rail.lead){
+    railSegment(rail,track,track.lo,track.hi)
+    rail.lead={side:rail.u===tip.i?'u':'v',kind:k,h:90}
+    mapEnd(rail,tip.i,remote.i);remove(tip.i);sel=[rail.i];return
+   }
+  }
+  if(fixed(a)||fixed(b))throw Error('ジグザグの丸い端点とボックスを選んでください。')
   if(a?.t==='p'&&b?.t==='p'){
    const ea=incident(a.i)[0],eb=incident(b.i)[0]
    if(!!ea.q!==!!eb.q)throw Error('線の種類が異なります。測定 M または符号化 E を使ってください。')
    if(ea===eb){remove(a.i,b.i);mult(ea.q?4:2);sel=[];return}
    const x=other(ea,a.i),y=other(eb,b.i)
+   for(const [u,v,f,w] of [[a,b,ea,eb],[b,a,eb,ea]]){
+    if(f.cut?.p===u.i&&f.cut.q===v.i&&!f.k&&!w.k&&x!==y){
+     const far=other(w,v.i)
+     mapEnd(f,u.i,far,portAt(w,far));remove(u.i,v.i)
+     f.k=f.cut.k;delete f.cut
+     if(w.pin)f.pin=true
+     sel=[f.i];suggest();return
+    }
+   }
+   if(ea.k==='snake'||eb.k==='snake'){
+    joinRailTips(a,b,ea,eb);return
+   }
    const turn=[ea.k,eb.k].filter(k=>k==='cup'||k==='cap')
    const shape=turn.length===2&&turn[0]!==turn[1]?'snake':turn[0]||k
+   if(shape==='snake'&&x!==y){
+    const joined=joinTurns(ea,a,eb,b)
+    remove(a.i,b.i);sel=[joined.i];active='plain';variant=1;return
+   }
    remove(a.i,b.i)
    if(x===y&&box(node(x))){
-    const h=node(x),p=portAt(ea,x),q=portAt(eb,x)
-    const b=makeBox('I',h.x+boxWidth(h)/2+100,h.y,{q:!!ea.q},false)
-    const link=(port,v)=>attach(h,port,b,v,portSide(h,port)?'cap':'cup',84)
-    link(p,+portSide(h,p));link(q,1-+portSide(h,p));sel=[b.i]
+    sel=[closeSockets(node(x),ea,eb)]
    }else sel=x===y?[x]:[wire(x,y,portAt(ea,x),portAt(eb,y),ea.q,shape,Math.max(ea.h,eb.h)).i]
    if(x===y&&node(x).t==='h'){remove(x);mult(0);sel=[]}
   }else if(a?.t==='p'||b?.t==='p'){
@@ -4143,6 +6235,9 @@ function action(act,button) {
  }
  case 'left':case 'right':main.classList.remove('guide');main.classList.toggle(a);main.classList.remove(a==='left'?'right':'left');break
  case 'samples':showSamples();break
+ case 'demo':startDemo(+arg);break
+ case 'dockDemo':change('ジグザグに接続',()=>mountRail(railEnd(node(g.e.find(e=>e.k==='snake').u)),g.n.find(box)));break
+ case 'demoClose':delete g.practice;saveLocal();render();break
  case 'sample':
   modal.close()
   change('例題',()=>{sample(+arg);advancedPalette=false;boxPalette=+arg>=20;tool='select';fit(1)})
@@ -4152,7 +6247,7 @@ function action(act,button) {
   change('新規作成',()=>{g=empty('無題の図式');sel=[];active=boxPalette?'bend':'fuse';variant=0;tool='select';fit(1)})
   main.classList.remove('left','right');toast('新しい図式を作成しました');break
  case 'rename':dialog('図式の名前',field('名前','name',g.name,'required maxlength="64"'),d=>{g.name=d.get('name').trim()||'無題の図式';saveLocal();render()});modal.querySelector('input').select();break
- case 'save':menu(button,[['json','FileJson','図式を保存（JSON）'],['svg','Image','画像を保存（SVG）'],['load','FolderOpen','図式を開く（JSON）'],['scalar','Sigma','係数を編集'],['double','Layers','図全体を二重化']]);break
+ case 'save':menu(button,[['json','FileJson','図式を保存（JSON）'],['svg','Image','画像を保存（SVG・背景透過）'],['load','FolderOpen','図式を開く（JSON）'],['scalar','Sigma','係数を編集'],['double','Layers','図全体を二重化']]);break
  case 'json':download(JSON.stringify({diagram:g,degrees},null,2),'application/json','json');break
  case 'svg':exportSVG();break
  case 'load':$('#file').click();break
@@ -4173,9 +6268,18 @@ function action(act,button) {
  case 'rule':choose(arg);break
  case 'find':choose(active,variant);break
  case 'next':choose(active,variant,true);break
+ case 'cross':{
+  const id=Number(arg)
+  if(colorSpider(node(id))){
+   change('色変換',()=>{changeColor(id);active='color';variant=0},true)
+   main.classList.remove('right')
+  }
+  break
+ }
  case 'apply':apply();break
  case 'clear':sel=[];setTool('select');main.classList.remove('left','right');break
  case 'edit':edit();break
+ case 'midpoint':pinMidpoint(sel[0]);break
  case 'more':menu(button,[['flip:v','FlipVertical2','上下反転'],['flip:h','FlipHorizontal2','左右反転'],['flip:both','RotateCw','180° 回転'],['all','SquareDashedMousePointer','すべて選択'],['double','Layers','図全体を二重化'],['scalar','Sigma','係数を編集']]);break
  case 'all':sel=idsOf(g.n);suggest();render();break
  case 'double':if(g.n.length)duplicate(true);break
@@ -4196,9 +6300,35 @@ $('#file').onchange=async e=>{
  }catch{toast('図式ファイルを読み込めませんでした')}
  e.target.value=''
 }
+// A fast canvas drag can suppress the browser's next synthetic click even
+// though the button receives a full tap. Complete a stationary one-finger
+// tap at touchend. Leave scrolling, other input devices and forms native.
+let buttonTap
+document.addEventListener('touchstart',e=>{
+ const button=e.target.closest?.('button[data-action]')
+ buttonTap=!drag&&button&&!button.disabled&&e.touches.length===1
+  ?{button,point:e.touches[0]}:null
+},{passive:true})
+document.addEventListener('touchmove',e=>{
+ if(!buttonTap)return
+ const a=buttonTap.point,b=e.touches[0]
+ if(e.touches.length!==1||Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)>10)buttonTap=null
+},{passive:true})
+document.addEventListener('touchcancel',()=>{buttonTap=null},{passive:true})
+document.addEventListener('touchend',e=>{
+ const tap=buttonTap
+ buttonTap=null
+ if(!tap||drag||e.touches.length||!e.cancelable||e.defaultPrevented)return
+ const {point,button}=tap,b=e.changedTouches[0]
+ if(!b||point.identifier!==b.identifier||Math.hypot(point.clientX-b.clientX,point.clientY-b.clientY)>10)return
+ if(!button.contains(document.elementFromPoint(b.clientX,b.clientY)))return
+ e.preventDefault()
+ button.click()
+},{passive:false})
 document.addEventListener('click',e=>{
  const button=e.target.closest('[data-action]')
  if(button){
+  if(drag)return
   popup.hidden=true
   action(button.dataset.action,button)
  }else if(e.target===modal)modal.close()
@@ -4224,13 +6354,16 @@ let lastTap={time:0}
 document.addEventListener('pointerdown',e=>{
  hideTip()
  if(!popup.contains(e.target))popup.hidden=true
- if(modal.open||drag||e.button>1)return
+ if(drag){secondContact(e);return}
+ if(modal.open||e.button>1)return
  const part=e.target.closest('[data-part]')?.dataset.part,p=point(e)
  if(!part&&!canvas.contains(e.target))return
  e.preventDefault()
- cancelAnimationFrame(animation)
- const start={start:p,at:p,x:e.clientX,y:e.clientY,before:snapshot(),id:e.pointerId}
+ cancelAnimationFrame(animation);animation=0
+ const start={start:p,at:p,x:e.clientX,y:e.clientY,before:snapshot(),id:e.pointerId,touch:e.pointerType==='touch'}
  const id=+e.target.closest('[data-id]')?.dataset.id,handle=+e.target.closest('[data-handle]')?.dataset.handle
+ if(id&&!node(id)&&!edge(id)||handle&&!edge(handle)){render();return}
+ const unfold=+e.target.closest('[data-unfold]')?.dataset.unfold
  const multi=e.shiftKey||e.ctrlKey||e.metaKey
  if(part){
   const ghost=document.createElement('div')
@@ -4242,17 +6375,28 @@ document.addEventListener('pointerdown',e=>{
   drag={...start,type:'pan',vx:view.x,vy:view.y};canvas.style.cursor='grabbing'
  }else if(tool==='erase'){if(id)erase([id]);return}
  else if(tool==='wire'){
-  if(fixed(node(id))){toast('ボックスの丸い端点に接続してください');return}
+  if(fixed(node(id))&&!railEnd(node(wireStart?.i))&&!g.e.some(e=>e.k==='snake')){toast('ボックスの丸い端点に接続してください');return}
   const first=!wireStart
   if(first)wireStart=node(id)?{...node(id)}:grid(p,e.altKey)
   drag={...start,type:'wire',first}
- }else if(handle){drag={...start,type:'height',handle}}
+ }else if(unfold){
+  if(!beginUnfold(start,edge(unfold)))return
+  drag=start;draw()
+ }else if(handle){sel=[handle];drag={...start,type:'height',handle}}
  else if(id){
   const hold=sel.includes(id)
   if(multi)sel=hold?sel.filter(i=>i!==id):[...sel.filter(i=>!!node(i)===!!node(id)),id]
   else if(!hold)sel=[id]
   let moving=sel.filter(i=>node(i))
   if(edge(id))moving=[edge(id).u,edge(id).v].filter(i=>node(i).t==='p')
+  if(edge(id)?.route)moving=railGroup(edge(id))
+  else if(moving.length>1||e.altKey){
+   const group=new Set(moving)
+   for(const i of moving)for(const w of incident(i))if(w.route||w.k==='snake'){
+    for(const j of railGroup(w))group.add(j)
+   }
+   moving=[...group]
+  }
   if(box(node(id)))moving=[...new Set([...moving,...moving.filter(i=>box(node(i))).flatMap(i=>neighbors(i).filter(j=>node(j).t==='p'))])]
   drag={...start,type:'move',key:id,moving,multi}
   draw()
@@ -4262,27 +6406,84 @@ document.addEventListener('pointerdown',e=>{
  }
  if(drag)document.body.setPointerCapture(e.pointerId)
 })
-document.addEventListener('pointermove',e=>{
+function dragMotion(e){
  const p=point(e),d=drag
  if(!d){
   if(wireStart){wireStart.at=wirePoint(wireStart,p,e.altKey);draw()}
   return
  }
+ if(d.type==='pair'){movePair(e,d);return}
+ if(d.brace){
+  const hand=d.brace.find(h=>h.id===e.pointerId)
+  if(!hand||Math.hypot(e.clientX-hand.x,e.clientY-hand.y)<=4)return
+  Object.assign(d,hand,{moving:[hand.key]})
+  sel=[hand.key];delete d.brace
+ }
  if(e.pointerId!==d.id)return
+ d.atScreen={x:e.clientX,y:e.clientY}
  d.at=p
  if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>4)d.moved=true
  if(!d.moved)return
  const off=e.altKey||!snap
  if(d.type==='part'){
+  if(['g','r','h'].includes(d.part)||d.part in extraParts||d.part in addOns){
+   d.dock=railHit(p);draw()
+  }
   d.ghost.style.cssText='display:flex;left:'+e.clientX+'px;top:'+e.clientY+'px';return
  }else if(d.type==='pan'){
   view.x=d.vx+e.clientX-d.x;view.y=d.vy+e.clientY-d.y
  }else if(d.type==='wire'){
   wireStart.at=wirePoint(wireStart,p,off);wireStart.k=e.altKey?'tilt':'';d.over=wireStart.at.i
+ }else if(d.type==='unfold'){
+  dragUnfold(d,p)
  }else if(d.type==='height'){
-  const ed=edge(d.handle),ys=[node(ed.u).y,node(ed.v).y]
-  ed.h=clamp(ed.k==='cup'?p.y-Math.max(...ys):Math.min(...ys)-p.y,25,1000)
+  dragBend(d,p)
  }else if(d.type==='move'){
+  const held=node(d.key)
+  if(d.ride){rideBox(d,d.ride,p);draw();return}
+  if(d.slide){followSlide(d,p);draw();return}
+  if(held&&sel.length===1&&!e.altKey&&!d.free){
+   const plan=railBoxPlan(held)
+   if(plan){rideBox(d,plan,p);draw();return}
+   if(colorGate(held)&&resistH(d,p)){draw();return}
+   if(railEnd(held)){
+    const tip=node(d.key,d.before.g)
+    const mate=nearest(p,[d.key])
+    const cut=mate?.t==='p'&&incident(mate.i)[0]!==incident(d.key)[0]
+    const at=cut?mate:railTarget(p,tip,d.before.g)
+    if(at){
+     if(d.tracks){g=clone(d.before.g);delete d.tracks;delete d.progress;delete d.lastAim}
+     d.dock={at,source:tip};d.over=at.i;draw();return
+    }
+    d.dock=null;d.over=null
+    pullSnake(d,incident(d.key)[0],[d]);draw();return
+   }
+   const turn=slideTurn(held)
+   if(turn){
+    const dy=(p.y-d.start.y)*(turn.k==='cap'?-1:1)
+    const destination=other(turn,d.key)
+    const dx=(p.x-d.start.x)*Math.sign(node(destination).x-held.x)
+    if(dy>Math.abs(dx)*.32||dx>0&&dy>=-Math.abs(dx)*.32){
+     try{startSlide(d);followSlide(d,p);draw()}
+     catch(err){cancelDrag();toast(err.message)}
+     return
+    }
+    d.free=true
+   }
+  }else if(d.press)releasePressure(d)
+  if(!e.altKey&&sel.length===1&&held){
+   const n=tailBox(held,d.before.g)
+   if(n&&!incident(n.i,d.before.g).some(w=>w.route)){
+    const hit=railHit(p,d.before.g,n.i)
+    d.dock=hit?{...hit,box:n.i,pin:n.i!==held.i?held.i:undefined}:null
+    if(!hit&&spider(held)){
+     const bend=edgeAt(p)
+     if(bend&&!bend.q&&['cup','cap'].includes(bend.k)&&![bend.u,bend.v].includes(n.i)){
+      d.dock={bend:bend.i,at:p,box:n.i}
+     }
+    }
+   }
+  }else d.dock=null
   for(const i of d.moving){
    const orig=node(i,d.before.g),n=node(i)
    const to={x:orig.x+p.x-d.start.x,y:orig.y+p.y-d.start.y}
@@ -4294,8 +6495,9 @@ document.addEventListener('pointermove',e=>{
     d.over=target?.i
     if(target){n.x=target.x;n.y=target.y;continue}
     if(['cup','cap'].includes(single.k)){
-     n.y=q.y
-     if(Math.abs(n.x-q.x)<55)n.x=q.x+55*(orig.x>q.x?1:-1)
+     const axis=box(q)?socket(q,portAt(single,q.i)).x:q.x
+     n.y=orig.y
+     if(Math.abs(n.x-axis)<55)n.x=axis+55*(orig.x>axis?1:-1)
      continue
     }
    }
@@ -4309,10 +6511,39 @@ document.addEventListener('pointermove',e=>{
   }
  }
  draw()
-})
+}
+document.addEventListener('pointermove',dragMotion)
 document.addEventListener('pointerup',e=>{
- const d=drag;if(!d||d.id!==e.pointerId)return
+ const d=drag
+ if(d?.type==='pair'){movePair(e,d);finishPair(e,d);return}
+ if(!d||d.id!==e.pointerId)return
+ if(d.atScreen?.x!==e.clientX||d.atScreen?.y!==e.clientY)dragMotion(e)
+ if(d.press?.load>=.98){pushH(d);return}
  drag=null;canvas.style.cursor=''
+ if(d.press){
+  releasePressure(d);const prev=g;restore(d.before);render()
+  if(d.ride)animate(d.before.g,{ride:{id:d.key,start:d.s}},clamp(Math.abs(d.s-d.ride.s)*1.4,175,470))
+  else if(d.slide)animate(d.next,d.map,320,1-d.progress)
+  else animate(prev,{},175)
+  return
+ }
+ if(d.type==='unfold'){endUnfold(d);return}
+ if(d.ride){releaseRide(d);return}
+ if(d.slide){endSlide(d);return}
+ if(d.dock?.box){
+  restore(d.before)
+  if(d.dock.bend)change('スパイダーを接続',()=>insertOnTurn(edge(d.dock.bend),node(d.dock.box),d.dock.at))
+  else change('ジグザグに接続',()=>mountRail(d.dock,node(d.dock.box),d.dock.pin))
+  return
+ }
+ if(d.type==='height'&&!d.moved){
+  if(!d.touch&&lastTap.id===d.handle&&Date.now()-lastTap.time<400)edit()
+  else pinMidpoint(d.handle)
+  lastTap={time:0};return
+ }
+ if(d.type==='height'&&edge(d.handle)?.route){
+  render();toast('ジグザグは端点かボックスをつかんで動かします。');return
+ }
  if(d.type==='part'){
   d.ghost.remove()
   if(d.moved&&e.clientY<canvas.getBoundingClientRect().top)return
@@ -4333,7 +6564,10 @@ document.addEventListener('pointerup',e=>{
    g=d.before.g;connect(node(d.key),node(d.over));return
   }
   suggest()
-  if(JSON.stringify(d.before.g)!==JSON.stringify(g))commit(d.before,'移動')
+  const map={}
+  finishYanks(d,map)
+  if(map.yanks&&edge(map.yanks[0].id)?.unfold){sel=[map.yanks[0].id];active='plain';variant=4}
+  if(JSON.stringify(d.before.g)!==JSON.stringify(g))commit(d.before,map.yanks?'ヤンキング':'移動',false,map)
  }else if(d.type==='move'){
   if(!d.multi)sel=[d.key]
   suggest()
@@ -4343,10 +6577,18 @@ document.addEventListener('pointerup',e=>{
  render()
 })
 function cancelDrag(){
- if(drag){drag.ghost?.remove();restore(drag.before);drag=null;canvas.style.cursor=''}
+ if(drag){
+  releasePressure(drag)
+  if(drag.type==='pair'&&!drag.grip)view=drag.initial
+  drag.ghost?.remove();restore(drag.before);drag=null;canvas.style.cursor=''
+ }
  wireStart=null;render()
 }
-document.addEventListener('pointercancel',cancelDrag)
+document.addEventListener('pointercancel',e=>{
+ if(drag&&(e.pointerId===drag.id||drag.hands?.some(h=>h.id===e.pointerId)))cancelDrag()
+})
+canvas.addEventListener('contextmenu',e=>e.preventDefault())
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&drag)cancelDrag()})
 canvas.addEventListener('wheel',e=>{
  e.preventDefault()
  if(!drag)zoom(view.z*Math.exp(-e.deltaY*.0015),e.clientX,e.clientY-canvas.getBoundingClientRect().y)
@@ -4362,15 +6604,24 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('keyup',e=>{if(e.key===' '){spaceDown=false;canvas.style.cursor=''}})
 window.addEventListener('blur',()=>{spaceDown=false;if(drag)cancelDrag()})
-window.addEventListener('resize',()=>{popup.hidden=true;fit(1);render()})
+window.addEventListener('resize',()=>{if(drag)cancelDrag();popup.hidden=true;fit(1);render()})
 document.querySelectorAll('[data-i]').forEach(b=>b.innerHTML=icon(b.dataset.i,+b.dataset.size||19))
 try{
- const data=JSON.parse(localStorage.getItem('spiderlab2'))
+ const data=JSON.parse(localStorage.getItem(storageKey))
  if(!data)throw Error()
  validate(data.g);restore(data);snap=data.snap;degrees=data.degrees;speed=data.speed
-}catch{sample(0)}
+}catch{
+ sample(railDemoIndex?8:0)
+ if(demoName==='wire'){
+  g=empty('直線からジグザグへ')
+  sel=[join(add('p',-110,-99),add('p',-110,99))]
+  active='plain';variant=4
+ }else if(railDemoIndex)initRailDemo(railDemoIndex)
+}
 advancedPalette=g.n.some(n=>box(n)&&n.op in advanced);boxPalette=!advancedPalette&&active in chapterRules
-fit(1);render()
+fit([3,5,6,7].includes(g.practice)?1.1:1)
+if(demoName==='wire'&&g.e.length===1&&!g.e[0].k&&!g.e[0].unfold)view.x-=Math.min(110,centerArea().w/4)
+render()
 
 </script>
 <!-- ISC License
