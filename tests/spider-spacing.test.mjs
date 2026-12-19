@@ -31,7 +31,7 @@ function check() {
       if (a === b) continue
       // The circular glyph is 64 units across with a 3.25-unit stroke.
       // A quantum spider may extend farther on the horizontal axis.
-      const rx = n => spider(n) ? 0 : Math.max(0, 33 * Math.max(n.ins, n.outs) - 32)
+      const rx = n => spider(n) ? 0 : Math.max(0, 33 * Math.max(n.ins, n.outs) - 32, ...(n.portOffsets || []))
       const dx = Math.abs(a.x - b.x) - rx(a), dy = Math.abs(a.y - b.y)
       const text = g.name + ' overlapping ' + a.i + ' and ' + b.i
       if (colorSpider(b)) assert(Math.hypot(Math.max(0, dx - rx(b)), dy) >= 68 - 1e-5, text)
@@ -313,6 +313,173 @@ function check() {
     }
     assert.deepEqual(g, drag.before.g)
   }
+
+  const priorPorts = actions
+  const xs = n => sockets(n).map((e, p) => socket(n, p).x)
+  const upright = () => {
+    for (const e of g.e) if (!spider(node(e.u)) || !spider(node(e.v)) || node(e.u).y !== node(e.v).y) vertical(e)
+  }
+
+  // Arrange boxes on both sides of a gate with its two wires attached to
+  // any neighbouring pair of sockets, including reflected/transposed boxes.
+  for (const tr of [false, true]) for (const conj of [false, true]) {
+    for (const count of [2, 3, 4]) for (let start = 0; start < count - 1; start++) {
+      g = empty('stack')
+      const gate = makeBox('CNOT', 0, 0, { q: false, tr, conj }, false)
+      const boxes = []
+      for (const sign of [-1, 1]) {
+        const x = 32.5 * (count - 2) - start * 65
+        const op = sign === 1 ? 'custom' : count === 2 ? 'SWAP' : 'SP'
+        const b = makeBox(op, x, 150 * sign, { q: false, ins: count, outs: count, tr, conj }, false)
+        const base = (sign < 0) !== tr ? 0 : count
+        for (let j = 0; j < count; j++) {
+          const physical = tr !== conj ? count - j - 1 : j
+          const k = physical - start
+          if (k === 0 || k === 1) attach(b, base + j, gate, (base ? 0 : 2) + (tr !== conj ? 1 - k : k))
+          else addTail(b, base + j, 60)
+          addTail(b, (base ? 0 : count) + j)
+        }
+        boxes.push(b.i)
+      }
+      upright()
+      const before = clone(g)
+      rule('decompose', 0, [gate.i])
+      upright()
+      const expected = Array.from({ length: count }, (_, j) => j <= start
+        ? -64 - 65 * (start - j) : 64 + 65 * (j - start - 1))
+      if (tr !== conj) expected.reverse()
+      for (const i of boxes) {
+        const box = node(i)
+        assert.deepEqual(xs(box), [...expected, ...expected])
+        assert(boxWidth(box) > boxWidth(node(i, before)))
+        for (const x of xs(box)) assert(Math.abs(x - box.x) + 28 <= boxWidth(box) / 2)
+        assert.deepEqual(sockets(box).map(e => e.i), sockets(node(i, before), before).map(e => e.i))
+        assert.equal(box.y, node(i, before).y)
+      }
+      assert.deepEqual(endpoints(), endpoints(before))
+      edit(() => runRoutine('fold'))
+      upright()
+      edit(() => runRoutine('open'))
+      upright()
+    }
+  }
+  // Pass the spacing through several boxes and an intermediate H. A nearby
+  // box must make room for the wider outline, together with its own wires.
+  for (const depth of [1, 3, 8]) {
+    g = empty('cascade through boxes')
+    const gate = makeBox('CNOT', 0, 0, { q: false }, false)
+    addTail(gate, 0)
+    addTail(gate, 1)
+    let prev = gate
+    const ids = []
+    for (let j = 1; j <= depth; j++) {
+      const next = makeBox(j % 2 ? 'CNOT' : 'SWAP', 0, -180 * j, { q: false }, false)
+      for (let p = 0; p < 2; p++) {
+        const link = attach(prev, p + 2, next, p)
+        if (p === 0 && j === 1) insert(link, ['h'])
+      }
+      prev = next
+      ids.push(next.i)
+    }
+    addTail(prev, 2)
+    addTail(prev, 3)
+    const blocker = makeBox('Z', 135, -180 * depth, { q: false })
+    rule('decompose', 0, [gate.i])
+    upright()
+    for (const i of ids) assert.deepEqual(xs(node(i)), [-64, 64, -64, 64])
+    assert(node(blocker.i).x > 145)
+    rule('decompose', 0, [ids[0]])
+    upright()
+  }
+  // Quantum and classical ports on the same measurement, and the inverse.
+  for (const op of ['sum2', 'outcome2']) {
+    g = empty('quantum test')
+    const test = makeBox(op, 0, -110, {}, false)
+    const gate = makeBox('CNOT', 0, 110, {}, false)
+    for (let j = 0; j < 2; j++) {
+      attach(gate, j + 2, test, j)
+      addTail(gate, j)
+    }
+    sel = [test.i]
+    edit(() => runRoutine('separate'))
+    upright()
+    assert.deepEqual(xs(node(gate.i)), [-60, 60, -60, 60])
+    edit(() => runRoutine('separate'))
+    upright()
+    assert.deepEqual(xs(node(gate.i)), [-32.5, 32.5, -32.5, 32.5])
+    assert.equal(node(gate.i).portOffsets, undefined)
+  }
+
+  // Joining hand-made columns and dragging a single spider both use
+  // the existing snap switch. Moving the pointer back restores the box.
+  for (const enabled of [true, false]) {
+    snap = enabled
+    g = empty('join')
+    const n = makeBox('CNOT', 0, 110, { q: false })
+    for (const [j, x] of [-81, 70].entries()) {
+      const dot = add('g', x, -70)
+      leg(dot, x, -190)
+      const tail = node(other(sockets(node(n.i))[2 + j], n.i))
+      edit(() => connect(tail, node(dot)))
+    }
+    const box = node(n.i)
+    if (enabled) {
+      upright()
+      assert.deepEqual(xs(box), [-81, 70, -81, 70])
+      const key = g.n.find(spider).i
+      const drag = { key, moving: [key], before: snapshot(), start: { x: -81, y: -70 } }
+      for (const x of [-115, -142, -93, -81]) {
+        restorePushed(drag)
+        dragColumns(drag, { x, y: -70 })
+        upright()
+        assert.deepEqual(xs(box), [x, 70, x, 70])
+      }
+      assert.deepEqual(g, drag.before.g)
+      for (const offsets of [[0], [0, 0, 0, 0], [80, -80, 80, -80], [-81, 70, -81, Infinity]]) {
+        const bad = clone(g)
+        node(n.i, bad).portOffsets = offsets
+        assert.throws(() => validate(bad))
+      }
+    } else assert.equal(box.portOffsets, undefined)
+  }
+  snap = true
+  // The opposite sides need not have equal arity. Numbering, side and
+  // wire kind stay meaningful for asymmetric and mixed components.
+  for (const op of ['ADD', 'COPY', 'custom', 'SP']) {
+    g = empty('asymmetric ' + op)
+    const gate = makeBox('CNOT', 0, 0, { q: false }, false)
+    const up = op !== 'COPY', base = up ? 0 : 2
+    const n = makeBox(op, 0, up ? -145 : 145, { q: false, ins: up ? 2 : 1, outs: up ? 1 : 2 }, false)
+    for (let j = 0; j < 2; j++) {
+      attach(n, up ? j : j + 1, gate, (up ? 2 : 0) + j)
+      addTail(gate, base + j)
+    }
+    addTail(n, up ? 2 : 0)
+    rule('decompose', 0, [gate.i])
+    upright()
+    assert.deepEqual(xs(node(n.i)), up ? [-64, 64, 0] : [0, -64, 64])
+    assert.equal(node(n.i).x, 0)
+  }
+  // Both sides can take independent pitches without changing the order.
+  {
+    g = empty('two spacings')
+    const n = makeBox('custom', 0, 0, { q: false, ins: 2, outs: 2 })
+    const before = snapshot()
+    const plan = columnGroups(before.g)
+    const goals = [-64, 64, -90, 90].map((x, p) => ({ i: n.i, p, dx: x - socket(n, p).x }))
+    assert(stretchColumns(plan, plan.owner.get(n.i), goals))
+    assert.deepEqual(xs(n), [-64, 64, -90, 90])
+    upright()
+    const after = clone(g)
+    const invalid = [90, -90].map((x, p) => ({ i: n.i, p, dx: x - socket(n, p).x }))
+    const next = columnGroups(after)
+    assert(!stretchColumns(next, next.owner.get(n.i), invalid))
+    assert.deepEqual(g, after)
+    const edited = clone(n)
+    applyBoxEdit(edited, { ...n, ins: 1, outs: 3 })
+    assert.equal(edited.portOffsets, undefined)
+  }
+  console.log(suiteName, actions - priorPorts, 'adaptive box edits OK')
 
   let count = 0
   for (const row of rows) for (const entry of row.steps) {

@@ -804,13 +804,37 @@ function wire(u,v,up,vp,q=false,k='',h=90){
 // previously saved classical tests, retain their original socket spacing.
 const spreadTest=n=>n.spreadInputs&&!n.q&&n.ins===2&&(isSum(n)||isOutcome(n))
 const boxDirection=n=>!!n.tr!==!!n.conj?-1:1
+// Keep offsets in canonical port order. Mirroring a box only changes the
+// direction of its local axis. Old diagrams need no layout data.
+const multiPort=n=>box(n)&&Math.max(n.ins,n.outs)>1
+function defaultOffset(n,p){
+ const size=p<n.ins?n.ins:n.outs,index=p<n.ins?p:p-n.ins
+ return (index-(size-1)/2)*(spreadTest(n)?120:65)
+}
+function fitSockets(n,xs){
+ n.x=(Math.min(...xs)+Math.max(...xs))/2
+ const local=xs.map(x=>(x-n.x)*boxDirection(n))
+ if(local.every((x,p)=>Math.abs(x-defaultOffset(n,p))<1e-7))delete n.portOffsets
+ else n.portOffsets=local
+}
+function applyBoxEdit(n,update){
+ const resized=n.ins!==update.ins||n.outs!==update.outs
+ Object.assign(n,update)
+ if(resized)delete n.portOffsets
+}
+function validOffsets(n){
+ const xs=n.portOffsets
+ return xs===undefined||multiPort(n)&&Array.isArray(xs)&&xs.length===arity(n)&&
+  xs.every((x,p)=>Number.isFinite(x)&&Math.abs(x)<1e8&&(!p||p===n.ins||x-xs[p-1]>=28-1e-6))&&
+  Math.abs(Math.max(...xs)+Math.min(...xs))<1e-6
+}
 function boxWidth(n){
  const text=n.op==='custom'?n.title:n.op
- return Math.max(90,Math.max(n.ins,n.outs)*66,spreadTest(n)?176:0,Math.min(176,text.length*16+28))
+ const width=n.portOffsets?2*Math.max(...n.portOffsets)+66:0
+ return Math.max(90,Math.max(n.ins,n.outs)*66,width,spreadTest(n)?176:0,Math.min(176,text.length*16+28))
 }
 function socket(n,p){
- const out=portSide(n,p),size=p>=n.ins?n.outs:n.ins,index=p>=n.ins?p-n.ins:p
- const x=n.x+(index-(size-1)/2)*(spreadTest(n)?120:65)*boxDirection(n)
+ const out=portSide(n,p),x=n.x+(n.portOffsets?.[p]??defaultOffset(n,p))*boxDirection(n)
  return {x,y:angled(n)?n.y:n.y+(out?-26:26),i:n.i}
 }
 function addTail(n,p,length=104){
@@ -843,6 +867,7 @@ function validBox(n,d){
  if(!Object.hasOwn(boxTypes,n.op)||typeof n.title!=='string'||n.title.length>16||
  !['free','sure','iso','unitary'].includes(n.kind)||![n.ins,n.outs].every(x=>Number.isInteger(x)&&x>=0&&x<=4)||!arity(n)||
  !['r','g'].includes(n.basis)||![0,1,2,3].includes(n.result)||['tr','conj','q'].some(k=>typeof n[k]!=='boolean'))return false
+ if(!validOffsets(n))return false
  if(n.op!=='custom'&&(n.matrix||n.tensor||n.bundle||n.branches)||n.branches&&!n.matrix||n.tensor&&!n.bundle)return false
  if(n.bundle&&(n.matrix||!Array.isArray(n.bundle.ports)||n.bundle.ports.length!==arity(n)||n.bundle.q!==n.q||n.bundle.ins!==n.ins||n.bundle.outs!==n.outs||!Array.isArray(n.bundle.graph?.n)||!Array.isArray(n.bundle.graph?.e)))return false
  if(n.bundle?.types&&(!Array.isArray(n.bundle.types)||n.bundle.types.length!==arity(n)||!n.bundle.types.every(q=>typeof q==='boolean')))return false
@@ -1239,7 +1264,7 @@ function leakBranch(n){
  if(n.outs+extra>4)throw Error('環境用に出力端子が必要です。合計4本まで展開できます。')
  const matrix=[]
  for(let j=0;j<count;j++)for(let k=0;k<2**extra;k++)for(let h=0;h<width;h++)matrix.push(n.branches[k]?.[j*width+h]||[0,0])
- const first=arity(n);n.outs+=extra;n.matrix=matrix;delete n.branches
+ const first=arity(n);n.outs+=extra;delete n.portOffsets;n.matrix=matrix;delete n.branches
  for(let p=first;p<arity(n);p++){
   const d=makeBox('discard',socket(n,p).x+110,n.y-125,{},false)
   attach(n,p,d,0);morph[d.i]=n.i
@@ -1259,7 +1284,7 @@ function eraseEnvironment(n){
  }
  let p=n.ins
  es.forEach((e,j)=>{if(discarded[j])remove(other(e,n.i));else setPort(e,n.i,p++)})
- n.outs-=count;n.branches=branches;n.matrix=branches[0];n.kind=isIsometry(n)?'sure':'free'
+ n.outs-=count;delete n.portOffsets;n.branches=branches;n.matrix=branches[0];n.kind=isIsometry(n)?'sure':'free'
 }
 function markIsometry(n){
  if(!n.q||n.tr||n.branches||n.bundle||n.op!=='custom'||n.matrix&&!isIsometry(n)||!n.matrix&&n.kind!=='sure'||n.ins>n.outs)throw Error('単一の行列または非漏出を仮定した量子 Sure-box を選んでください。')
@@ -1535,7 +1560,11 @@ function measurementTest(n){
  if(n.q){
   const y=n.y
   n.q=false;n.y-=64
-  if(n.ins===2)n.spreadInputs=true
+  if(n.ins===2){
+   n.spreadInputs=true
+   // Keep an already wider pair. Narrow sockets must make room for M.
+   if(n.portOffsets?.[1]<60)delete n.portOffsets
+  }
   es.forEach((e,p)=>{
    const m=makeBox('measure',socket(n,p).x,y+34,{basis:n.basis},false)
    mapEnd(e,n.i,m.i,0);attach(m,1,n,p);morph[m.i]=n.i
@@ -2439,14 +2468,15 @@ function decompose(n){
   detach();n.t=angled(n)?n.basis:n.op==='ADD'?'r':'g'
   if(n.conj){n.a=norm(-n.a);n.sym=negative(n.sym)}
   if(n.op==='ADD')mult(Math.SQRT2)
-  delete n.op;sel=[id];return
+  delete n.op;delete n.portOffsets;sel=[id];return
  }
  if(n.op==='I'){splicePath([id]);return}
  if(n.op==='SWAP'){
   sel=[through(es[0],id,es[3],id),through(es[1],id,es[2],id)].filter(Boolean);remove(id);return
  }
  if(n.op==='CNOT'){
-  const a=add('g',n.x+(n.tr!==n.conj?64:-64),n.y),b=add('r',2*n.x-node(a).x,n.y)
+  const half=Math.max(64,Math.abs(socket(n,1).x-socket(n,0).x)/2)
+  const a=add('g',n.x-half*boxDirection(n),n.y),b=add('r',2*n.x-node(a).x,n.y)
   es.forEach((e,i)=>mapEnd(e,id,i%2?b:a))
   join(a,b);mult(Math.SQRT2);remove(id);morph[a]=id;morph[b]=id;sel=[a,b];return
  }
@@ -3210,7 +3240,7 @@ function updateRailBox(n,next){
   if(p<arity(next)&&!used.has(p)){assignments.set(e,p);used.add(p)}
   else remove(m.i)
  }
- Object.assign(n,next)
+ applyBoxEdit(n,next)
  for(const [e,p] of assignments){setPort(e,n.i,p);e.q=portQ(n,p)}
  for(let p=0;p<arity(n);p++)if(!used.has(p))addTail(n,p,76)
  railTailLayout(n,idsOf(edges))
@@ -3709,9 +3739,9 @@ function wireTransitions(old,paths,map={}){
  }
  return {edges,knots}
 }
-function drawNode(n){
+function drawNode(n,width){
  const t=n.t
- if(box(n))return drawBox(n)
+ if(box(n))return drawBox(n,width)
  if(t==='p')return circle(0,0,6.4,'#fff',ink,2.7)
  if(t==='h')return `<rect x="-23" y="-23" width="46" height="46" rx="6" fill="${yellow}" stroke="${ink}" stroke-width="3"/>`+label(0,0,'H',25)
  const s=phaseText(n,true)
@@ -3780,7 +3810,10 @@ function draw(t=1,old=null,map={},motion) {
  }
  for(const n of moving?[...g.n,...old.n.filter(n=>!node(n.i))]:g.n){
   const a=moving&&node(n.i,old),b=moving?node(n.i):n
-  let loc=n,alpha=1,scale=1,body=drawNode(n)
+  // The wire control points already interpolate between sockets. Stretch
+  // just the outline at the same rate, without scaling the label or stroke.
+  const width=moving&&box(a)&&box(b)?boxWidth(a)*(1-t)+boxWidth(b)*t:undefined
+  let loc=n,alpha=1,scale=1,body=drawNode(n,width)
   if(moving){
    const knot=motion?.knots?.get(n.i)
    loc=knot?mid(knot.from,knot.to,t):mid(a||mapped(n,old),b||mapped(n,g),t)
@@ -3788,7 +3821,7 @@ function draw(t=1,old=null,map={},motion) {
    if(knot){scale=a?1-t:t;alpha=Math.min(1,4*scale)}
    else if(!a||!b){alpha=a?1-t:t;scale=.6+.4*alpha}
    else if(a.a!==b.a||a.t!==b.t||a.zero!==b.zero||a.tr!==b.tr||a.conj!==b.conj||a.op!==b.op||a.q!==b.q||a.kind!==b.kind||a.ins!==b.ins||a.outs!==b.outs||a.title!==b.title||a.basis!==b.basis||a.result!==b.result||String(a.sym)!==String(b.sym)){
-    body=`<g opacity="${spider(a)&&spider(b)?1:1-t}">${drawNode(a)}</g><g opacity="${t}">${body}</g>`;scale=1+.075*Math.sin(t*pi)
+    body=`<g opacity="${spider(a)&&spider(b)?1:1-t}">${drawNode(a,width)}</g><g opacity="${t}">${body}</g>`;if(width===undefined||boxWidth(a)===boxWidth(b))scale=1+.075*Math.sin(t*pi)
    }
   }
   if(yanked.has(n.i))loc=yanked.get(n.i)
@@ -4040,7 +4073,7 @@ function spacingShape(n){
  if(n.t==='h')return {x:20,y:20,r:5}
  if(angled(n)){
   if(n.phaseGate&&n.ins===1&&n.outs===1)return {x:45,y:20,r:8,dot:true}
-  return {x:Math.max(0,33*Math.max(n.ins,n.outs)-32),y:0,r:34,dot:true}
+  return {x:Math.max(0,(multiPort(n)?boxWidth(n)/2:33)-32),y:0,r:34,dot:true}
  }
  if(mixed(n))return {x:0,y:0,r:32,dot:true}
  if(n.op==='discard'||n.op==='noise')return {x:32,y:23,r:3}
@@ -4170,7 +4203,7 @@ function spaceEdit(before,settle){
  const parts=g.n.map(n=>{
   const p=old.get(n.i)
   const changed=!p||p.x!==n.x||p.y!==n.y||p.t!==n.t||p.op!==n.op||
-    p.ins!==n.ins||p.outs!==n.outs||p.phaseGate!==n.phaseGate||p.title!==n.title
+    p.ins!==n.ins||p.outs!==n.outs||p.phaseGate!==n.phaseGate||p.title!==n.title||String(p.portOffsets)!==String(n.portOffsets)
   return {n,...spacingShape(n),edges:[],changed}
  })
  const byId=new Map(parts.map(a=>[a.n.i,a]))
@@ -4214,8 +4247,8 @@ function wasVertical(e,d){
  return !e.k&&Math.abs(columnX(e,e.u,d)-columnX(e,e.v,d))<.001
 }
 
-// Treat a vertical line, including all the ports of a box on it, as a
-// single translating unit. Horizontal links can lengthen without bending.
+// Move a connected column together unless individual ports need to
+// follow different displacements. Horizontal links can lengthen without bending.
 // The two ends of a turn, tilted line or mounted rail stay together.
 function columnGroups(before,anchors){
  const prior=new Map(before.n.map(n=>[n.i,n])),nodes=new Map(g.n.map(n=>[n.i,n]))
@@ -4333,6 +4366,125 @@ function pushColumns(plan,map,pushed){
  }
 }
 
+// Split a connected set of columns at the sockets of multi-port boxes.
+// A zero-slack link in both directions keeps a strand rigid. Between
+// adjacent sockets only the remaining clearance must be passed along.
+function portPlan(plan,group,through,pitch){
+ const lanes=new Map(),free=[],rows=[]
+ const lane=()=>({left:[],right:[]})
+ const link=(a,b,slack=0)=>{
+  a.right.push({to:b,slack});b.left.push({to:a,slack})
+ }
+ const bind=(a,b)=>{link(a,b);link(b,a)}
+ const at=(i,p)=>lanes.get(i)[multiPort(plan.prior.get(i))?p:0]
+ for(const n of group.nodes){
+  const old=plan.prior.get(n.i)
+  if(!multiPort(n)){
+   const unit=lane()
+   lanes.set(n.i,[unit])
+   free.push({unit,cx:old.x,cy:old.y,...spacingShape(old)})
+   continue
+  }
+  const ports=Array.from({length:arity(n)},(_,p)=>({...lane(),x:socket(old,p).x}))
+  lanes.set(n.i,ports)
+  for(const side of [ports.slice(0,n.ins),ports.slice(n.ins)]){
+   side.sort((a,b)=>a.x-b.x)
+   for(let j=1;j<side.length;j++)link(side[j-1],side[j],Math.max(0,side[j].x-side[j-1].x-pitch))
+  }
+  // Keep aligned inputs and outputs on the same column when possible.
+  if(through)for(const a of ports.slice(0,n.ins))for(const b of ports.slice(n.ins)){
+   if(Math.abs(a.x-b.x)<.001)bind(a,b)
+  }
+  rows.push({n,ports})
+ }
+ for(const e of g.e){
+  if(!lanes.has(e.u)||!lanes.has(e.v))continue
+  const a=plan.prior.get(e.u),b=plan.prior.get(e.v)
+  if(!e.k&&a.y===b.y&&!box(a)&&!box(b)&&a.x!==b.x)continue
+  bind(at(e.u,e.up),at(e.v,e.vp))
+  // A mounted box follows the centre of the rail. Moving only one
+  // socket would break its recorded position along the path.
+  if(e.route||e.yank)for(const i of [e.u,e.v]){
+   const ports=lanes.get(i)
+   for(let j=1;j<ports.length;j++)bind(ports[0],ports[j])
+  }
+ }
+ // Two large spiders attached to different sockets need more clearance
+ // than the sockets themselves. Never worsen an existing close fit.
+ free.sort((a,b)=>a.cx-b.cx)
+ for(let j=0;j<free.length;j++)for(let k=j+1;k<free.length;k++){
+  const a=free[j],b=free[k],gap=columnClearance(a,b)
+  if(gap&&b.cx-a.cx>.001)link(a.unit,b.unit,Math.max(0,b.cx-a.cx-gap))
+ }
+ return {lanes,rows,at}
+}
+function stretchColumns(plan,group,goals,pushed){
+ if(!group.nodes.some(multiPort))return false
+ // If opposite faces really require different spacings, keep each wire
+ // vertical and let the faces differ. Never reverse the order of ports.
+ for(const [through,pitch] of [[true,65],[false,65],[false,28]]){
+  const cache=group.layouts??=new Map(),key=through?0:pitch
+  if(!cache.has(key))cache.set(key,portPlan(plan,group,through,pitch))
+  const {lanes,rows,at}=cache.get(key)
+  const shifts=new Map(),queue=[]
+  function request(unit,dx){
+   if(!unit)return false
+   const prev=shifts.get(unit)
+   if(prev!==undefined){
+    if(prev*dx<0)return false
+    if(Math.abs(prev)>=Math.abs(dx)-1e-7)return true
+   }
+   shifts.set(unit,dx);queue.push(unit)
+   return true
+  }
+  if(!goals.every(({i,p,dx})=>request(at(i,p),dx)))continue
+  let possible=true
+  for(const unit of queue){
+   const dx=shifts.get(unit)
+   for(const {to,slack} of dx<0?unit.left:unit.right){
+    const extra=Math.abs(dx)-slack
+    if(extra>1e-7&&!request(to,Math.sign(dx)*extra)){possible=false;break}
+   }
+   if(!possible)break
+  }
+  if(!possible||goals.some(({i,p,dx})=>Math.abs(shifts.get(at(i,p))-dx)>.0001))continue
+  for(const {n,ports} of rows)fitSockets(n,ports.map(a=>a.x+(shifts.get(a)||0)))
+  for(const n of group.nodes){
+   const old=plan.prior.get(n.i)
+   if(!multiPort(n))n.x=old.x+(shifts.get(lanes.get(n.i)[0])||0)
+   n.y=old.y
+   pushed?.push(n)
+  }
+  return true
+ }
+ return false
+}
+
+// New connections have no previous shared column. When snapping,
+// fit the socket to the upright wire on the other side. Keep existing
+// connections and deliberate crossings in their order.
+function alignLinkedPorts(e,before){
+ if(!snap||e.k)return
+ const ends=[node(e.u),node(e.v)]
+ for(const n of ends.filter(multiPort)){
+  const target=node(other(e,n.i)),p=portAt(e,n.i)
+  const dx=portX(e,target)-socket(n,p).x,dy=target.y-n.y
+  if(Math.abs(dx)<.001||Math.abs(dx)>Math.abs(dy)||portSide(n,p)!==(dy<0))continue
+  if(box(target)&&portSide(target,portAt(e,target.i))===(dy<0))continue
+  const plan=columnGroups(before,new Set([target.i])),group=plan.owner.get(n.i)
+  if(group.fixed)continue
+  const goals=[{i:n.i,p,dx}]
+  for(const w of incident(target.i)){
+   const i=other(w,target.i)
+   if(w!==e&&plan.owner.get(i)===group)goals.push({i,p:portAt(w,i),dx:0})
+  }
+  if(!stretchColumns(plan,group,goals))continue
+  group.fixed=true
+  pushColumns(plan,{})
+  return
+ }
+}
+
 // Always start a pointer frame from the grab geometry. Reversing direction
 // releases the neighbours as soon as there is space, without accumulating
 // offsets. Editing an endpoint, a bend or a tilted line stays independent.
@@ -4341,6 +4493,8 @@ function restorePushed(d){
  for(const n of d.pushed){
   const old=d.layout.prior.get(n.i)
   n.x=old.x;n.y=old.y
+  if(old.portOffsets)n.portOffsets=old.portOffsets
+  else delete n.portOffsets
  }
  d.pushed=null
 }
@@ -4359,10 +4513,17 @@ function dragColumns(d,p){
  }
  if(!d.layout)return
  d.pushed=[]
- for(const group of d.layout.groups)if(group.fixed)for(const n of group.nodes){
-  const old=d.layout.prior.get(n.i)
-  n.x=old.x+dx;n.y=old.y
-  d.pushed.push(n)
+ for(const group of d.layout.groups)if(group.fixed&&group.nodes.length){
+  const goals=d.moving.filter(i=>d.layout.owner.get(i)===group).flatMap(i=>{
+   const n=d.layout.prior.get(i)
+   return Array.from({length:multiPort(n)?arity(n):1},(_,p)=>({i,p,dx}))
+  })
+  if(stretchColumns(d.layout,group,goals,d.pushed))continue
+  for(const n of group.nodes){
+   const old=d.layout.prior.get(n.i)
+   n.x=old.x+dx;n.y=old.y
+   d.pushed.push(n)
+  }
  }
  if(Math.abs(dx)>.001)pushColumns(d.layout,{},d.pushed)
 }
@@ -4396,17 +4557,18 @@ function followBoxColumns(before,map){
    anchors.add(b.i)
    if(!wasVertical(old,before))continue
    const group=goals.get(outside)||[]
-   group.push(y-x);goals.set(outside,group)
+   group.push({i:outside,p:portAt(e,outside),dx:y-x});goals.set(outside,group)
   }
  }
- if(!map.forks?.length&&![...goals.values()].some(list=>list.some(x=>Math.abs(x)>.001)))return
+ if(!map.forks?.length&&![...goals.values()].some(list=>list.some(({dx})=>Math.abs(dx)>.001)))return
  const plan=columnGroups(before,anchors)
  for(const group of plan.groups){
   if(group.fixed)continue
-  const shifts=group.nodes.flatMap(n=>goals.get(n.i)||[])
+  const targets=group.nodes.flatMap(n=>goals.get(n.i)||[])
+  const shifts=targets.map(t=>t.dx)
   if(!shifts.length)continue
   group.fixed=true
-  // A rigid part cannot follow two different pitches at once.
+  if(shifts.some(dx=>Math.abs(dx)>.001)&&stretchColumns(plan,group,targets))continue
   if(shifts.every(dx=>Math.abs(dx-shifts[0])<.001)){
    for(const n of group.nodes)n.x+=shifts[0]
   }
@@ -4764,9 +4926,9 @@ function wireArt(d,e,on=false){
  const color=on?purple:ink
  return e.q?path(d,9,color)+path(d,3.65,paper):path(d,3.45,color)
 }
-function drawBox(n){
- if(n.op in advanced)return drawAdvanced(n)
- const w=boxWidth(n),half=w/2
+function drawBox(n,w=boxWidth(n)){
+ if(n.op in advanced)return drawAdvanced(n,w)
+ const half=w/2
  const border=(inset,fill,stroke=ink)=>`<rect x="${-half+inset}" y="${-27+inset}" width="${w-inset*2}" height="${54-inset*2}" rx="${inset?5:10}" stroke="${stroke}" stroke-width="${inset?1.5:2.8}" fill="${fill}"/>`
  if(n.op==='discard'||n.op==='noise'){
   const dir=(n.op==='discard')!==n.tr?1:-1
@@ -4878,7 +5040,7 @@ function editBox(n){
   change('ボックスを編集',()=>{
    if(updateRailBox(n,update)){suggest();return}
    const turned=update.tr!==n.tr||update.conj!==n.conj
-   Object.assign(n,update)
+   applyBoxEdit(n,update)
    if(resize){
     remove(...idsOf(free))
     for(let p=0;p<arity(n);p++)addTail(n,p)
@@ -4939,7 +5101,7 @@ function editAdvanced(n){
   change('パーツを編集',()=>{
    if(updateRailBox(n,next)){suggest();return}
    if(reset)remove(...neighbors(n.i))
-   Object.assign(n,next)
+   applyBoxEdit(n,next)
    if(reset)for(let p=0;p<arity(n);p++)addTail(n,p)
    suggest()
   },true)
@@ -4952,18 +5114,17 @@ function createAdvanced(t,pos){
  }
  addExtra(t,pos)
 }
-function drawAdvanced(n){
+function drawAdvanced(n,w){
  if(angled(n)){
   const text=phaseText(n.conj?{...n,a:norm(-n.a),sym:negative(n.sym)}:n,true)
   if(n.phaseGate&&n.ins===1&&n.outs===1){
    const str=(n.basis==='r'?'Pₓ':'P')+(text?'('+text+')':'')
    return '<rect x="-51" y="-26" width="102" height="52" rx="9" stroke="'+ink+'" stroke-width="2.8" fill="'+colors[n.basis]+'"/>'+(n.q?'<rect x="-46" y="-21" width="92" height="42" rx="6" stroke="#203043" stroke-width="1.4" fill="none"/>':'')+label(0,0,str,Math.min(19,134/str.length))
   }
-  const w=Math.max(32,Math.max(n.ins,n.outs)*33)
+  w=multiPort(n)?w/2:33
   return '<ellipse cx="0" cy="0" rx="'+w+'" ry="32" stroke="'+ink+'" stroke-width="3" fill="'+colors[n.basis]+'"/>'+(n.q?'<ellipse cx="0" cy="0" rx="'+(w-5)+'" ry="27" fill="none" stroke="#203043" stroke-width="1.6"/>':'')+(text?label(0,0,text,Math.min(22,(w-6)*3/text.length)):'')
  }
  const txt={COPY:'COPY',ADD:'⊕',keep:'M+',dephase:'Δ',ctrlX:'cX',ctrlZ:'cZ'}[n.op]+(n.tr?'ᵀ':'')
- const w=boxWidth(n)
  const color=n.op==='ADD'?red:n.op==='COPY'?green:isCtrl(n)?'#a9caff':colors[n.basis]
  return '<rect x="'+(-w/2)+'" y="-27" width="'+w+'" height="54" rx="13" stroke="'+ink+'" stroke-width="3" fill="'+color+'"/>'+label(0,0,txt,21)
 }
@@ -6663,6 +6824,7 @@ function connect(from,to,k=''){
   }
   if(sel.length===1&&edge(sel[0])){
    const linked=edge(sel[0])
+   if(!k&&a&&b&&[a,b].every(n=>n.t!=='p'||!incident(n.i,pre.g)[0]?.k))alignLinkedPorts(linked,pre.g)
    for(const r of ['cancel','channel','trace','slide']){
     const seq=matches(r,0).find(s=>s.includes(linked.u)&&s.includes(linked.v))
     if(seq){sel=seq;active=r;variant=0;return}
