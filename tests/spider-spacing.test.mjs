@@ -119,6 +119,104 @@ function check() {
   change('new dot', () => add('g', 300, 0))
   assert.equal(dist(node(a), node(b)), 0)
 
+  // Keep checking the geometry independently of the column layout code.
+  // Measure every cubic control point. Matching just the two ends would
+  // let a curved wire pass.
+  function vertical(e) {
+    const pts = controls(e)
+    assert(pts.every(p => Math.abs(p.x - pts[0].x) < 1e-6), g.name + ' bent wire ' + e.i)
+  }
+  function terminals() {
+    return g.e.filter(e => node(e.u).t === 'p' || node(e.v).t === 'p')
+  }
+  function example(op, opts = {}) {
+    g = empty(op)
+    const n = makeBox(op, 123, -23, opts)
+    sel = [n.i]
+    return n
+  }
+  const initial = actions
+  for (const tr of [false, true]) for (const conj of [false, true]) {
+    for (const op of Object.keys(boxTypes)) {
+      const options = { tr, conj, ...op === 'SP' ? { ins: 2, outs: 2 } : {} }
+      if (processBox({ op }) && tr) continue
+      if (!processBox({ op }) || ['keep', 'dephase'].includes(op)) {
+        const n = example(op, { ...options, q: processBox({ op }) })
+        if (matches('decompose', 0).length) {
+          const ends = g.n.filter(m => m.t === 'p').map(m => ({ ...m }))
+          rule('decompose')
+          for (const p of ends) assert.equal(node(p.i).y, p.y, 'height changed')
+          if (op === 'CNOT') {
+            for (const p of ends) {
+              const sign = Math.sign(p.x - n.x)
+              assert.equal(node(p.i).x, n.x + sign * 64)
+              const dot = neighbors(p.i)[0]
+              assert.equal(past.at(-1).map.origins[dot].x, p.x, 'animation starts off socket')
+            }
+          }
+          if (op === 'SWAP') {
+            for (const e of g.e) assert.notEqual(node(e.u).x, node(e.v).x)
+          } else if (['COPY', 'ADD', 'SP'].includes(op)) {
+            for (const p of ends) assert.equal(node(p.i).x, p.x, 'collapsed a fan')
+          } else terminals().forEach(vertical)
+        }
+      }
+      example(op, options)
+      rule('unpack')
+      for (const e of terminals()) {
+        const p = node(e.u).t === 'p' ? node(e.u) : node(e.v)
+        const q = node(other(e, p.i))
+        const siblings = neighbors(q.i).map(i => node(i)).filter(m => m.t === 'p' && m.y === p.y)
+        if (spider(q) && siblings.length === 2) {
+          assert.equal((siblings[0].x + siblings[1].x) / 2, q.x)
+          assert.notEqual(siblings[0].x, siblings[1].x)
+        } else vertical(e)
+      }
+    }
+  }
+  for (const op of ['outcome', 'outcome2', 'sum', 'sum2']) for (const conj of [true, false]) {
+    example(op, { conj })
+    const points = endpoints().map(i => node(i).x)
+    edit(() => runRoutine('separate'))
+    g.e.forEach(vertical)
+    edit(() => runRoutine('separate'))
+    g.e.forEach(vertical)
+    assert.deepEqual(endpoints().map(i => node(i).x), points)
+  }
+  for (const op of ['noise', 'dephase']) {
+    example(op)
+    edit(() => runRoutine('env'))
+    terminals().forEach(vertical)
+  }
+  const chain = example('CNOT', { q: false })
+  const first = sockets(chain)[0]
+  node(other(first, chain.i)).y += 240
+  insert(first, ['h', 'g'], [0, .25])
+  const far = add('g', 800, 410)
+  rule('decompose', 0, [chain.i])
+  const pair = sel.slice()
+  const trunk = g.e.filter(e => !pair.includes(e.u) || !pair.includes(e.v))
+  trunk.forEach(vertical)
+  assert.deepEqual([node(far).x, node(far).y], [800, 410])
+  example('CNOT', { q: false })
+  rule('decompose')
+  edit(() => runRoutine('fold'))
+  terminals().forEach(vertical)
+  edit(() => runRoutine('open'))
+  terminals().forEach(vertical)
+  for (const kind of ['tilt', 'cup', 'cap', '']) {
+    const n = example('CNOT', { q: false })
+    const leg = sockets(n)[0]
+    leg.k = kind
+    const tip = node(other(leg, n.i))
+    tip.x -= 121
+    const x = tip.x
+    rule('decompose', 0, [n.i])
+    assert.equal(node(tip.i).x, x)
+    assert.equal(edge(leg.i).k, kind)
+  }
+  console.log(suiteName, actions - initial, 'box edits with port and history checks OK')
+
   let count = 0
   for (const row of rows) for (const entry of row.steps) {
     g = clone(entry.diagram)

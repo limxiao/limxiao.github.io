@@ -800,14 +800,17 @@ function wire(u,v,up,vp,q=false,k='',h=90){
  setPort(e,u,up);setPort(e,v,vp);if(q)e.q=true
  return e
 }
+// The split test must span both measuring devices. Other boxes, including
+// previously saved classical tests, retain their original socket spacing.
+const spreadTest=n=>n.spreadInputs&&!n.q&&n.ins===2&&(isSum(n)||isOutcome(n))
+const boxDirection=n=>!!n.tr!==!!n.conj?-1:1
 function boxWidth(n){
  const text=n.op==='custom'?n.title:n.op
- return Math.max(90,Math.max(n.ins,n.outs)*66,Math.min(176,text.length*16+28))
+ return Math.max(90,Math.max(n.ins,n.outs)*66,spreadTest(n)?176:0,Math.min(176,text.length*16+28))
 }
 function socket(n,p){
  const out=portSide(n,p),size=p>=n.ins?n.outs:n.ins,index=p>=n.ins?p-n.ins:p
- const direction=!!n.tr!==!!n.conj?-1:1
- const x=n.x+(index-(size-1)/2)*65*direction
+ const x=n.x+(index-(size-1)/2)*(spreadTest(n)?120:65)*boxDirection(n)
  return {x,y:angled(n)?n.y:n.y+(out?-26:26),i:n.i}
 }
 function addTail(n,p,length=104){
@@ -1060,20 +1063,20 @@ function expandMeasurement(n){
  const a=makeBox('encode',x,y-85,{basis:n.basis},false)
  mapEnd(es[0],n.i,m.i,0);mapEnd(es[1],n.i,a.i,1)
  if(k){
-  const c=add('g',x+65,y)
+  const c=add('g',x+65*boxDirection(n),y)
   wire(m.i,c,1);wire(c,a.i,undefined,0);mapEnd(es[2],n.i,c);morph[c]=n.i
  }else attach(m,1,a,0)
  morph[m.i]=morph[a.i]=n.i;sel=[m.i,a.i]
  remove(n.i)
 }
 function unfoldControl(n,pairs){
- const e=sockets(n)[0],y=n.y
- const c=add('g',n.x-130,y),legs=[]
- mapEnd(e,n.i,c)
+ const e=sockets(n)[0],y=n.y,dir=boxDirection(n)
+ const c=add('g',n.x-130*dir,y),legs=[]
+ mapEnd(e,n.i,c);morph[c]=n.i
  for(const sign of [-1,1]){
   const id=add(n.op==='ctrlX'?'r':'g',n.x+sign*50,y)
   const edge=wire(c,id)
-  if(n.op==='ctrlZ')insert(edge,['h'],[],{x:n.x-65,y:y+sign*54})
+  if(n.op==='ctrlZ')insert(edge,['h'],[],{x:n.x-65*dir,y:y+sign*54})
   legs.push([id]);morph[id]=n.i
  }
  mult(2);pairs[n.i]=()=>legs
@@ -1532,14 +1535,15 @@ function measurementTest(n){
  if(n.q){
   const y=n.y
   n.q=false;n.y-=64
+  if(n.ins===2)n.spreadInputs=true
   es.forEach((e,p)=>{
-   const m=makeBox('measure',n.x+(p-(n.ins-1)/2)*120,y+34,{basis:n.basis},false)
+   const m=makeBox('measure',socket(n,p).x,y+34,{basis:n.basis},false)
    mapEnd(e,n.i,m.i,0);attach(m,1,n,p);morph[m.i]=n.i
   })
  }else{
   const ms=es.map(e=>node(other(e,n.i)))
   if(ms.some(m=>m.op!=='measure'||m.tr||m.basis!==ms[0].basis))throw Error('すべての入力に同じ基底の測定をつないでください。')
-  n.q=true;n.basis=ms[0].basis;n.y+=64
+  n.q=true;delete n.spreadInputs;n.basis=ms[0].basis;n.y+=64
   ms.forEach((m,p)=>{mapEnd(sockets(m)[0],m.i,n.i,p);morph[m.i]=n.i;remove(m.i)})
  }
  sel=[n.i];suggest()
@@ -2473,21 +2477,10 @@ function unpack(){
  const railCopies=railRuns(g).filter(run=>run.edges.every(e=>e.q)&&!run.edges.some(e=>e.lead))
  const expanded=new Map()
  const marks=[]
- const endpointOffsets=new Map()
- for(const e of doubled){
-  for(const i of [e.u,e.v]){
-   const n=node(i),q=node(other(e,i))
-   if(n.t==='p'&&box(q)&&!mixed(q)&&arity(q)>1){
-    const at=portAt(e,q.i)
-    const w=boxWidth(q)*.58
-    endpointOffsets.set(i,[socket({...q,conj:!q.conj},at).x-w,socket(q,at).x+w])
-   }
-  }
- }
  for(const i of ids){
   const n=node(i),x=n.x,y=n.y,dx=box(n)?boxWidth(n)*.58:40
   if(n.t==='p'){
-   const [left,right]=endpointOffsets.get(i)||[x-dx,x+dx];n.x=right;const q=add('p',left,y);pairs[i]=()=>[[q],[i]];morph[q]=i;continue
+   n.x=x+dx;const q=add('p',x-dx,y);pairs[i]=()=>[[q],[i]];morph[q]=i;continue
   }
   if(isCtrl(n)){unfoldControl(n,pairs);continue}
   if(mixed(n)){
@@ -2499,12 +2492,12 @@ function unpack(){
    n.t=n.basis;delete n.op;pairs[i]=()=>[[i],[i]];marks.push(i)
   }else if(n.op==='discard'||n.op==='noise'||isSum(n)){
    const list=Array.from({length:arity(n)},(_,j)=>{
-    const id=add('g',x+(j-(arity(n)-1)/2)*156,y);morph[id]=i;marks.push(id);return id
+    const id=add('g',x+(j-(arity(n)-1)/2)*156*boxDirection(n),y);morph[id]=i;marks.push(id);return id
    })
    pairs[i]=p=>[[list[p]],[list[p]]]
   }else if(isOutcome(n)){
    const list=Array.from({length:n.ins},(_,j)=>{
-    const center=x+(j-(n.ins-1)/2)*184
+    const center=x+(j-(n.ins-1)/2)*184*boxDirection(n)
     const ids=[-42,42].map(off=>add(opposite(n.basis),center+off,y,(n.result>>(n.ins-j-1))&1))
     ids.forEach(id=>{morph[id]=i;marks.push(id)});mult(.5)
     return ids.map(k=>[k])
@@ -2544,6 +2537,7 @@ function unpack(){
    })
   }
  }
+ morph.forks=Array.from(expanded,([id,links])=>[id,idsOf(links)])
  remove(...ids.filter(i=>box(node(i))&&!degree(i)))
  sel=marks.filter(i=>node(i)).slice(0,1)
 }
@@ -3743,6 +3737,7 @@ function draw(t=1,old=null,map={},motion) {
  const pose=ride?railBoxFrame(ride.plan,ride.from+(ride.to-ride.from)*t):slide&&slideFrame(slide,moving?(slide.reverse?1-t:t):drag.progress)
  if(!moving&&!pose&&!drag?.press&&!drag?.tracks)s=selectionBox()
  function mapped(n,d){
+  if(map.origins?.[n.i])return map.origins[n.i]
   const id=map[n.i]
   if(id&&node(id,d))return node(id,d)
   return Object.keys(map).filter(k=>map[k]===n.i).map(i=>node(+i,d)).find(Boolean)||n
@@ -3752,6 +3747,7 @@ function draw(t=1,old=null,map={},motion) {
   if(pathMotion===null)continue // drawn with the rest of the chain
   const start=moving&&edge(e.i,old),end=moving?edge(e.i):e
   let arr=pathMotion?pathMotion(t):controls(end||start,end?g:old),alpha=1
+  if(pathMotion&&motion.fading?.has(e.i))alpha=end?t:1-t
   if(yanked.has(e.i))arr=yanked.get(e.i)
   else if(moving&&!pathMotion){
    if(start&&end){
@@ -3761,7 +3757,9 @@ function draw(t=1,old=null,map={},motion) {
     arr=arr.map((p,j)=>mid(src[j],p,t))
    }else{
     const dest=end?old:g,f=end?1-t:t
-    const u=node(e.u,dest)||mapped(node(e.u,end?g:old),dest),v=node(e.v,dest)||mapped(node(e.v,end?g:old),dest)
+    // A new measurement leg starts at the same socket as its child.
+    const source=(i,j)=>map[j]===i&&map.origins?.[j]||node(i,dest)||mapped(node(i,end?g:old),dest)
+    const u=source(e.u,e.v),v=source(e.v,e.u)
     arr=arr.map((p,j)=>mid(p,mid(u,v,j/(arr.length-1)),f));alpha=1-f
    }
   }
@@ -3852,6 +3850,7 @@ function animate(old,map={},ms=790,startAt=0){
  cancelAnimationFrame(animation)
  const start=performance.now(),duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:ms/speed
  const motion=duration?wireTransitions(old,map.paths,map)||{}:{}
+ if(duration&&map.forks?.length)forkTransitions(old,map.forks,motion)
  if(duration)railTransitions(old,map,motion)
  if(duration&&map.yanks)motion.yanks=yankAnimation(old,map.yanks)
  if(duration&&map.ride)motion.ride=replayRide(old,map.ride)
@@ -3864,6 +3863,21 @@ function animate(old,map={},ms=790,startAt=0){
  frame(start)
 }
 
+// Interpolate from the real old socket to both new wires. The original
+// double stroke fades along the surviving side, also on reverse playback.
+function forkTransitions(old,forks,motion){
+ const edges=motion.edges??=new Map(),fading=motion.fading=new Set()
+ for(const [id,children] of forks){
+  const opening=!!edge(id,old),single=opening?old:g,split=opening?g:old
+  const original=controls(edge(id,single),single)
+  for(const child of children){
+   const final=controls(edge(child,split),split)
+   const path=t=>original.map((p,j)=>mid(p,final[j],opening?t:1-t))
+   edges.set(child,path);fading.add(child)
+  }
+  edges.set(id,edges.get(children[1]));fading.add(id)
+ }
+}
 // A rewrite changes the subdivision of a rail, not its drawn shape. Paint
 // each part of the old path once and move the knots by travelled distance.
 function railTransitions(old,map,motion){
@@ -4192,6 +4206,110 @@ function spaceEdit(before,settle){
  return released
 }
 
+// Follow a box port through a rewrite. Only previously vertical wires qualify.
+// Use the port position, not the box centre (including mirrored boxes).
+function columnX(e,i,d=g){
+ const n=node(i,d)
+ return box(n)?socket(n,portAt(e,i)).x:n.x
+}
+function wasVertical(e,d){
+ return !e.k&&Math.abs(columnX(e,e.u,d)-columnX(e,e.v,d))<.001
+}
+
+// A straight chain ending at a loose terminal or a one-legged state may
+// translate together. Stop at a fork, a fixed multi-port box or a bend.
+function freeColumn(wire,start,before){
+ const column=[]
+ let e=wire,i=start
+ while(true){
+  const n=node(i),old=node(i,before)
+  if(!old||n.x!==old.x||n.y!==old.y||column.includes(n))return
+  const es=incident(i)
+  if(es.length>2||box(n)&&Math.max(n.ins,n.outs)>1)return
+  column.push(n)
+  if(es.length===1)return column
+  const next=es.find(w=>w!==e)
+  if(!next||!edge(next.i,before)||!wasVertical(next,g))return
+  e=next;i=other(e,i)
+ }
+}
+
+// Shift only x. Never stack two endpoints or push a column into another
+// symbol. A constrained leg keeps its original route.
+function moveColumn(column,dx,before){
+ if(!column||Math.abs(dx)<.001)return
+ for(const n of column){
+  const a=spacingShape(n),p={x:n.x+dx,y:n.y}
+  for(const b of g.n){
+   if(column.includes(b))continue
+   if(crowded(a,spacingShape(b),p,b,2))return
+   if(n.t==='p'&&b.t==='p'&&n.y===b.y){
+    const prior=node(b.i,before)
+    if(prior&&(n.x-prior.x)*(p.x-b.x)<=0)return
+   }
+  }
+ }
+ for(const n of column)n.x+=dx
+}
+
+// Keep a decomposed part over its socket throughout playback in both
+// directions. The disappearing parent stays centred, even with two children.
+function columnOrigin(map,parent,child,x){
+ const origins=map.origins??={}
+ origins[parent.i]={x:parent.x,y:parent.y}
+ origins[child.i]={x,y:parent.y}
+}
+function followBoxColumns(before,map){
+ if(!before.n.some(box)&&!g.n.some(box))return
+ for(const e of g.e){
+  if(e.k)continue
+  const old=edge(e.i,before)
+  if(!old||old.k)continue
+  for(const side of ['u','v']){
+   const a=node(old[side],before),b=node(e[side])
+   if(!box(a)&&!box(b))continue
+   const outside=other(e,b.i)
+   if(outside!==other(old,a.i))continue
+   // Match only explicit parent/child replacements or a resized box.
+   const split=box(a)&&map[b.i]===a.i,fold=box(b)&&map[a.i]===b.i
+   const resize=a.i===b.i&&box(a)&&box(b)&&(a.ins!==b.ins||a.outs!==b.outs)
+   if(!split&&!fold&&!resize)continue
+   const x=columnX(old,a.i,before),y=columnX(e,b.i)
+   if(split)columnOrigin(map,a,b,b.x+x-y)
+   if(fold)columnOrigin(map,b,a,a.x+y-x)
+   if(!wasVertical(old,before)||Math.abs(x-y)<.001)continue
+   moveColumn(freeColumn(e,outside,before),y-x,before)
+  }
+ }
+}
+
+// A double wire has two descendants with new edge IDs. Align each end
+// with the actual socket after expansion, including the conjugate copy.
+// If both descendants meet the same point, keep their legs distinguishable.
+function unfoldColumns(before,map){
+ const forks=[]
+ for(const [id,ids] of map.forks){
+  const old=edge(id,before)
+  if(!old||!wasVertical(old,before))continue
+  const tip=['u','v'].find(k=>node(old[k],before).t==='p')
+  if(!tip)continue
+  const inner=tip==='u'?'v':'u'
+  const parent=node(old[inner],before)
+  if(!box(parent))continue
+  const pair=ids.map(i=>edge(i))
+  if(pair.some(e=>!e||e.k||node(e[tip]).t!=='p'))continue
+  const xs=pair.map(e=>columnX(e,e[inner]))
+  const shared=xs[0]===xs[1]
+  pair.forEach((e,j)=>{
+   const n=node(e[inner])
+   node(e[tip]).x=xs[j]+(shared?(j?40:-40):0)
+   if(!box(n)&&n.i!==parent.i)columnOrigin(map,parent,n,columnX(old,parent.i,before))
+  })
+  forks.push([id,ids])
+ }
+ map.forks=forks
+}
+
 const parts={g:'緑スパイダー',r:'赤スパイダー',wire:'ワイヤー',h:'H ボックス',cup:'カップ',cap:'キャップ'}
 const btn=(act,ic,tip,cls='',disabled=false,size=19)=>`<button data-action="${act}" aria-label="${tip}" data-tip="${tip}" class="${cls}" ${disabled?'disabled':''}>${icon(ic,size)}</button>`
 const popup=$('#popup'),modal=$('#modal')
@@ -4212,7 +4330,9 @@ function saveLocal(){
 function commit(before,name,animateIt=false,map={},arrange=true){
  // A rewrite already animates from its original graph. For a free drag,
  // ease only the short correction from the release point.
+ if(arrange&&map.forks)unfoldColumns(before.g,map)
  const released=arrange&&spaceEdit(before.g,!animateIt&&!Object.keys(map).length)
+ if(arrange)followBoxColumns(before.g,map)
  past.push({before,name,map});if(past.length>100)past.shift()
  future=[];saveLocal();render()
  if(animateIt)animate(before.g,map)
