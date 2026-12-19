@@ -217,6 +217,103 @@ function check() {
   }
   console.log(suiteName, actions - initial, 'box edits with port and history checks OK')
 
+  // A gate opens into neighbouring vertical columns. The free space between
+  // columns is consumed first. A remote column must stay exactly where it was.
+  const beforePush = actions
+  for (const sign of [-1, 1]) for (const conj of [false, true]) {
+    for (const tr of [false, true]) for (const pad of [0, 3, 12, 40]) {
+      g = empty('cascade')
+      const gate = makeBox('CNOT', 0, 0, { q: false, conj, tr })
+      const columns = []
+      for (let j = 0; j < 5; j++) {
+        const x = sign * (84 + j * (75 + pad))
+        const dot = add(j % 2 ? 'r' : 'g', x, -130, j / 4)
+        columns.push([dot, leg(dot, x, -220), leg(dot, x, -40)])
+      }
+      const far = makeBox('X', sign * 800, 0, { q: false })
+      const old = clone(g)
+      rule('decompose', 0, [gate.i])
+      for (const i of sel) {
+        assert.equal(Math.abs(node(i).x), 64)
+        assert.equal(node(i).y, 0)
+      }
+      for (const [j, ids] of columns.entries()) for (const i of ids) {
+        const a = node(i, old), b = node(i)
+        assert.equal(b.x, a.x + sign * Math.max(0, 29 - j * pad), 'wrong residual shift')
+        assert.equal(b.y, a.y)
+        assert.equal(b.a, a.a)
+      }
+      for (const i of [far.i, ...neighbors(far.i)]) assert.deepEqual(node(i), node(i, old))
+      terminals().forEach(vertical)
+    }
+  }
+  for (const op of ['H', 'CNOT', 'SP']) {
+    g = empty('push whole box')
+    const gate = makeBox('CNOT', 0, 0, { q: false })
+    const obstacle = makeBox(op, op === 'CNOT' ? 145 : 119, 0, { q: false, tr: true })
+    const old = clone(g)
+    rule('decompose', 0, [gate.i])
+    const dx = node(obstacle.i).x - node(obstacle.i, old).x
+    assert(dx > 0)
+    for (const i of neighbors(obstacle.i)) assert.equal(node(i).x, node(i, old).x + dx)
+    terminals().forEach(vertical)
+  }
+  // A blocked port can lead to more than a single dot.
+  {
+    const n = example('CNOT', { q: false })
+    const wire = sockets(n)[1]
+    node(other(wire, n.i)).y += 280
+    const via = insert(wire, ['h', 'g'], [0, .25])
+    const x = n.x + 110
+    const dot = add('r', x, node(via[1]).y)
+    leg(dot, x, node(dot).y + 105)
+    rule('decompose', 0, [n.i])
+    assert(node(dot).x > x)
+    for (const i of via) assert.equal(node(i).x, n.x + 64)
+    for (const e of g.e) if (!sel.includes(e.u) || !sel.includes(e.v)) vertical(e)
+  }
+  for (const kind of ['', 'tilt', 'cup', 'cap', 'snake']) {
+    g = empty('push wire ' + kind)
+    const n = makeBox('CNOT', 0, 0, { q: false })
+    const bend = ['cup', 'cap'].includes(kind)
+    const a = add('p', 76, bend ? (kind === 'cup' ? -130 : 130) : 186)
+    const b = add('p', kind ? 240 : 76, bend ? node(a).y : -186)
+    const path = wire(a, b, undefined, undefined, false, kind, 135)
+    const old = clone(controls(path))
+    rule('decompose', 0, [n.i])
+    const moved = controls(edge(path.i))
+    const dx = moved[0].x - old[0].x
+    if (kind !== 'tilt') assert(dx > 0, 'wire was not moved ' + kind)
+    for (const [k, p] of moved.entries()) {
+      assert(Math.abs(p.x - old[k].x - dx) < 1e-6)
+      assert.equal(p.y, old[k].y)
+    }
+  }
+  console.log(suiteName, actions - beforePush, 'push and clearance checks OK')
+
+  // With snap on, a drag can retreat or change direction before release.
+  // Each frame must be based on the grab positions, without accumulating motion.
+  {
+    g = empty('reverse drag')
+    const ids = [-180, -85, 0, 85, 180].map(x => {
+      const dot = add('g', x, 0)
+      leg(dot, x, 115)
+      leg(dot, x, -115)
+      return dot
+    })
+    const drag = { key: ids[2], moving: [ids[2]], before: snapshot(), start: { x: 0, y: 0 } }
+    for (const dx of [50, 15, -50, 0]) {
+      restorePushed(drag)
+      dragColumns(drag, { x: dx, y: 0 })
+      const xs = [Math.min(-180, dx - 150), Math.min(-85, dx - 75), dx,
+        Math.max(85, dx + 75), Math.max(180, dx + 150)]
+      assert.deepEqual(ids.map(i => node(i).x), xs)
+      g.e.forEach(vertical)
+      separated()
+    }
+    assert.deepEqual(g, drag.before.g)
+  }
+
   let count = 0
   for (const row of rows) for (const entry of row.steps) {
     g = clone(entry.diagram)

@@ -4208,48 +4208,163 @@ function spaceEdit(before,settle){
 
 // Follow a box port through a rewrite. Only previously vertical wires qualify.
 // Use the port position, not the box centre (including mirrored boxes).
-function columnX(e,i,d=g){
- const n=node(i,d)
- return box(n)?socket(n,portAt(e,i)).x:n.x
-}
+function portX(e,n){return box(n)?socket(n,portAt(e,n.i)).x:n.x}
+function columnX(e,i,d=g){return portX(e,node(i,d))}
 function wasVertical(e,d){
  return !e.k&&Math.abs(columnX(e,e.u,d)-columnX(e,e.v,d))<.001
 }
 
-// A straight chain ending at a loose terminal or a one-legged state may
-// translate together. Stop at a fork, a fixed multi-port box or a bend.
-function freeColumn(wire,start,before){
- const column=[]
- let e=wire,i=start
- while(true){
-  const n=node(i),old=node(i,before)
-  if(!old||n.x!==old.x||n.y!==old.y||column.includes(n))return
-  const es=incident(i)
-  if(es.length>2||box(n)&&Math.max(n.ins,n.outs)>1)return
-  column.push(n)
-  if(es.length===1)return column
-  const next=es.find(w=>w!==e)
-  if(!next||!edge(next.i,before)||!wasVertical(next,g))return
-  e=next;i=other(e,i)
+// Treat a vertical line, including all the ports of a box on it, as a
+// single translating unit. Horizontal links can lengthen without bending.
+// The two ends of a turn, tilted line or mounted rail stay together.
+function columnGroups(before,anchors){
+ const prior=new Map(before.n.map(n=>[n.i,n])),nodes=new Map(g.n.map(n=>[n.i,n]))
+ const fixed={nodes:[],fixed:true},owner=new Map(),links=new Map()
+ for(const n of g.n){
+  const a=prior.get(n.i)
+  if(anchors&&(!a||anchors.has(n.i)||a.x!==n.x||a.y!==n.y||a.t!==n.t||a.op!==n.op)){
+   fixed.nodes.push(n);owner.set(n.i,fixed)
+  }
+  links.set(n.i,[])
  }
-}
-
-// Shift only x. Never stack two endpoints or push a column into another
-// symbol. A constrained leg keeps its original route.
-function moveColumn(column,dx,before){
- if(!column||Math.abs(dx)<.001)return
- for(const n of column){
-  const a=spacingShape(n),p={x:n.x+dx,y:n.y}
-  for(const b of g.n){
-   if(column.includes(b))continue
-   if(crowded(a,spacingShape(b),p,b,2))return
-   if(n.t==='p'&&b.t==='p'&&n.y===b.y){
-    const prior=node(b.i,before)
-    if(prior&&(n.x-prior.x)*(p.x-b.x)<=0)return
+ const pinned=new Set()
+ for(const e of g.e){
+  if(owner.has(e.u)||owner.has(e.v)){
+   if(e.k){pinned.add(e.u);pinned.add(e.v)}
+   continue
+  }
+  const a=nodes.get(e.u),b=nodes.get(e.v)
+  const u=prior.get(a.i),v=prior.get(b.i)
+  if(!e.k&&u.y===v.y&&!box(u)&&!box(v)&&u.x!==v.x)continue
+  links.get(a.i).push(b);links.get(b.i).push(a)
+ }
+ const groups=[fixed]
+ for(const n of g.n)if(!owner.has(n.i)){
+  const group={nodes:[n]}
+  groups.push(group);owner.set(n.i,group)
+  for(const m of group.nodes){
+   if(pinned.has(m.i))group.fixed=group.pinned=true
+   for(const p of links.get(m.i))if(!owner.has(p.i)){
+    group.nodes.push(p);owner.set(p.i,group)
    }
   }
  }
- for(const n of column)n.x+=dx
+ return {groups,owner,prior,before,nodes,edges:new Map(before.e.map(e=>[e.i,e]))}
+}
+
+// Horizontal clearance of two rounded shapes at their current heights.
+function columnClearance(a,b){
+ const r=a.r+b.r+7,dy=Math.max(0,Math.abs(a.cy-b.cy)-a.y-b.y)
+ return dy>=r?0:a.x+b.x+Math.sqrt(r*r-dy*dy)
+}
+function columnFootprints(plan,map){
+ const {owner,prior,groups,nodes}=plan
+ for(const group of groups){
+  group.items=group.nodes.map(n=>{
+   const origin=prior.get(n.i)||map.origins?.[n.i]||prior.get(map[n.i])
+   return {cx:n.x,cy:n.y,from:origin?.x??n.x,...spacingShape(n)}
+  })
+ }
+ // A long empty wire also occupies space, even when its ends are far
+ // above and below the part being moved.
+ for(const e of g.e){
+  const a=owner.get(e.u),b=owner.get(e.v)
+  if(a!==b&&!(a.fixed&&b.fixed))continue
+  if(!e.k){
+   const u=nodes.get(e.u),v=nodes.get(e.v)
+   const cx=portX(e,u)
+   if(Math.abs(cx-portX(e,v))>.001)continue
+   const old=plan.edges.get(e.i)
+   const from=old?portX(old,prior.get(old.u)):cx
+   a.items.push({cx,cy:(u.y+v.y)/2,from,x:0,y:Math.abs(u.y-v.y)/2,r:e.q?5:2})
+  }else if(e.k&&!a.fixed){
+   // Sample the turn as well as the straight runs of a bent wire.
+   const points=controls(e)
+   for(let i=0;i<points.length-1;i+=3){
+    const p=points[i],q=points[i+3]
+    if(Math.abs(p.x-q.x)<.001){
+     a.items.push({cx:p.x,cy:(p.y+q.y)/2,x:0,y:Math.abs(p.y-q.y)/2,r:e.q?5:2})
+    }else for(let j=1;j<=8;j++){
+     const at=onRail(points,(i/3)+j/8)
+     a.items.push({cx:at.x,cy:at.y,x:0,y:0,r:e.q?5:2})
+    }
+   }
+  }
+ }
+}
+
+// Propagate the remaining displacement, subtracting the free space between
+// columns. Settle the largest outstanding displacement first and visit each
+// unit at most once, even when a wire runs back around another column.
+function pushColumns(plan,map,pushed){
+ const free=plan.groups.filter(group=>!group.fixed)
+ if(!free.length)return
+ columnFootprints(plan,map)
+ const sources=plan.groups.filter(group=>group.fixed&&!group.pinned).flatMap(group=>group.items)
+ function propagate(dir){
+  const shifts=new Map(),pending=new Set(free)
+  function press(parts,dx){
+   for(const group of pending){
+    let required=shifts.get(group)||0
+    for(const a of parts)for(const b of group.items){
+     if(dir*(b.cx-(dx?a.cx:a.from))<=.001)continue
+     const gap=columnClearance(a,b)
+     if(!gap)continue
+     const need=dx+gap-dir*(b.cx-a.cx)
+     required=Math.max(required,need)
+    }
+    if(required>.001)shifts.set(group,required)
+   }
+  }
+  press(sources,0)
+  while(pending.size){
+   let next,best=0
+   for(const group of pending)if(shifts.get(group)>best){best=shifts.get(group);next=group}
+   if(!next)break
+   pending.delete(next);press(next.items,best)
+  }
+  return shifts
+ }
+ const left=propagate(-1),right=propagate(1)
+ for(const group of free){
+  const l=left.get(group)||0,r=right.get(group)||0
+  if(l&&r)continue
+  if(l||r)for(const n of group.nodes){n.x+=r-l;pushed?.push(n)}
+ }
+}
+
+// Always start a pointer frame from the grab geometry. Reversing direction
+// releases the neighbours as soon as there is space, without accumulating
+// offsets. Editing an endpoint, a bend or a tilted line stays independent.
+function restorePushed(d){
+ if(!d.pushed)return
+ for(const n of d.pushed){
+  const old=d.layout.prior.get(n.i)
+  n.x=old.x;n.y=old.y
+ }
+ d.pushed=null
+}
+function dragColumns(d,p){
+ if(!d.moving.length||d.dock||d.press||node(d.key)?.t==='p')return
+ const dx=p.x-d.start.x,dy=p.y-d.start.y
+ if(Math.abs(dy)>Math.max(9/view.z,Math.abs(dx)*.28))return
+ if(d.layout===undefined){
+  const plan=columnGroups(d.before.g)
+  for(const i of d.moving)plan.owner.get(i).fixed=true
+  const normal=d.before.g.e.every(e=>{
+   if(!plan.owner.get(e.u).fixed&&!plan.owner.get(e.v).fixed)return true
+   return !e.k&&(wasVertical(e,d.before.g)||plan.prior.get(e.u).y===plan.prior.get(e.v).y)
+  })
+  d.layout=normal?plan:null
+ }
+ if(!d.layout)return
+ d.pushed=[]
+ for(const group of d.layout.groups)if(group.fixed)for(const n of group.nodes){
+  const old=d.layout.prior.get(n.i)
+  n.x=old.x+dx;n.y=old.y
+  d.pushed.push(n)
+ }
+ if(Math.abs(dx)>.001)pushColumns(d.layout,{},d.pushed)
 }
 
 // Keep a decomposed part over its socket throughout playback in both
@@ -4261,6 +4376,7 @@ function columnOrigin(map,parent,child,x){
 }
 function followBoxColumns(before,map){
  if(!before.n.some(box)&&!g.n.some(box))return
+ const anchors=new Set(),goals=new Map()
  for(const e of g.e){
   if(e.k)continue
   const old=edge(e.i,before)
@@ -4277,10 +4393,25 @@ function followBoxColumns(before,map){
    const x=columnX(old,a.i,before),y=columnX(e,b.i)
    if(split)columnOrigin(map,a,b,b.x+x-y)
    if(fold)columnOrigin(map,b,a,a.x+y-x)
-   if(!wasVertical(old,before)||Math.abs(x-y)<.001)continue
-   moveColumn(freeColumn(e,outside,before),y-x,before)
+   anchors.add(b.i)
+   if(!wasVertical(old,before))continue
+   const group=goals.get(outside)||[]
+   group.push(y-x);goals.set(outside,group)
   }
  }
+ if(!map.forks?.length&&![...goals.values()].some(list=>list.some(x=>Math.abs(x)>.001)))return
+ const plan=columnGroups(before,anchors)
+ for(const group of plan.groups){
+  if(group.fixed)continue
+  const shifts=group.nodes.flatMap(n=>goals.get(n.i)||[])
+  if(!shifts.length)continue
+  group.fixed=true
+  // A rigid part cannot follow two different pitches at once.
+  if(shifts.every(dx=>Math.abs(dx-shifts[0])<.001)){
+   for(const n of group.nodes)n.x+=shifts[0]
+  }
+ }
+ pushColumns(plan,map)
 }
 
 // A double wire has two descendants with new edge IDs. Align each end
@@ -4331,8 +4462,8 @@ function commit(before,name,animateIt=false,map={},arrange=true){
  // A rewrite already animates from its original graph. For a free drag,
  // ease only the short correction from the release point.
  if(arrange&&map.forks)unfoldColumns(before.g,map)
- const released=arrange&&spaceEdit(before.g,!animateIt&&!Object.keys(map).length)
  if(arrange)followBoxColumns(before.g,map)
+ const released=arrange&&spaceEdit(before.g,!animateIt&&!Object.keys(map).length)
  past.push({before,name,map});if(past.length>100)past.shift()
  future=[];saveLocal();render()
  if(animateIt)animate(before.g,map)
@@ -6767,6 +6898,7 @@ function dragMotion(e){
  }else if(d.type==='height'){
   dragBend(d,p)
  }else if(d.type==='move'){
+  restorePushed(d)
   const held=node(d.key)
   if(d.ride){rideBox(d,d.ride,p);draw();return}
   if(d.slide){followSlide(d,p);draw();return}
@@ -6837,6 +6969,7 @@ function dragMotion(e){
     if(level)n.y=level.y
    }
   }
+  if(!off)dragColumns(d,p)
  }
  draw()
 }
