@@ -841,6 +841,128 @@ header #simulate svg,.simActions svg{fill:currentColor}
 .entLink{cursor:pointer;touch-action:manipulation}
 .entLink:hover path:last-of-type{stroke:var(--trial);opacity:.12}
 #simPanel .entPresets button[aria-pressed=true]{background:var(--accent);color:var(--surface)}
+
+#simAnalysis,.mSettings,.mNotice,.mXYZ,.mTop,.mLocal,.mJoint,.mLocalText{display:flex;align-items:center}
+#simAnalysis{gap:8px}
+#simPanel #simAnalysis .primary,#simPanel .mTitle button{width:auto;background:#6345d8;color:white;border:1px solid #795fec;gap:7px}
+#simPanel #simAnalysis .primary:hover,#simPanel .mTitle button:hover{background:#5435bf}
+#simPanel .mTitle button{padding:0 15px;height:37px}
+.mTitle svg{fill:currentColor}
+#simAnalysis .primary svg{fill:none}
+#simPanel .mTitle h3{font-size:17px}
+.mSettings{align-items:stretch;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px;margin:0 0 3px}
+.mSettings .entPins{justify-content:flex-end;flex:1}
+.mSettings .simRow>strong{white-space:nowrap}
+#simPanel .mSettings .entPins button[aria-pressed=true]{color:#302106;background:#ffce66;border-color:#e9ad33}
+#simPanel .mSettings .simSwitch button{min-width:37px;font-size:14px}
+.mNotice{justify-content:space-between;color:var(--muted);font-size:12px;min-height:30px}
+.mNotice b{color:var(--accent);font-size:14px}
+.mCompare{border-top:1px solid var(--line);margin:3px 0 8px;padding-top:6px;flex-wrap:wrap}
+.mColumns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#simPanel .mColumn{display:flex;flex-direction:column;height:auto;width:100%;min-width:0;align-self:stretch;gap:0;justify-content:flex-start;align-items:stretch;white-space:normal;font-weight:500;font-size:13px;line-height:1.5;padding:0 9px 5px;border-radius:12px;background:var(--surface);border:1px solid var(--line);overflow:hidden;color:var(--ink);font-variant-numeric:tabular-nums;touch-action:manipulation}
+#simPanel .mColumn:first-child{background:var(--sub)}
+#simPanel .mColumn:disabled{color:var(--muted)}
+#simPanel .mColumn:enabled:hover{border-color:var(--accent)}
+#simPanel .mColumn:is(.mDrawn,.mFocus:not(:first-child)){border-color:var(--bar);box-shadow:0 0 0 1px var(--bar)}
+#simPanel .mDrawn .mTop{background:var(--bar);color:var(--surface)}
+#simPanel .mDrawn .mTop span{color:inherit}
+#simPanel .mColumn:active:enabled{transform:none}
+.mTop,.mJoint,.mLocalText{flex-direction:column;justify-content:center}
+.mTop{margin:0 -9px;height:64px;gap:2px;background:var(--active);color:var(--accent)}
+.mColumn:first-child .mTop{color:var(--secondary);background:var(--soft)}
+.mTop span{font-weight:650;font-size:17px;line-height:1.4}
+.mColumn:first-child .mTop span{font-size:12px;height:24px;line-height:24px;color:var(--muted);font-weight:500}
+.mNull{margin:auto 0;padding:15px 0;font-size:12px}
+.mGraph{width:100%;height:59px;display:block}
+.mJoint{padding-top:4px}
+.mJoint .entMeter{margin-top:4px;width:90%;height:5px}
+.mJoint .entMeter i{margin:0}
+.mVerdict{color:var(--secondary);font-size:13px;font-weight:650}
+.mVerdict.entangled{color:var(--ok)}
+.mVerdict.unknown,.mVerdict.separable{color:var(--warn)}
+.mScore{font-weight:650;font-size:17px}
+#simPanel .mScore small{font-size:11px;font-weight:500}
+.mKet{height:49px;display:flex;align-items:center;justify-content:center;line-height:1.5;font-size:14px;overflow-wrap:anywhere}
+.mFormula,.mKet,.mLocalText strong{font-family:"Cambria Math","STIX Two Math",Georgia,serif}
+.mLocal{display:grid;position:relative;grid-template-columns:46% 54%;min-height:80px;border-top:1px solid var(--line);padding:11px 0 4px}
+.mLocal .mName{position:absolute;left:1px;top:5px;color:var(--accent);font-size:13px;font-weight:700}
+.mBall{display:block;overflow:visible;width:100%;justify-self:center;max-width:75px}
+.mLocalText{min-width:0;overflow-wrap:anywhere;gap:1px}
+.mColumns:not(.mSingle) .mFull{font-size:11px;letter-spacing:-.025em}
+.mLocalText strong{font-size:13px;line-height:1.35;white-space:nowrap}
+#simPanel .mLocalText small{font-size:11px}
+.mSingle .mLocal{display:flex;flex-direction:column;padding:20px 0 6px;gap:8px;border:0}
+.mSingle .mBall{max-width:139px}
+.mSingle .mLocalText strong{font-size:18px;white-space:normal}
+#simPanel .mSingle .mLocalText small{font-size:13px}
+.mXYZ{justify-content:center;margin:3px 0 8px;flex-direction:column;border-top:1px solid var(--line);gap:4px;padding-top:8px}
+.mXYZ span{width:85%;display:flex;justify-content:space-between;color:var(--muted)}
+.mXYZ b{color:var(--secondary);font-weight:550}
+.mLesson{background:var(--sub);padding:8px 12px;margin:10px 0;border-radius:10px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+#simPanel .mLesson p{margin:3px 0 0;font-size:12px;color:var(--secondary)}
+.mFormula{font-size:17px;text-align:center;color:var(--ink);margin:8px 0;overflow-wrap:anywhere;user-select:text}
+.mTable{overflow:auto;max-height:235px;margin:8px 0 12px;user-select:text}
+.mTable table{width:100%;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums;font-size:12px}
+.mTable th,.mTable td{border-bottom:1px solid var(--line);padding:6px;white-space:nowrap}
+.mTable th{color:var(--accent);background:var(--sub)}
+.mTable tr:first-child{position:sticky;top:0}
+.mPairs{padding-bottom:8px}
+@media(prefers-reduced-motion:no-preference){
+ #simPanel .mDrawn{animation:mResult .36s ease-out}
+ @keyframes mResult{from{box-shadow:0 0 0 4px var(--border-accent);transform:translateY(3px)}}
+}
+@media(min-width:731px) and (max-width:1020px),(max-width:490px){
+ .mColumns{gap:5px}
+ #simPanel .mColumn{padding-inline:5px;font-size:12px}
+ .mLocal{display:flex;flex-direction:column;padding:6px 0;gap:2px;min-height:116px;justify-content:center}
+ .mBall{max-width:62px}
+ .mLocalText strong,.mKet{font-size:12px}
+ .mTop span{font-size:15px}
+ .mLocal .mName{font-size:11px;left:0}
+ .mGraph{height:53px}
+ .mSingle .mLocalText strong{font-size:14px}
+ #simPanel .mSingle .mLocalText small{font-size:10px}
+ .mXYZ{font-size:11px}
+ .mVerdict{font-size:12px}
+ .mScore{font-size:15px}
+ .mKet{height:61px}
+}
+@media(max-width:730px){
+ #simAnalysis{gap:6px;margin-left:auto}
+ #simPanel #simAnalysis button{padding-inline:8px;font-size:12px}
+ .mSettings{padding-top:6px;gap:3px}
+ .mNotice{font-size:11px}
+ #simPanel .mTitle h3{font-size:15px}
+}
+@media(max-width:390px){
+ .mColumns{gap:4px}
+ #simPanel .mColumn{font-size:11px;padding-inline:3px}
+ .mTop{height:55px}
+ .mTop span{font-size:13px}
+ .mLocal .mName{position:static;line-height:1.1}
+ .mGraph{height:45px}
+ .mBall{max-width:53px}
+ .mSingle .mLocal{padding-top:7px}
+ .mLocalText strong,.mVerdict,.mKet{font-size:11px}
+ #simPanel .mTitle button{padding:0 8px}
+ .mSingle .mLocalText strong{font-size:12px}
+ .mSettings .simRow>strong{font-size:12px}
+}
+#simPanel .mTop span{font-variant-numeric:tabular-nums}
+#simPanel .mLocal .mBall{pointer-events:none}
+#simPanel .mColumn .mTop{align-self:stretch}
+#simPanel .mColumn:first-child .mTop{border-bottom:1px solid var(--line)}
+#simPanel .mColumn .mJoint .entMeter i{margin:0}
+#simPanel .mColumn .mVerdict{white-space:nowrap}
+@media(max-width:340px){
+ #simAnalysis{gap:4px}
+ #simPanel #simAnalysis button{padding:0 6px;gap:3px}
+ .mColumn .mTop{margin-inline:-3px}
+ .mColumn .mTop span{font-size:12px}
+ .mCompare strong{font-size:12px}
+ #simPanel .mCompare small{font-size:10px}
+ .mSettings .entPins{gap:3px}
+}
 .notebook-link{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;padding:12px 14px;margin-bottom:12px;border:1px solid var(--border-accent);color:var(--accent);background:var(--active);border-radius:10px;font-weight:600;text-decoration:none}
 .notebook-link span{font-size:12px}.notebook-link:hover,.notebook-link:focus-visible{text-decoration:underline}
 </style>
@@ -4963,7 +5085,7 @@ const priorNode=i=>node(i,pre.g)
 // A direct link to the practice diagram never replaces the main workspace.
 const demoName=new URLSearchParams(location.search).get('demo')
 const railDemoIndex=new Map([['yanking',3],['box-yanking',5],['connect',6],['rail-color',7]]).get(demoName)
-const storageKey=railDemoIndex||demoName==='wire'||demoName==='entanglement'?'spiderlab2-'+demoName:'spiderlab2'
+const storageKey=railDemoIndex||demoName==='wire'||demoName==='entanglement'||demoName==='measurement'?'spiderlab2-'+demoName:'spiderlab2'
 function saveLocal(){
  try{localStorage.setItem(storageKey,JSON.stringify({...snapshot(),degrees,snap,speed}))}catch{}
 }
@@ -6307,16 +6429,18 @@ function entPresetButtons(n,value){
  return '<div class="entPresets">'+key('zero','積状態')+key('ghz',n===2?'ベル状態 Φ⁺':'GHZ 状態')+
   (n>2?key('bell','先頭2本をベル対に')+key('w','W 状態'):'')+'</div>'
 }
-function entMarks(cut,frame){
+function entMarks(cut,frame,measured){
  if(!cut)return ''
  const span=Math.max(frame.w+104,frame.h+104)
  const gap=Math.min(...cut.visible.slice(1).map((w,i)=>dist(w.point,cut.visible[i].point)))
  const rad=clamp(Math.min(span*.054,gap*.4),9,36)
  const line=cut.final?'':path('M'+(frame.x-350)+' '+cut.y+'h'+(frame.w+700),1.4,purple,'vector-effect="non-scaling-stroke" stroke-dasharray="4 5" opacity=".8" pointer-events="none"')
  return line+cut.visible.map((w,i)=>{
-  const on=cut.selected.includes(w),fill=on?(darkUI?'#b9abff':'#6243d4'):paper
+  const isTarget=measured!=null&&cut.selected[measured]===w
+  const on=cut.selected.includes(w),fill=isTarget?'#ffce66':on?(darkUI?'#b9abff':'#6243d4'):paper
   return '<g class="entPin" data-sim="pin:'+i+'" transform="translate('+w.point.x+' '+w.point.y+')">'+
-   circle(0,0,rad+2,fill,on?paper:purple,2)+label(0,0,w.label,rad*1.15,on?(darkUI?'#14162b':'#ffffff'):purple)+'</g>'
+   (isTarget?circle(0,0,rad+8,'none',darkUI?'#ffce66':'#9d640a',3):'')+
+   circle(0,0,rad+2,fill,on?paper:purple,2)+label(0,0,w.label,rad*1.15,isTarget?'#251b0d':on?(darkUI?'#14162b':'#ffffff'):purple)+'</g>'
  }).join('')
 }
 function entNumber(x){
@@ -6327,7 +6451,7 @@ function entSides(labels,m){
  const side=on=>labels.filter((_,i)=>!!(m&(1<<(labels.length-1-i)))===on).join('・')
  return side(true)+' ｜ '+side(false)
 }
-function entNetwork(labels,analysis){
+function entNetwork(labels,analysis,compact=false){
  const {n,pairs,genuine}=analysis
  const h=n===2?120:n===3?182:206,cx=200,cy=h/2
  const pts=labels.map((s,i)=>{
@@ -6344,13 +6468,14 @@ function entNetwork(labels,analysis){
   const [x,y]=pts[i],[u,v]=pts[j],d='M'+x+' '+y+'L'+u+' '+v
   const link=status==='separable'?path(d,2.8,amber,'stroke-dasharray="2 7"'):
    path(d,11+score*6,mint,'opacity=".12"')+path(d,2+7*score,mint)
-  return n===2?link:'<g class="entLink" data-sim="entPair:'+k+'"><title>'+labels[i]+labels[j]+' の測定確率を見る</title>'+link+
+  return n===2||compact?link:'<g class="entLink" data-sim="entPair:'+k+'"><title>'+labels[i]+labels[j]+' の測定確率を見る</title>'+link+
    path(d,20,'transparent','pointer-events="stroke"')+'</g>'
  }).join('')
  const nodes=pts.map(([x,y],i)=>{
   const linked=pairs.some(p=>p.status==='entangled'&&(p.i===i||p.j===i))
   const stroke=linked?mint:genuine?violet:sub
-  return circle(x,y,26,paper,stroke,2.5)+circle(x,y,21,tint,'none')+label(x,y,labels[i],19,ink)
+  const r=compact?(n===2?44:32):26
+  return circle(x,y,r,paper,stroke,compact?4:2.5)+circle(x,y,r-5,tint,'none')+label(x,y,labels[i],compact?r*.91:19,ink)
  }).join('')
  const legend=[]
  if(genuine)legend.push('<span class="ring">全体のもつれ</span>')
@@ -6358,6 +6483,7 @@ function entNetwork(labels,analysis){
  if(pairs.some(p=>p.status==='separable'))legend.push('<span class="dots">相関のみ</span>')
  if(pairs.some(p=>p.status==='product'))legend.push('<span>線なし　独立</span>')
  const alt=pairs.map(p=>labels[p.i]+labels[p.j]+' '+({product:'独立',separable:'相関のみ',entangled:'もつれあり'})[p.status]).join('、')
+ if(compact)return '<svg class="mGraph" role="img" aria-label="'+alt+'" viewBox="20 -6 360 '+(h+12)+'">'+halo+links+nodes+'</svg>'
  return '<div class="entGraph"><svg role="img" aria-label="'+alt+'" viewBox="0 0 400 '+h+'">'+halo+links+nodes+'</svg><div class="entLegend">'+legend.join('')+'</div></div>'
 }
 function entVerdict(a){
@@ -6416,6 +6542,20 @@ function entRefresh(d,p,ent){
  ent.cut=ent.final?entOutputs(d,p,ent.subset):entCut(d,p,ent.picks)
 }
 function entEdit(d,p,ent,cmd,arg){
+ if(ent.measure&&(cmd==='pin'||cmd==='wire')){
+  const cut=ent.cut
+  let w
+  if(cmd==='pin')w=cut.visible[arg]
+  else if(cut.final){
+   const e=edge(arg.id,d),id=entPoint(d,arg).part===0?e.u:e.v
+   w=cut.visible.find(t=>t.id===id)||cut.visible.find(t=>t.edgeId===arg.id)
+  }else{
+   const key=entPoint(d,arg).key
+   w=cut.visible.find(t=>t.key===key)
+  }
+  measureChoose(ent,w)
+  return ent
+ }
  const next={...ent,mask:null,pair:0,message:''}
  const c=ent.cut
  try{
@@ -6458,10 +6598,178 @@ function entControls(ent){
   (ent.message?'<div class="entError" role="status">'+esc(ent.message)+'</div>':'')
 }
 
+// Project a selected qubit in the joint density matrix of the cut.
+// Left-to-right labels are the most-to-least significant bits. Return
+// the unmeasured subsystem in that order for both outcomes and before.
+const measureBases={Z:['0','1'],X:['+','−'],Y:['+i','−i']}
+function measureOne(rho,index,basis){
+ const n=Math.log2(rho.length)
+ if(!Number.isInteger(index)||index<0||index>=n||n<2||n>entLimit)
+  throw Error('選んだ量子線のうち、測定する1本を指定してください。')
+ if(!Object.hasOwn(measureBases,basis))throw Error('測定基底を選び直してください。')
+ const bit=1<<(n-1-index),mask=(rho.length-1)^bit
+ const rest=entIndices(n,mask),before=entReduce(rho,mask)
+ // Each block is <v|ρ|v>. Basis coefficients for the bra are conjugated.
+ const outcomes=measureBases[basis].map(key=>{
+  const v=simKets[key]
+  const block=rest.map(i=>rest.map(j=>{
+   let x=0,y=0
+   for(let a=0;a<2;a++)for(let b=0;b<2;b++){
+    const [re,im]=rho[i+a*bit][j+b*bit]
+    const [u,w]=v[a],[s,t]=v[b]
+    const c=u*s+w*t,d=u*t-w*s
+    x+=c*re-d*im
+    y+=c*im+d*re
+   }
+   return [x,y]
+  }))
+  const p=block.reduce((s,row,i)=>s+row[i][0],0)
+  if(!Number.isFinite(p)||p< -1e-9)throw Error('測定確率を計算できません。')
+  // Avoid presenting a normalized state for a zero-probability branch.
+  if(p<1e-13)return {key,p:0,rho:null}
+  for(const row of block)for(const z of row){z[0]/=p;z[1]/=p}
+  simCheckBlock(block)
+  return {key,p,rho:block}
+ })
+ const total=outcomes[0].p+outcomes[1].p
+ if(Math.abs(total-1)>1e-8)throw Error('測定する状態が正規化されていません。')
+ for(const result of outcomes)result.p/=total
+ return {before,outcomes,split:entSplit(rho,bit)}
+}
+// Recover a pure state up to global phase from a stable column. Mixed
+// states must retain their density matrix, even if each diagonal looks simple.
+function measureKet(rho){
+ if(1-entPurity(rho)>=1e-10)return null
+ let k=0
+ for(let i=1;i<rho.length;i++)if(rho[i][i][0]>rho[k][k][0]+1e-13)k=i
+ const scale=Math.sqrt(rho[k][k][0])
+ return rho.map(row=>row[k].map(x=>x/scale))
+}
+function measureLocal(rho,index){
+ const n=Math.log2(rho.length),m=entReduce(rho,1<<(n-1-index))
+ return wireQuantumState([m[0][0],m[1][0],m[0][1],m[1][1]])
+}
+
+function measurementStart(n,index=n-1,basis='Z'){
+ return {index,basis,mask:null,focus:-1,draws:0,sampled:false}
+}
+function measureSettings(ent){
+ const {index,basis}=ent.measure
+ const pins=ent.cut.selected.map((w,i)=>simBtn('mWire:'+i,w.label,i===index)).join('')
+ const axes=['Z','X','Y'].map(a=>simBtn('mAxis:'+a,a,basis===a)).join('')
+ return '<div class="mSettings"><div class="simRow"><strong>測定する線</strong><div class="entPins">'+pins+'</div></div>'+
+  '<div class="simRow"><strong>測定基底</strong><div class="simSwitch">'+axes+'</div></div></div>'+
+  (ent.message?'<div class="entError" role="status">'+esc(ent.message)+'</div>':'')
+}
+function measureChoose(ent,w){
+ const i=ent.cut.selected.indexOf(w)
+ ent.message=i<0?'選択済みの文字をタップしてください。対象を増やすには「もつれに戻る」を押します。':''
+ if(i>=0)ent.measure=measurementStart(ent.cut.selected.length,i,ent.measure.basis)
+}
+function measureText(rho){
+ const v=measureKet(rho)
+ if(!v)return '混合状態'
+ const n=Math.log2(v.length),terms=v.filter(z=>simAbs2(z)>1e-24)
+ // Factor out a shared magnitude so the relative phase is easy to see.
+ const k=terms.length
+ if(k>1&&terms.every(z=>Math.abs(simAbs2(z)*k-1)<1e-11)){
+  const u=v.map(z=>z.map(x=>x*Math.sqrt(k)))
+  return '('+simKetLine(u,n)+')/'+rootText(k)
+ }
+ return simKetLine(v,n)
+}
+function mFormat(x){
+ return (Math.abs(x)<.00005?'0':String(+x.toFixed(4))).replace('-','−')
+}
+function measureBall(info,id){
+ const xyz=info.r.map(mFormat).join(', ')
+ return '<svg class="mBall" viewBox="24 17 252 252" role="img" aria-label="ブロッホ球 (X, Y, Z) = ('+xyz+')">'+
+  blochDrawing(info.r,blochCamera(),true,id)+'</svg>'
+}
+function measureLocalHTML(info,name,id){
+ const ket=wireKet(info),short=info.ket&&ket.length>5?'純粋状態':ket
+ return '<div class="mLocal"><span class="mName">'+name+'</span>'+measureBall(info,id)+
+  '<div class="mLocalText"><strong'+(short.length>5?' class="mFull"':'')+'>'+esc(short)+'</strong><small>純度 '+esc(entNumber(info.purity))+'</small></div></div>'
+}
+function measureJoint(analysis,labels,rho){
+ const {split}=analysis
+ const title={entangled:split.score>1-1e-9&&labels.length===2?'最大もつれ':'もつれあり',product:'独立',separable:'相関のみ',unknown:'判定保留'}[split.status]
+ const ket=measureText(rho)
+ const short=ket.length>18?'純粋状態':ket
+ return '<div class="mJoint">'+entNetwork(labels,analysis,true)+
+  '<div class="mVerdict '+split.status+'">'+title+'</div>'+
+  '<div class="mScore">'+esc(entNumber(split.score))+'<small> / '+split.max+'</small></div>'+
+  '<div class="entMeter"><i style="width:'+100*split.score/split.max+'%"></i></div>'+
+  '<div class="mKet">'+esc(short)+'</div></div>'
+}
+function measureColumn(item,col,names,ui){
+ const before=col===0,i=col-1,chosen=ui.focus===i
+ const tag=before?'測定前':'結果 '+i+'　|'+item.key+'⟩'
+ const pct=before?'比較の基準':item.p>0&&item.p<.0001?simPct(item.p):item.p<1&&item.p>.9999?'>99.99%':+(item.p*100).toFixed(2)+'%'
+ let body='<div class="mTop"><strong>'+tag+'</strong><span>'+esc(pct)+'</span></div>'
+ const single=names.length===1
+ if(!item.rho)body+='<div class="mNull">この結果は<br>起こりません</div>'
+ else{
+  if(!single)body+=measureJoint(item.analysis,names,item.rho)
+  body+=item.locals.map((s,j)=>measureLocalHTML(s,names[j],'ms'+col+'q'+j)).join('')
+  if(single)body+='<div class="mXYZ">'+item.locals[0].r.map((v,j)=>'<span>'+'XYZ'[j]+' <b>'+mFormat(v)+'</b></span>').join('')+'</div>'
+ }
+ const active=chosen?(ui.sampled?' mDrawn':' mFocus'):''
+ return '<button type="button" class="mColumn'+active+'" data-sim="mFocus:'+i+'" aria-pressed="'+chosen+'"'+(!item.rho?' disabled':'')+'>'+body+'</button>'
+}
+function measureReadout(item,names,ui){
+ const {rho,locals}=item
+ const title=ui.focus<0?'測定前':'結果 '+ui.focus
+ const single=names.length===1
+ const ket=measureText(rho)
+ const vectors=locals.map((s,i)=>'<tr><th>'+names[i]+'</th>'+s.r.map(x=>'<td>'+mFormat(x)+'</td>').join('')+
+  '<td>'+esc(wireKet(s))+'</td></tr>').join('')
+ const rows=rho.map((row,i)=>'<tr><th>|'+simBits(i,names.length)+'⟩</th>'+row.map(z=>'<td>'+esc(simComplex(z))+'</td>').join('')+'</tr>').join('')
+ const cols=rho.map((_,i)=>'<th>⟨'+simBits(i,names.length)+'|</th>').join('')
+ return '<details class="wireMatrix mDetails"><summary>'+title+' の状態と密度行列</summary>'+
+  '<p>列をタップして表示を切り替えます。量子線の順は '+names.join('・')+' です。</p>'+
+  (single?'':'<div class="mFormula">'+esc(ket)+'</div>')+
+  '<div class="mTable"><table><tr><th>線</th><th>X</th><th>Y</th><th>Z</th><th>状態</th></tr>'+vectors+'</table></div>'+
+  '<div class="mTable"><table><tr><th>ρ</th>'+cols+'</tr>'+rows+'</table></div></details>'
+}
+function measureReport(d,p,ent,opts){
+ const ui=ent.measure,labels=ent.cut.selected.map(w=>w.label)
+ const names=labels.filter((_,i)=>i!==ui.index),n=names.length,target=labels[ui.index]
+ const result=measureOne(entDensity(d,p,ent.cut,opts),ui.index,ui.basis)
+ ui.probabilities=result.outcomes.map(o=>o.p)
+ if(ui.focus>=0&&!ui.probabilities[ui.focus]){ui.focus=-1;ui.sampled=false}
+ const mask=ui.mask??1<<(n-1)
+ const items=[{rho:result.before},...result.outcomes]
+ for(const item of items)if(item.rho){
+  if(n>1)item.analysis=entAnalysis(item.rho,mask)
+  item.locals=names.map((_,i)=>measureLocal(item.rho,i))
+ }
+ const label=names.join('・')
+ const prior=result.split.status==='unknown'?'判定保留':esc(entNumber(result.split.score))
+ const header='<div class="simRow mTitle"><h3>'+target+' を '+ui.basis+' 基底で測定</h3>'+
+  simBtn('mDraw',icon('Play',14)+' 1回測定',null,'primary')+'</div>'
+ const notice=ui.sampled?'<b>'+ui.draws+' 回目　結果 '+ui.focus+'　|'+items[ui.focus+1].key+'⟩</b>':
+  ui.focus===-1?'毎回、同じ入力から測定します。列をタップして結果を選べます。':'結果 '+ui.focus+' の場合を表示中'
+ const repeat='<div class="mNotice" role="status">'+notice+(ui.draws||ui.focus>=0?simBtn('mReset',icon('RotateCcw',13)+' 戻す',null,'simLink'):'')+'</div>'
+ const choose=n>2?'<select id="mSplit" aria-label="残った線の分け方">'+entPartitions(n).map(m=>'<option value="'+m+'"'+(m===mask?' selected':'')+'>'+entSides(names,m)+'</option>').join('')+'</select>':''
+ const caption=n===1?label+' の状態':n===2?names.join(' と ')+' のもつれ':'残りの線のもつれ'
+ const intro='<div class="simRow mCompare"><strong>'+caption+'</strong>'+(choose||(n>1?'<small>対数ネガティビティ</small>':'<small>ブロッホ球と期待値</small>'))+'</div>'
+ const columns='<div class="mColumns'+(n===1?' mSingle':'')+'">'+items.map((it,col)=>measureColumn(it,col,names,ui)).join('')+'</div>'
+ const uncertain=items.some(it=>it.analysis?.split.status==='unknown')
+ const hint='<div class="mLesson"><strong>'+target+' と '+label+' の間のもつれ　'+prior+' → 0</strong>'+
+  '<p>結果を区別しない場合、'+label+' の状態は測定前と同じです。</p>'+
+  (uncertain?'<p>「判定保留」は、この混合状態の分離可能性を判定できない場合です。</p>':'')+'</div>'
+ const pairs=n>2?'<details class="wireMatrix mPairs"><summary>ペアごとのもつれを比較</summary>'+
+  '<p>緑の線はペアのもつれ、点線は相関のみ、紫の輪は全体のもつれです。表は対数ネガティビティを示します。</p>'+
+  '<div class="mTable"><table><tr><th>ペア</th><th>測定前</th><th>結果 0</th><th>結果 1</th></tr>'+
+  items[0].analysis.pairs.map(({i,j},k)=>'<tr><th>'+names[i]+names[j]+'</th>'+items.map(it=>'<td>'+(it.rho?esc(entNumber(it.analysis.pairs[k].score)):'—')+'</td>').join('')+'</tr>').join('')+'</table></div></details>':''
+ return header+repeat+intro+columns+hint+pairs+measureReadout(items[ui.focus+1],names,ui)
+}
+
 // SVG orthographic projection, with the camera moving independently of
 // the physical vector. The front and back arcs are split by depth.
 const blochCamera=()=>({azimuth:1.23,elevation:.58})
-function blochDrawing(r,cam,mini=false){
+function blochDrawing(r,cam,mini=false,gradientId){
  const {azimuth:a,elevation:b}=cam
  const sa=Math.sin(a),ca=Math.cos(a),sb=Math.sin(b),cb=Math.cos(b)
  const R=mini?108:95,ox=150,oy=143
@@ -6472,7 +6780,7 @@ function blochDrawing(r,cam,mini=false){
  const xy=p=>p[0].toFixed(2)+','+p[1].toFixed(2)
  const line=(p,q,stroke,width,extra='')=>path('M'+xy(p)+'L'+xy(q),width,stroke,extra)
  const center=[ox,oy],tip=project(r),grid=darkUI?'#8fa5e6':'#6981c3',axis=darkUI?'#bcc7ed':'#5f729d'
- const mint=darkUI?'#62edc2':'#007e69',rim=darkUI?'#223047':'#ffffff',id=mini?'peekGlow':'sphereGlow'
+ const mint=darkUI?'#62edc2':'#007e69',rim=darkUI?'#223047':'#ffffff',id=gradientId||(mini?'peekGlow':'sphereGlow')
  let back='',front=''
  function arc(fn){
   let p=project(fn(0))
@@ -6732,7 +7040,7 @@ function simChart(r,counts,all=false){
 function simBtn(cmd,text,on,cls=''){
  return '<button type="button" data-sim="'+cmd+'" class="'+cls+'"'+(on==null?'':' aria-pressed="'+on+'"')+'>'+text+'</button>'
 }
-function simPreview(d,p,highlight,pick,group){
+function simPreview(d,p,highlight,pick,group,measured){
  const pts=d.n.flatMap(n=>box(n)?[{x:n.x-boxWidth(n)/2,y:n.y},{x:n.x+boxWidth(n)/2,y:n.y}]:[n])
  const frame=bounds(pts.concat(g.e.flatMap(e=>e.k==='snake'?controls(e):[.25,.5,.75].map(t=>edgePoint(e,t)))))
  const wires=d.e.map(e=>wirePreview(d,e,group?.selected.some(k=>k.edgeId===e.i)?{id:e.i}:pick)).join('')
@@ -6744,7 +7052,7 @@ function simPreview(d,p,highlight,pick,group){
   return '<g class="simPort" role="button" tabindex="0" data-sim="port:'+id+'" aria-label="'+tag+' を'+(out?'入力':'出力')+'に変更" transform="translate('+n.x+' '+n.y+')">'+
    circle(0,0,31,'transparent','none')+circle(0,0,25,paper,color,3)+label(0,0,tag,ids.length>=10?15:18,color)+'</g>'
  }).join('')).join('')
- return '<svg aria-label="図式と入出力の位置" viewBox="'+[frame.x-52,frame.y-52,frame.w+104,frame.h+104].join(' ')+'">'+wires+parts+ports+(group?entMarks(group,frame):wireMark(d,pick,frame))+'</svg>'
+ return '<svg aria-label="図式と入出力の位置" viewBox="'+[frame.x-52,frame.y-52,frame.w+104,frame.h+104].join(' ')+'">'+wires+parts+ports+(group?entMarks(group,frame,measured):wireMark(d,pick,frame))+'</svg>'
 }
 function simRange(key,title,value,max=360){
  return '<label class="simRange"><span>'+title+'</span><input type="range" data-range="'+key+'" min="0" max="'+max+'" step="1" value="'+value*180+'"><output>'+fmt(value)+'</output></label>'
@@ -6787,11 +7095,12 @@ function simSettings(config,plan){
  const joint=config.joint?simParse(config.vector,2**qubits):null
  return {inputs:plan.inputs,mode:config.mode,states,joint,basis:config.basis}
 }
-function openSimulation(initialPick=null,initialGroup=null){
+function openSimulation(initialPick=null,initialGroup=null,measuring=false){
  if(!g.n.length&&g.s[0]===1&&!g.s[1]){
   dialog('図式を実行','<p>まずキャンバスにワイヤーやパーツを置いてください。例題集から図式を開くこともできます。</p>');return
  }
  let pick=initialPick,wireAxis=2,ent=initialGroup?entStart(initialGroup):null
+ if(measuring&&ent)ent.measure=measurementStart(initialGroup.length)
  const sphere=blochView()
  const original=g,auto=simPlan(g),phases=simPhaseList(g)
  const config=simConfig(g,auto)
@@ -6888,17 +7197,32 @@ function openSimulation(initialPick=null,initialGroup=null){
   if(ent){
    sphere.stop()
    try{entRefresh(d,plan,ent)}catch(err){ent=entStart();ent.message=err.message}
-   $('#simFigure').innerHTML=simPreview(d,plan,phase?.id,null,ent.cut)
-   $('#entControls').innerHTML=entControls(ent)
-   const n=ent.cut?.selected.length||0,details=probe.querySelector('details')?.open
+   const n=ent.cut?.selected.length||0,details=probe.querySelector('details:not(.mDetails):not(.mPairs)')?.open
+   if(ent.measure){
+    $('#simAnalysis').innerHTML=simBtn('mClose',icon('ArrowLeft',15)+' もつれに戻る')
+   }else if(n>=2&&n<=entLimit){
+    $('#simAnalysis').insertAdjacentHTML('beforeend',simBtn('mOpen',icon('Gauge',17)+' 1本を測定',null,'primary'))
+   }
+   $('#simFigure').innerHTML=simPreview(d,plan,phase?.id,null,ent.cut,ent.measure?.index)
+   $('#entControls').innerHTML=ent.measure?measureSettings(ent):entControls(ent)
    if(n<2){
     probe.innerHTML='<div class="entIntro">'+entIcon+'<h3>'+(n?'もう1本選んでください':'もつれを調べる')+'</h3>'+
      '<p>同じ時点の量子線を2〜6本選びます。図の線をタップすると、同時に選べる線にアルファベットが付きます。</p>'+
      simBtn('entOutputs','出力の量子線をまとめて選択',null,'primary')+'</div>'
    }else try{
-    probe.innerHTML=entReport(d,plan,ent,simSettings(config,plan))
-    if(details)probe.querySelector('details').open=true
-   }catch(err){probe.innerHTML=simStatus('この選択では判定できません',err.message)}
+    const opts=simSettings(config,plan)
+    if(ent.measure){
+     const open=['.mDetails','.mPairs'].filter(s=>probe.querySelector(s)?.open)
+     probe.innerHTML=measureReport(d,plan,ent,opts)
+     for(const s of open)if(probe.querySelector(s))probe.querySelector(s).open=true
+    }else{
+     probe.innerHTML=entReport(d,plan,ent,opts)
+     if(details)probe.querySelector('details').open=true
+    }
+   }catch(err){
+    if(ent.measure)ent.measure.probabilities=null
+    probe.innerHTML=simStatus('この選択では判定できません',err.message)
+   }
    return
   }
   $('#simFigure').innerHTML=d.n.length?simPreview(d,plan,phase?.id,pick):''
@@ -6956,6 +7280,7 @@ function openSimulation(initialPick=null,initialGroup=null){
  }
  panel.onchange=e=>{
   const el=e.target
+  if(el.id==='mSplit'&&ent?.measure){ent.measure.mask=+el.value;update();$('#mSplit')?.focus({preventScroll:true})}
   if(el.id==='entSplit'&&ent){ent.mask=+el.value;update();$('#entSplit')?.focus({preventScroll:true})}
   if(el.id==='simMode'){config.mode=el.value;resetInputs()}
   if(el.id==='simPoint'){phase=phases[+el.value];showPhases();update()}
@@ -6965,8 +7290,12 @@ function openSimulation(initialPick=null,initialGroup=null){
    if(trial){trial=null;showOut()}
   }
  }
+ const resetTrial=()=>{
+  if(ent?.measure)Object.assign(ent.measure,{focus:-1,sampled:false,draws:0})
+ }
  panel.oninput=e=>{
   const el=e.target
+  if(el.id==='simVector'||el.dataset.range)resetTrial()
   if(el.id==='simVector'){
    config.vector=el.value
    panel.querySelector('.entPresets').outerHTML=entPresetButtons(quantum().length,config.vector)
@@ -6983,7 +7312,22 @@ function openSimulation(initialPick=null,initialGroup=null){
   const button=e.target.closest('[data-sim]')
   if(!button)return
   const [cmd,id,k]=button.dataset.sim.split(':')
+  if(['choose','individual','joint','bell','preset','resetPhase'].includes(cmd))resetTrial()
   switch(cmd){
+  case 'mOpen':ent.measure=measurementStart(ent.cut.selected.length);ent.message='';update();break
+  case 'mClose':delete ent.measure;ent.message='';update();break
+  case 'mWire':measureChoose(ent,ent.cut.selected[+id]);update();break
+  case 'mAxis':resetTrial();ent.measure.basis=id;update();break
+  case 'mReset':resetTrial();update();break
+  case 'mFocus':
+   ent.measure.focus=+id;ent.measure.sampled=false;update();break
+  case 'mDraw':{
+   const trial=ent.measure
+   if(!trial.probabilities)return
+   trial.focus=simSample(trial.probabilities,1).indexOf(1)
+   trial.sampled=true;trial.draws++
+   update();break
+  }
   case 'entToggle':
    ent=ent?null:entStart(pick?[pick]:[]);pick=null;update();break
   case 'entAll':case 'entClear':case 'entOutputs':case 'pin':
@@ -8961,7 +9305,7 @@ try{
  validate(data.g);restore(data);snap=data.snap;degrees=data.degrees;speed=data.speed
 }catch{
  sample(railDemoIndex?8:0)
- if(demoName==='entanglement'){
+ if(demoName==='entanglement'||demoName==='measurement'){
   entDemo=true
   g=empty('3量子ビットのもつれ')
   for(const x of [-120,0,120])join(add('p',x,145),add('p',x,-145))
@@ -8979,9 +9323,10 @@ render()
 if(entDemo){
  const cfg=simConfig(g,simPlan(g))
  cfg.joint=true
- cfg.vector=entPreset('ghz',3)
+ const measuring=demoName==='measurement'
+ cfg.vector=entPreset(measuring?'w':'ghz',3)
  simMemory.set(g,cfg)
- openSimulation(null,g.e.map(e=>wirePick(g,e.i)))
+ openSimulation(null,g.e.map(e=>wirePick(g,e.i)),measuring)
 }
 
 </script>
