@@ -113,14 +113,13 @@ h2>svg{color:#52576d}
 #context span{padding:0 9px;font-size:13px;font-weight:600;gap:7px;color:#484c61}
 .count svg{color:var(--violet)}
 #context .danger:hover{color:#ec5759;background:#fff1f2}
-#scalar{left:var(--pad);bottom:calc(var(--pad) + 59px);border-radius:10px;font-size:12px}
-#scalar sup{margin-left:-7px}
+#scalar{left:var(--pad);bottom:calc(var(--pad) + 59px);border-radius:10px;font-size:12px;overflow:hidden;text-overflow:ellipsis}
 #toast,#tooltip{pointer-events:none;background:#292c40;color:#fff;border-radius:8px;box-shadow:0 3px 10px #24294413;white-space:nowrap;font-size:12px;padding:7px 11px;z-index:8}
 #toast{position:absolute;bottom:87px;opacity:0;transition:opacity .2s}
 #toast.show{opacity:1}
 #tooltip{position:fixed}
 #ghost{display:none;position:fixed;transform:translate(-50%,-50%) scale(1.4);pointer-events:none;z-index:10;filter:drop-shadow(0 2px 6px #3332)}
-#popup{position:fixed;z-index:5;padding:6px;border-radius:12px;box-shadow:0 8px 32px #1f204014,0 1px 4px #1f204007}
+#popup{position:fixed;z-index:5;max-height:calc(100dvh - 16px);overflow-y:auto;padding:6px;border-radius:12px;box-shadow:0 8px 32px #1f204014,0 1px 4px #1f204007}
 #popup button{width:100%;justify-content:start;font-size:13px;gap:12px;padding:0 13px}
 dialog{padding:0;width:min(430px,94vw);box-shadow:0 15px 65px #15173521;max-height:88dvh}
 dialog::backdrop{background:#191b3436;backdrop-filter:blur(2px)}
@@ -4693,9 +4692,63 @@ function render(){
  sc.innerHTML=icon('Sigma',16)+' 係数 '+scalarText()
  draw()
 }
-function scalarText(){
- const [v,a]=g.s
- return (+v.toPrecision(6))+(a&&v?' e<sup>i('+fmt(a)+')</sup>':'')
+// Recover short fractions from the stored magnitude, allowing only floating
+// point round-off. In particular a typed 0.707107 is not 1/√2.
+function scalarRatio(value){
+ if(!Number.isFinite(value)||value<=0)return
+ let x=value,p=0,q=1,r=1,s=0
+ for(;;){
+  const k=Math.floor(x),num=k*r+p,den=k*s+q
+  if(num>1e6||den>1e6||!Number.isFinite(k))return
+  if(num&&Math.abs(value-num/den)<=32*Number.EPSILON*value)return [num,den]
+  if(k===x)return
+  p=r;q=s;r=num;s=den;x=1/(x-k)
+ }
+}
+function rootText(n){
+ let factor=1
+ for(let i=2;i*i<=n;i++)while(n%(i*i)===0){factor*=i;n/=i*i}
+ return n===1?String(factor):(factor===1?'':factor)+'√'+n
+}
+function exactMagnitude(v){
+ if(Number.isSafeInteger(v))return String(v)
+ const ratio=scalarRatio(v)
+ if(ratio)return ratio[1]===1?String(ratio[0]):ratio.join('/')
+ const square=scalarRatio(v*v)
+ if(square){
+  const [top,bottom]=square.map(rootText)
+  if(bottom==='1')return top
+  return top+'/'+(bottom.indexOf('√')>0?'('+bottom+')':bottom)
+ }
+ // Many successive cuts can push the squared denominator above the limit.
+ const over=scalarRatio(v*Math.SQRT2)
+ if(over&&over[0]%2)return over[0]+'/'+(over[1]===1?'√2':'('+over[1]+'√2)')
+ const times=scalarRatio(v/Math.SQRT2)
+ if(times)return (times[0]===1?'':times[0])+'√2'+(times[1]===1?'':'/'+times[1])
+}
+function readMagnitude(text){
+ const invalid=()=>{throw Error('絶対値は 0 以上の数、分数、または 1/√2 のような式で入力してください。')}
+ // Accept the same positive radical factors that the formatter generates.
+ const parts=text.normalize('NFKC').toLowerCase().replace(/\s/g,'').replace(/sqrt\((\d+)\)/g,'√$1').replaceAll('sqrt','√').split('/')
+ if(parts.length>2||text.length>100)invalid()
+ const values=parts.map(term=>{
+  const body=term.replace(/^\(([^()]+)\)$/,'$1')
+  const root=body.match(/^(?:(\d+)\*?)?√(\d+)$/)
+  if(root)return Number(root[1]||1)*Math.sqrt(Number(root[2]))
+  if(!/^\+?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/.test(body))invalid()
+  return Number(body)
+ })
+ const value=values[0]/(values[1]??1)
+ if(!values.every(Number.isFinite)||!Number.isFinite(value))invalid()
+ return value
+}
+function scalarText([v,a]=g.s){
+ if(!v)return '0'
+ const exact=exactMagnitude(v),magnitude=exact??String(+v.toPrecision(10))
+ const angle=fmt(a),phase=norm(a),shownPhase=parsePhase(angle)
+ const approx=exact===undefined||!Number.isFinite(shownPhase)||Math.abs(shownPhase-phase)>1e-13
+ const result=phase?(magnitude==='1'?'':magnitude+' · ')+'exp(i·'+angle+')':magnitude
+ return (approx?'≈ ':'')+result
 }
 function renderRules(){
  let seq=target(),list=matches(),r=rules[active],v=variant
@@ -4745,7 +4798,8 @@ function menu(anchor,items) {
  popup.innerHTML=items.map(([act,ic,label])=>`<button data-action="${act}">${icon(ic,17)}${label}</button>`).join('')
  popup.hidden=false
  popup.style.left=clamp(box.right-popup.offsetWidth,10,innerWidth-popup.offsetWidth-10)+'px'
- popup.style.top=(box.bottom+popup.offsetHeight+15>innerHeight?box.top-popup.offsetHeight-9:box.bottom+9)+'px'
+ const top=box.bottom+popup.offsetHeight+15>innerHeight?box.top-popup.offsetHeight-9:box.bottom+9
+ popup.style.top=clamp(top,8,innerHeight-popup.offsetHeight-8)+'px'
 }
 function dialog(title,content,submit,ok='適用'){
  modal.innerHTML=`<form><div class="heading"><h2>${title}</h2>${btn('cancel','X','閉じる')}</div>${content}<div id="error"></div>${submit?`<div class="row foot"><button type="button" data-action="cancel">キャンセル</button><button type="submit" class="primary">${ok}</button></div>`:''}</form>`
@@ -4852,8 +4906,8 @@ function help(){
  <p>スパイダーをダブルクリックして位相を編集。位相は 2π 周期で、0 だけを既定で省略します。パーツ欄の rad / ° で図全体の単位を切り替えます。整数・分数の π 表記に合わない数値は丸めて表示します。</p>
  <h3>4　ボックスと量子線</h3><p>左の「ボックス」から配置し、ダブルクリックで種類や端子数を設定します。下が入力、上が出力です。丸い端を同じ線種の端に重ねて接続します。単線は1ビットの添字、二重線は共役側と元の側の2本分です。測定 M と符号化 E の基底は緑が Z、赤が X です。</p><p>一般のボックスでは等長性などを仮定できます。名前が同じで同じ性質を指定したものを同一視します。転置は ᵀ、共役は *、随伴は † です。反転で Sure の性質が保たれるとは限りません。ノイズは破棄を反転した非正規化の状態です。</p><p>「結果の和」で全結果または特定の結果を選べます。テストの和なら右のルールで破棄に変換できます。「二重線の展開」は図全体に作用します。既に展開した単線を再び二重化する場合は範囲を確認してください。</p><p>位相には α・β・γ・θ・φ の線形式を使えます。「検算」で数値を代入できます。</p>
  <h3>5　教科書と応用</h3><p>「教科書」では章別の図を選び、左側の条件から測定結果・基底を変更できます。条件を変えるとその例題を組み直します。元に戻す操作で以前の編集に戻れます。「操作」から選択した図の置換や正規化ができます。一般のボックスには行列を入力できます。暗い環境ではヘッダーの月を押してください。</p>
- <h3>6　係数と再生</h3><p>「検算」では各端点に 0 と 1 を割り当てた値を一覧できます。直前の変形と値が一致するかも確かめられます。端点は単線換算で12個までです。計算が大きくなりすぎる場合は先に図を簡約してください。</p><p>正規化した H と非正規化のスパイダーを使い、変形で生じた係数を左下に表示します。係数を押すと編集できます。閉じた図式は順に簡約して数に変換できます。図は下から上へ読みます。</p>
- <p>Space + ドラッグで移動、ホイールでズーム、F で全体表示。Ctrl / ⌘ + Z で元に戻す、Shift を加えてやり直し。右下で再生速度の変更や直前の変化の再生ができます。保存メニューから図の書き出し・読込ができます。図式と量子回路の SVG は背景透過で保存されます。明るい背景に貼る場合はライトモード、暗い背景にはダークモードでの保存がおすすめです。</p><h3>7　量子回路への変換</h3><p>上部の「量子回路」で、選択に関係なく図全体を変換します。原図の入力と出力を左から番号付けし、回路では時間が左から右に進みます。ゲートを選ぶと作用を確認できます。入出力のない補助線、測定結果の選別、係数が必要な場合はそれらも表示されます。回路上の二重線は古典ビットです。</p><p>「回路を編集」で変換結果を縦向きの図として開きます。元に戻すと元の図に戻れます。標準命令で表せる場合は OpenQASM 3 形式を保存できます。全体の係数の絶対値はプログラムのコメントに記録します。</p></div>`) 
+ <h3>6　係数と再生</h3><p>「検算」では各端点に 0 と 1 を割り当てた値を一覧できます。直前の変形と値が一致するかも確かめられます。端点は単線換算で12個までです。計算が大きくなりすぎる場合は先に図を簡約してください。</p><p>正規化した H と非正規化のスパイダーを使い、変形で生じた係数を左下に表示します。係数を押すと編集できます。分数や平方根で表せるものは 1/√2 のように表示し、近似値には ≈ を付けます。閉じた図式は順に簡約して数に変換できます。図は下から上へ読みます。</p>
+ <p>Space + ドラッグで移動、ホイールでズーム、F で全体表示。Ctrl / ⌘ + Z で元に戻す、Shift を加えてやり直し。右下で再生速度の変更や直前の変化の再生ができます。保存メニューから図の書き出し・読込ができます。図式と量子回路の SVG は背景透過で、通常は全体の係数を省きます。「係数付き SVG」を選ぶと、その回だけ係数も保存されます。スパイダーの位相や計算結果には影響しません。明るい背景に貼る場合はライトモード、暗い背景にはダークモードでの保存がおすすめです。</p><h3>7　量子回路への変換</h3><p>上部の「量子回路」で、選択に関係なく図全体を変換します。原図の入力と出力を左から番号付けし、回路では時間が左から右に進みます。ゲートを選ぶと作用を確認できます。入出力のない補助線、測定結果の選別、係数が必要な場合はそれらも表示されます。回路上の二重線は古典ビットです。</p><p>「回路を編集」で変換結果を縦向きの図として開きます。元に戻すと元の図に戻れます。標準命令で表せる場合は OpenQASM 3 形式を保存できます。全体の係数の絶対値はプログラムのコメントに記録します。</p></div>`)
 }
 function download(data,mime,suffix){
  const url=URL.createObjectURL(new Blob([data],{type:mime})),a=document.createElement('a')
@@ -4865,7 +4919,7 @@ function cutWireGaps(art,gaps,[x,y,w,h]){
  const area=`x="${x}" y="${y}" width="${w}" height="${h}"`
  return `<defs><mask id="wireGaps" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="white"/>${gaps}</mask></defs><g mask="url(#wireGaps)">${art}</g>`
 }
-function diagramSVG(){
+function diagramSVG(withScalar=false){
  // Export the committed geometry, independent of the current animation,
  // zoom, selection, hit targets and unfinished drag.
  let wires='',gaps='',parts=''
@@ -4885,9 +4939,9 @@ function diagramSVG(){
  measure.innerHTML=wires+parts
  canvas.append(measure)
  try{
-  if(g.s[0]!==1||g.s[1]){
+  if(withScalar){
    const {x,y,width}=measure.getBBox()
-   const factor=label(x+width/2,y-23,scalarText().replace(/<[^>]*>/g,''),14,ink)
+   const factor=label(x+width/2,y-23,esc(scalarText()),14,ink)
    parts+=factor
    measure.insertAdjacentHTML('beforeend',factor)
   }
@@ -4896,8 +4950,9 @@ function diagramSVG(){
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${bounds.join(' ')}" font-family="Arial,sans-serif">${cutWireGaps(wires,gaps,bounds)}${parts}</svg>`
  }finally{measure.remove()}
 }
-function exportSVG(){
- download(diagramSVG(),'image/svg+xml','svg')
+function exportSVG(withScalar=false){
+ if(!withScalar&&!g.n.length){toast('図が空です。係数だけを保存するには「係数付き SVG」を選んでください。');return}
+ download(diagramSVG(withScalar),'image/svg+xml',withScalar?'scalar.svg':'svg')
 }
 
 let boxPalette=false
@@ -5789,8 +5844,7 @@ function resynthesise(source,c,boundary){
 
 let shownCircuit
 function circuitFactor(c){
- const [r,a]=c.s
- return (+r.toPrecision(7))+(r&&a?' · exp(i·'+fmt(a)+')':'')
+ return scalarText(c.s)
 }
 function circuitInfo(n){
  const op=n.op,k=kets.indexOf(op),b=n.basis==='r'?'X':'Z'
@@ -5856,7 +5910,7 @@ function prepareCircuitUI(c){
  c.bits=b
  c.order=c.ops.slice().sort((x,y)=>x.col-y.col||Math.min(...x.lanes)-Math.min(...y.lanes))
 }
-function circuitSVG(c,exporting=false){
+function circuitSVG(c,exporting=false,withScalar=false){
  const dark=darkUI,panel=dark?'#151a27':'#f8f9fd',fg=dark?'#dee5fb':'#343951',sub=dark?'#abb5d0':'#596380'
  const accent=dark?'#baabff':'#6943de',wireColor=dark?'#8c9ab9':'#77829f'
  const w=Math.max(360,212+c.depth*106),h=Math.max(128,60+c.tracks.length*66)
@@ -5879,7 +5933,7 @@ function circuitSVG(c,exporting=false){
   for(const r of t.classical?[-2.1,2.1]:[0])lines+=path('M'+a+' '+(v+r)+'H'+b,t.classical?1.3:1.9,wireColor)
   if(t.output)lines+=path('M'+(b-6)+' '+(v-5)+'l6 5 -6 5',1.8,wireColor)
  }
- if(!c.tracks.length)lines+=tx(w/2,h/2,'スカラー  '+circuitFactor(c),16)
+ if(!c.tracks.length&&(!exporting||withScalar))lines+=tx(w/2,h/2,'スカラー  '+circuitFactor(c),16)
  for(const [j,o] of c.order.entries()){
   const {ins,outs,lanes,n,info}=o,u=x(o.col+1),v=lanes.map(y),top=Math.min(...v),bottom=Math.max(...v)
   const [title,caption,,family]=info
@@ -5921,7 +5975,7 @@ function circuitSVG(c,exporting=false){
   gates+='<g'+attr+'><title>'+esc(caption)+'</title>'+halo+body+'</g>'
  }
  const pad=exporting?52:0
- const title=c.name+'　× '+circuitFactor(c)
+ const title=c.name+(withScalar&&c.tracks.length?'　× '+circuitFactor(c):'')
  const header=exporting?tx(w/2,25,title,Math.min(15,(w-20)/title.length)):''
  const background=exporting?'':'<rect width="100%" height="100%" fill="'+panel+'"/>'
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+(h+pad)+'" width="'+w+'" height="'+(h+pad)+'" font-family="Arial, sans-serif" aria-label="量子回路図">'+background+header+'<g transform="translate(0 '+pad+')">'+marks+cutWireGaps(lines,gaps,[0,0,w,h])+gates+'</g></svg>'
@@ -5971,7 +6025,9 @@ function showCircuit(c){
  const zoomButtons='<div class="cZoom">'+btn('czoom:minus','Minus','回路を縮小','',false,15)+btn('czoom:fit','Maximize','回路全体を表示','',false,14)+btn('czoom:plus','Plus','回路を拡大','',false,15)+'</div>'
  const scroll='<section class="cResult"><h3>量子回路 '+icon('ArrowRight',16)+'<span>時間の向き</span>'+zoomButtons+'</h3><div id="cScroll">'+circuitSVG(c)+'</div></section>'
  const qasm=circuitQasm(c)
- const footer='<div class="cFoot"><button class="cSave" data-action="csvg" title="背景透過で SVG を保存">'+icon('Download',16)+'SVG 保存</button>'+(qasm?'<button class="cSave" data-action="cqasm">'+icon('FileDown',16)+'OpenQASM</button>':'')+'<div class="space"></div><button class="primary" data-action="capply">'+icon('Pencil',16)+'回路を編集</button></div>'
+ const svgButtons='<button class="cSave" data-action="csvg" title="背景透過で SVG を保存">'+icon('Download',16)+'SVG 保存</button>'+
+  '<button class="cSave" data-action="csvg:scalar" title="係数付き SVG を保存（背景透過）">'+icon('Sigma',16)+'係数付き SVG</button>'
+ const footer='<div class="cFoot">'+svgButtons+(qasm?'<button class="cSave" data-action="cqasm">'+icon('FileDown',16)+'OpenQASM</button>':'')+'<div class="space"></div><button class="primary" data-action="capply">'+icon('Pencil',16)+'回路を編集</button></div>'
  dialog('量子回路','<div class="circuitPanel"><div class="cTitle"><strong>'+esc(c.name)+'</strong>'+buttons+'</div>'+metrics+'<div class="cGrid">'+source+scroll+'</div><div class="cDetail">'+(c.ops.length?controls:'')+'<div id="cDescription"></div></div>'+note+footer+'</div>')
  modal.scrollTop=0;sizeCircuit();showCircuitStep(c.step)
 }
@@ -6015,7 +6071,7 @@ function circuitAction(a,arg){
  case 'cstep':showCircuitStep(+arg);break
  case 'czoom':sizeCircuit(arg);return
  case 'cprev':case 'cnext':showCircuitStep(c.step+(a==='cprev'?-1:1));break
- case 'csvg':download(circuitSVG(c,true),'image/svg+xml','circuit.svg');break
+ case 'csvg':download(circuitSVG(c,true,arg==='scalar'),'image/svg+xml',arg==='scalar'?'circuit.scalar.svg':'circuit.svg');break
  case 'cqasm':download(circuitQasm(c),'text/plain','qasm');break
  case 'capply':{
   modal.close()
@@ -6868,9 +6924,9 @@ function action(act,button) {
   change('新規作成',()=>{g=empty('無題の図式');sel=[];active=boxPalette?'bend':'fuse';variant=0;tool='select';fit(1)})
   main.classList.remove('left','right');toast('新しい図式を作成しました');break
  case 'rename':dialog('図式の名前',field('名前','name',g.name,'required maxlength="64"'),d=>{g.name=d.get('name').trim()||'無題の図式';saveLocal();render()});modal.querySelector('input').select();break
- case 'save':menu(button,[['json','FileJson','図式を保存（JSON）'],['svg','Image','画像を保存（SVG・背景透過）'],['load','FolderOpen','図式を開く（JSON）'],['scalar','Sigma','係数を編集'],['double','Layers','図全体を二重化']]);break
+ case 'save':menu(button,[['json','FileJson','図式を保存（JSON）'],['svg','Image','SVG を保存（背景透過）'],['svg:scalar','Sigma','係数付き SVG を保存'],['load','FolderOpen','図式を開く（JSON）'],['scalar','Sigma','係数を編集'],['double','Layers','図全体を二重化']]);break
  case 'json':download(JSON.stringify({diagram:g,degrees},null,2),'application/json','json');break
- case 'svg':exportSVG();break
+ case 'svg':exportSVG(arg==='scalar');break
  case 'load':$('#file').click();break
  case 'value':showValue();break
  case 'help':help();break
@@ -6907,10 +6963,16 @@ function action(act,button) {
  case 'flip':flip(arg);break
  case 'duplicate':duplicate();break
  case 'delete':erase([...sel]);break
- case 'scalar':
-  dialog('図全体の係数',field('絶対値','value',g.s[0],'required type="number" step="any" min="0"')+phaseField(g.s[1],'偏角')+'<p>図に掛ける複素数の係数です。確率そのものではありません。第6章の二重化では絶対値の2乗になります。</p>',d=>{
-   const a=readAngle(d,g.s[1]);change('係数',()=>{g.s=[+d.get('value'),a]})
+ case 'scalar':{
+  const initial=exactMagnitude(g.s[0])??String(g.s[0])
+  dialog('図全体の係数',field('絶対値','value',initial,'required maxlength="100" autocomplete="off"')+
+   '<p>分数や平方根も使えます。例　1/2、1/√2、2√2、1/sqrt(2)</p>'+phaseField(g.s[1],'偏角')+
+   '<p>図全体に掛ける複素数です。第6章の二重化では絶対値の2乗になります。</p>',d=>{
+   const a=readAngle(d,g.s[1]),text=d.get('value')
+   const v=text===initial?g.s[0]:readMagnitude(text)
+   change('係数',()=>{g.s=[v,a]})
   });break
+ }
  }
 }
 $('#file').onchange=async e=>{
