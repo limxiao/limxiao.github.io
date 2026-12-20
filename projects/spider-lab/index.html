@@ -676,7 +676,8 @@ header #simulate svg,.simActions svg{fill:currentColor}
 #wirePeek svg:last-child{color:var(--accent)}
 #simHint strong{display:block;font-size:12px;color:var(--accent);margin-bottom:2px;font-weight:600}
 .simWire{cursor:pointer;touch-action:manipulation}
-.simWire:hover .wireHit,.simWire:focus-visible .wireHit{stroke:var(--violet);stroke-width:10;opacity:.15}
+.simWire:focus-visible .wireHit{stroke:var(--violet);opacity:.15}
+@media(hover:hover){.simWire:hover .wireHit{stroke:var(--violet);opacity:.1}}
 #wireInspect{display:flex;flex-direction:column;scroll-margin-top:56px;align-self:start;width:100%;padding:14px 18px 16px;overflow:hidden}
 .probeTitle{flex-wrap:wrap;gap:3px 8px}
 .probeLocation{display:flex;align-items:center;font-size:13px;color:var(--secondary);gap:8px;overflow-wrap:anywhere;line-height:1.5;margin:3px 0 12px}
@@ -750,6 +751,96 @@ header #simulate svg,.simActions svg{fill:currentColor}
 #simPanel .wireXYZ button[aria-pressed=true]{border-color:var(--border-accent);background:var(--tint)}
 #simPanel .wireXYZ small{display:block;text-align:center;margin-bottom:6px;font-size:11px}
 @media(max-width:730px){#simPanel .wireXYZ button{font-size:12px}.wireHelp{font-size:10px}}
+
+#context [data-action=entangle],#simAnalysis button,.entPresets button{background:var(--tint);color:var(--accent);gap:5px}
+#context [data-action=entangle]{font-size:12px}
+#context:has([data-action=entangle]) .count,#context:has([data-action=entangle]) .count+i{display:none}
+#simPanel #simAnalysis button{padding:0 13px;gap:7px;font-size:13px;border:1px solid var(--border-accent)}
+#simPanel #simAnalysis button:hover,#context [data-action=entangle]:hover{background:var(--active)}
+#simPanel .simTop{margin-bottom:11px}
+#entControls{margin-top:4px;color:var(--secondary);font-size:13px}
+.entPins,.entPairs,.entPresets,.entLegend,.entCells{display:flex;flex-wrap:wrap;gap:6px}
+.entPin{cursor:pointer;touch-action:manipulation}
+.entPin:hover circle{stroke:var(--accent);stroke-width:3}
+#simPanel .entPins button:not(.simLink),#simPanel .entPairs button{min-width:38px;border:1px solid var(--line);background:var(--surface);height:35px;color:var(--secondary)}
+#simPanel .entPins button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+#simPanel .entPins button:hover,#simPanel .entPairs button:hover{border-color:var(--border-accent)}
+#simPanel .entPresets{gap:4px}
+#simPanel .entPresets button{padding:0 7px;font-size:12px;height:32px}
+.entError{padding:7px 9px;font-size:12px;color:var(--warn);background:var(--surface);border-radius:8px}
+.entIntro{padding:50px 6% 46px;text-align:center}
+.entIntro>svg{width:46px;height:46px;color:var(--accent)}
+#simPanel .entIntro h3{font-size:18px}
+#simPanel .entIntro p{margin:10px auto 22px;max-width:300px;font-size:13px}
+#simPanel .entIntro .primary{max-width:248px;margin:auto;height:40px}
+#simPanel .entHeading{flex-wrap:wrap;gap:2px 9px}
+#simPanel .entHeading h3{font-size:17px}
+#simPanel .entHeading small{font-variant-numeric:tabular-nums}
+.entGraph{margin-top:7px;padding:7px 0 8px;display:flex;align-items:center;flex-direction:column;background:var(--sub);border-radius:12px}
+.entGraph svg{display:block;width:100%;max-height:clamp(138px,21dvh,188px)}
+.entLegend{justify-content:center;gap:4px 13px;font-size:11px;font-weight:600;color:var(--secondary);padding:4px 6px 0}
+.entLegend span,.entMeasurements,.entScore,.entPairs button,.entCells{font-variant-numeric:tabular-nums}
+.entLegend span{display:inline-flex;gap:5px;align-items:center}
+.entLegend .ring:before,.entLegend .link:before,.entLegend .dots:before,.entPairs button:before{content:"";display:inline-block}
+.entLegend .ring:before{border:2px solid var(--bar);border-radius:50%;width:12px;height:8px}
+.entLegend .link:before{border-top:4px solid var(--trial);width:19px;border-radius:2px}
+.entLegend .dots:before{border-top:3px dotted var(--warn);width:19px}
+#simPanel .entNote{margin:9px 0;color:var(--secondary);font-size:13px}
+.entScore{padding:9px 13px 13px;background:var(--sub);border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+.entScore .simRow{flex-wrap:wrap;gap:3px}
+#simPanel .entScore select{padding:5px 9px;font-weight:650}
+.entBadge{font-size:12px;font-weight:600;color:var(--secondary)}
+.entBadge.entangled{color:var(--ok)}
+.entBadge.unknown,#simPanel .entUnknown{color:var(--warn)}
+.entScore span{font-size:12px;color:var(--muted)}
+#entValue{font-size:18px;color:var(--ink)}
+.entMeter{height:7px;background:var(--line);border-radius:8px;overflow:hidden}
+.entMeter i{display:block;height:100%;background:var(--trial);border-radius:8px}
+.entPairs{max-height:90px;overflow:auto;margin-bottom:9px;padding:2px 0}
+#simPanel .entPairs button{height:32px;gap:6px;padding:0 9px;font-size:12px}
+.entPairs button b{font-weight:500}
+.entPairs button:before{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.entPairs button.pair-entangled:before{background:var(--trial)}
+.entPairs button.pair-separable:before{background:var(--warn)}
+#simPanel .entPairs button[aria-pressed=true]{background:var(--active);color:var(--accent);border-color:var(--border-accent)}
+.entMeasurements{padding:3px 0 10px}
+.entMeasurements .simRow{flex-wrap:wrap;gap:6px}
+.entCells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0}
+.entCell{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:8px;overflow:hidden;background:var(--sub);border:1px solid var(--line);padding:4px 1px}
+.entCell i{position:absolute;inset:0;background:var(--bar);opacity:.15}
+.entCell span{font:12px/1.5 ui-monospace,monospace;color:var(--secondary)}
+.entCell strong{font-size:13px}
+.entCell>*{z-index:1}
+.entCell i{z-index:0}
+@media(max-width:935px){
+ #simPanel .entHeading h3{font-size:16px}
+ #simPanel .entCells strong{font-size:12px}
+ .entScore{padding:8px}
+ .entMeasurements .simRow strong{font-size:13px}
+ .entLegend{font-size:10px}
+}
+@media(max-width:740px){
+ #context:has([data-action=entangle]) button{min-width:28px;padding:0 5px}
+ #context [data-action=entangle] svg{display:none}
+ #simPanel #simAnalysis button{height:33px;font-size:12px;padding-inline:8px}
+ .entIntro{padding:20px 6px}
+ .entGraph svg{max-height:140px}
+ #simPanel .entNote{font-size:12px}
+ .entCell strong{font-size:11px!important}
+ #simPanel .entScore .simRow{flex-wrap:wrap}
+ #simPanel .entPins button:not(.simLink){min-width:32px;padding:0 7px}
+ .entCells{gap:3px}
+}
+@media(max-width:400px){
+ #context:has([data-action=entangle]) button{padding-inline:4px;min-width:26px;font-size:11px}
+ #context:has([data-action=entangle]) i{margin:0 2px}
+ #context:has([data-action=entangle]) svg{width:17px}
+ .entLegend{gap:4px 8px}
+ #simPanel .entPresets button{padding:0 6px;font-size:11px}
+}
+.entLink{cursor:pointer;touch-action:manipulation}
+.entLink:hover path:last-of-type{stroke:var(--trial);opacity:.12}
+#simPanel .entPresets button[aria-pressed=true]{background:var(--accent);color:var(--surface)}
 .notebook-link{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;padding:12px 14px;margin-bottom:12px;border:1px solid var(--border-accent);color:var(--accent);background:var(--active);border-radius:10px;font-weight:600;text-decoration:none}
 .notebook-link span{font-size:12px}.notebook-link:hover,.notebook-link:focus-visible{text-decoration:underline}
 </style>
@@ -4872,7 +4963,7 @@ const priorNode=i=>node(i,pre.g)
 // A direct link to the practice diagram never replaces the main workspace.
 const demoName=new URLSearchParams(location.search).get('demo')
 const railDemoIndex=new Map([['yanking',3],['box-yanking',5],['connect',6],['rail-color',7]]).get(demoName)
-const storageKey=railDemoIndex||demoName==='wire'?'spiderlab2-'+demoName:'spiderlab2'
+const storageKey=railDemoIndex||demoName==='wire'||demoName==='entanglement'?'spiderlab2-'+demoName:'spiderlab2'
 function saveLocal(){
  try{localStorage.setItem(storageKey,JSON.stringify({...snapshot(),degrees,snap,speed}))}catch{}
 }
@@ -4941,7 +5032,8 @@ function render(){
  let message=tool==='wire'?'始点と終点を選択':tool==='erase'?'クリックして削除':tool==='pan'?'ドラッグで移動':''
  ctx.innerHTML=message?`<span>${message}</span>${btn('tool:select','X','終了')}`:
  `<span class="count">${icon('CheckCircle2',17)}${count}個を選択中</span><i></i>`+
- (e?'<button data-action="midpoint" aria-pressed="'+!!e.pin+'" aria-label="'+(e.pin?'中点を隠す':'中点を表示したままにする')+'">'+icon('Eye',16)+(e.pin?'中点を隠す':'中点を固定')+'</button>':'')+
+ (e?'<button data-action="entangle" aria-label="もつれを調べる">'+entIcon+'もつれ</button>':'')+
+ (e&&count===1?'<button data-action="midpoint" aria-pressed="'+!!e.pin+'" aria-label="'+(e.pin?'中点を隠す':'中点を表示したままにする')+'">'+icon('Eye',16)+(e.pin?'中点を隠す':'中点を固定')+'</button>':'')+
  (ns.length||e||selectedBox()?btn('edit','SlidersHorizontal',e?'ワイヤーを調整':selectedBox()?'ボックスを編集':'位相・色を編集'):'')+
  btn('duplicate','Copy','複製 (Ctrl+D)')+btn('more','Ellipsis','その他の操作')+btn('delete','Trash2','削除 (Delete)','danger')+'<i></i>'+btn('clear','X','選択を解除 (Esc)')
  const sc=$('#scalar')
@@ -5163,7 +5255,7 @@ function help(){
  <p>スパイダーをダブルクリックして位相を編集。位相は 2π 周期で、0 だけを既定で省略します。パーツ欄の rad / ° で図全体の単位を切り替えます。整数・分数の π 表記に合わない数値は丸めて表示します。</p>
  <h3>4　ボックスと量子線</h3><p>左の「ボックス」から配置し、ダブルクリックで種類や端子数を設定します。下が入力、上が出力です。丸い端を同じ線種の端に重ねて接続します。単線は1ビットの添字、二重線は共役側と元の側の2本分です。測定 M と符号化 E の基底は緑が Z、赤が X です。</p><p>一般のボックスでは等長性などを仮定できます。名前が同じで同じ性質を指定したものを同一視します。転置は ᵀ、共役は *、随伴は † です。反転で Sure の性質が保たれるとは限りません。ノイズは破棄を反転した非正規化の状態です。</p><p>「結果の和」で全結果または特定の結果を選べます。テストの和なら右のルールで破棄に変換できます。「二重線の展開」は図全体に作用します。既に展開した単線を再び二重化する場合は範囲を確認してください。</p><p>位相には α・β・γ・θ・φ の線形式を使えます。「検算」で数値を代入できます。</p>
  <h3>5　教科書と応用</h3><p>「教科書」では章別の図を選び、左側の条件から測定結果・基底を変更できます。条件を変えるとその例題を組み直します。元に戻す操作で以前の編集に戻れます。「操作」から選択した図の置換や正規化ができます。一般のボックスには行列を入力できます。暗い環境ではヘッダーの月を押してください。</p>
- <h3>ワイヤーの途中を見る</h3><p>選択ツールでワイヤーをタップすると、その位置の状態が下に出ます。表示をタップするとブロッホ球を開けます。「実行」の図でもワイヤーを直接選べます。点線より下の図式を入力から計算し、選んだ1本の状態を表示します。上下に時間の順序がない接続線では表示できません。ブロッホ球はドラッグで回転でき、球面が純粋状態、中心が最大混合状態です。古典線では 0 と 1 の確率を表示します。</p><h3>図式を実行する</h3><p>上部の「実行」から、各入力を選ぶと出力と測定確率が更新されます。入出力は左から数えます。下から上へ読んだ向きが意図と違うときは、実行画面の端点をタップして入出力を入れ替えます。出力状態は Z 基底で表示し、測定の基底は Z・X・Y から選べます。測定回数を選んで「測定」を押すと、同じ状態を繰り返し用意した場合の結果を抽選します。元の図式は変わりません。</p><h3>6　係数と再生</h3><p>「検算」では各端点に 0 と 1 を割り当てた値を一覧できます。直前の変形と値が一致するかも確かめられます。端点は単線換算で12個までです。計算が大きくなりすぎる場合は先に図を簡約してください。</p><p>正規化した H と非正規化のスパイダーを使い、変形で生じた係数を左下に表示します。係数を押すと編集できます。分数や平方根で表せるものは 1/√2 のように表示し、近似値には ≈ を付けます。閉じた図式は順に簡約して数に変換できます。図は下から上へ読みます。</p>
+ <h3>もつれを調べる</h3><p>ワイヤーを選んで下部の「もつれ」を押すか、「実行」→「もつれを調べる」を選び、同じ高さの量子線を2〜6本タップします。点線とワイヤーが交わる位置に付いた文字でも選べます。出力の高さが違うときは「出力から選ぶ」を使います。実線はペアのもつれ、点線はもつれのない相関、紫の輪は選択した全体でのもつれを表します。下の分割欄で、どのグループ間のもつれを調べるか変更できます。</p><h3>ワイヤーの途中を見る</h3><p>選択ツールでワイヤーをタップすると、その位置の状態が下に出ます。表示をタップするとブロッホ球を開けます。「実行」の図でもワイヤーを直接選べます。点線より下の図式を入力から計算し、選んだ1本の状態を表示します。上下に時間の順序がない接続線では表示できません。ブロッホ球はドラッグで回転でき、球面が純粋状態、中心が最大混合状態です。古典線では 0 と 1 の確率を表示します。</p><h3>図式を実行する</h3><p>上部の「実行」から、各入力を選ぶと出力と測定確率が更新されます。入出力は左から数えます。下から上へ読んだ向きが意図と違うときは、実行画面の端点をタップして入出力を入れ替えます。出力状態は Z 基底で表示し、測定の基底は Z・X・Y から選べます。測定回数を選んで「測定」を押すと、同じ状態を繰り返し用意した場合の結果を抽選します。元の図式は変わりません。</p><h3>6　係数と再生</h3><p>「検算」では各端点に 0 と 1 を割り当てた値を一覧できます。直前の変形と値が一致するかも確かめられます。端点は単線換算で12個までです。計算が大きくなりすぎる場合は先に図を簡約してください。</p><p>正規化した H と非正規化のスパイダーを使い、変形で生じた係数を左下に表示します。係数を押すと編集できます。分数や平方根で表せるものは 1/√2 のように表示し、近似値には ≈ を付けます。閉じた図式は順に簡約して数に変換できます。図は下から上へ読みます。</p>
  <p>Space + ドラッグで移動、ホイールでズーム、F で全体表示。Ctrl / ⌘ + Z で元に戻す、Shift を加えてやり直し。右下で再生速度の変更や直前の変化の再生ができます。保存メニューから図の書き出し・読込ができます。図式と量子回路の SVG は背景透過で、通常は全体の係数を省きます。「係数付き SVG」を選ぶと、その回だけ係数も保存されます。スパイダーの位相や計算結果には影響しません。明るい背景に貼る場合はライトモード、暗い背景にはダークモードでの保存がおすすめです。</p><h3>7　量子回路への変換</h3><p>上部の「量子回路」で、選択に関係なく図全体を変換します。原図の入力と出力を左から番号付けし、回路では時間が左から右に進みます。ゲートを選ぶと作用を確認できます。入出力のない補助線、測定結果の選別、係数が必要な場合はそれらも表示されます。回路上の二重線は古典ビットです。</p><p>「回路を編集」で変換結果を縦向きの図として開きます。元に戻すと元の図に戻れます。標準命令で表せる場合は OpenQASM 3 形式を保存できます。全体の係数の絶対値はプログラムのコメントに記録します。</p></div>`)
 }
 function download(data,mime,suffix){
@@ -5924,7 +6016,7 @@ function wireSlice(d,p,pick){
    if(past[j]===past[j+1])continue
    const id=uid--
    nodes.push({i:id,t:'p',a:0,x:0,y})
-   open.push({id,q:!!e.q})
+   open.push({id,q:!!e.q,edgeId:e.i,part:j})
    if(e===target&&j===part)focus=id
    if(past[j]){edges.push({...e,i:uid--,u:start,v:id});start=null}
    else start=id
@@ -5934,7 +6026,7 @@ function wireSlice(d,p,pick){
  if(focus==null)throw Error('この位置では入力から出力への時間の向きが決まりません。端点の入出力を確認するか、別の線を選んでください。')
  // Only the normalized state of this slice is meaningful. A nonzero
  // global scale and phase have no effect on the reduced state.
- return {graph:{n:nodes,e:edges,s:[1,0]},focus,open,point,reversed}
+ return {graph:{n:nodes,e:edges,s:[1,0]},focus,open,point,reversed,y}
 }
 function wireQuantumState(raw,minWeight=1e-13){
  if(raw.some(z=>!z.every(Number.isFinite)))throw Error('計算値が大きすぎます。図式を簡約してください。')
@@ -5953,24 +6045,32 @@ function wireQuantumState(raw,minWeight=1e-13){
  }
  return {r,rho,ket,length,purity:(1+length*length)/2,probabilities:[(1+r[2])/2,(1-r[2])/2]}
 }
+// The inspector and multi-wire analysis take the same slice and attach
+// the same input tensors. Keep the requested axes first in the given order.
+function wireTensor(p,cut,ids,options){
+ const {graph,open}=cut,others=open.filter(e=>!ids.includes(e.id))
+ const prepared=simPrepare(p,options.states||{},options.joint)
+ const width=p.density?open.reduce((w,e)=>w+(ids.includes(e.id)?e.q?2:1:0),0):open.length
+ const why=reason(graph,width)
+ if(why)throw Error(why)
+ if(!p.density)return contract(graph,[...ids,...others.map(e=>e.id)],prepared)
+ // Sum classical records and take a partial trace on unselected qubits.
+ // Keep the cut immutable so that another selection can reuse it.
+ const trace={...graph,n:graph.n.slice(),e:graph.e.map(e=>({...e}))}
+ for(const {id,q} of others){
+  const i=trace.n.findIndex(n=>n.i===id)
+  trace.n[i]={...trace.n[i],t:'b',op:'discard',q,ins:1,outs:0}
+  setPort(incident(id,trace)[0],id,0)
+ }
+ return contract(trace,ids,prepared)
+}
 function inspectWire(d,pick,options={}){
  const p=simPlan(d,options.inputs,options.mode)
  if(!d.s[0])throw Error('図全体の係数が 0 なので正規化できません。')
- const {graph,focus,open,point}=wireSlice(d,p,pick)
- const others=open.filter(e=>e.id!==focus),q=!!edge(pick.id,d).q
- const prepared=simPrepare(p,options.states||{},options.joint)
- const why=reason(graph,p.density?2:open.length)
- if(why)throw Error(why)
- let raw
+ const cut=wireSlice(d,p,pick),{focus,point}=cut
+ let raw=wireTensor(p,cut,[focus],options)
  if(p.density){
-  // Trace all other quantum outputs (δ_bra,ket) and sum over classical
-  // records. No later measurement or future gate enters this contraction.
-  for(const {id,q} of others){
-   const n=node(id,graph)
-   Object.assign(n,{t:'b',op:'discard',q,ins:1,outs:0})
-   setPort(incident(id,graph)[0],id,0)
-  }
-  raw=contract(graph,[focus],prepared)
+  const q=!!edge(pick.id,d).q
   if(!q){
    const sum=raw[0][0]+raw[1][0]
    if(!Number.isFinite(sum)||sum<=1e-13||raw.some(([a,b])=>a/sum< -1e-10||!Number.isFinite(b)||Math.abs(b/sum)>1e-9))
@@ -5978,7 +6078,7 @@ function inspectWire(d,pick,options={}){
    return {point,classical:true,probabilities:raw.map(([v])=>clamp(v/sum,0,1))}
   }
  }else{
-  const v=contract(graph,[focus,...others.map(e=>e.id)],prepared)
+  const v=raw
   const half=v.length/2
   let zero=0,one=0,re=0,im=0
   for(let i=0;i<half;i++){
@@ -5988,6 +6088,374 @@ function inspectWire(d,pick,options={}){
   raw=[[zero,0],[re,im],[re,-im],[one,0]]
  }
  return {point,...wireQuantumState(raw,p.density?1e-13:1e-26)}
+}
+
+// Quantum wires at one time boundary. Two legs of one cup, cap or snake
+// have distinct keys. Screen coordinates are used only to choose the cut.
+const entLimit=6
+const entTol=1e-9
+function entPoint(d,pick){
+ const e=edge(pick.id,d)
+ if(!e)throw Error('ワイヤーを選び直してください。')
+ const path=controls(e,d),turns=wireTurns(path)
+ const t=clamp(pick.t??turns.at(-1)/2,0,turns.at(-1))
+ const part=pick.part??Math.max(0,turns.findIndex(v=>v>=t)-1)
+ const lo=turns[part],hi=turns[part+1]
+ const a=onRail(path,lo),b=onRail(path,hi)
+ const top=Math.min(a.y,b.y),bottom=Math.max(a.y,b.y)
+ return {key:e.i+'.'+part,id:e.i,part,t,path,lo,hi,top,bottom,up:a.y>b.y,y:onRail(path,t).y}
+}
+function entAt(arc,y){
+ let lo=arc.lo,hi=arc.hi
+ for(let j=0;j<32;j++){
+  const t=(lo+hi)/2
+  if((onRail(arc.path,t).y>y)===arc.up)lo=t
+  else hi=t
+ }
+ const t=(lo+hi)/2
+ return {id:arc.id,part:arc.part,t,point:onRail(arc.path,t)}
+}
+function entLabel(i){
+ let s=''
+ do{s=String.fromCharCode(65+i%26)+s;i=Math.floor(i/26)-1}while(i>=0)
+ return s
+}
+function entCut(d,p,picks){
+ if(!picks.length)return null
+ const arcs=picks.map(pick=>entPoint(d,pick))
+ if(arcs.some(a=>p.density&&!edge(a.id,d).q))throw Error('古典ビットは選べません。量子状態を運ぶ線を選んでください。')
+ if(arcs.some(a=>a.bottom-a.top<1e-6))throw Error('水平な接続線には時間の前後がありません。上下に伸びる線を選んでください。')
+ const top=Math.max(...arcs.map(a=>a.top)),bottom=Math.min(...arcs.map(a=>a.bottom))
+ if(bottom-top<.002)throw Error('同じ時点を通る線を選んでください。「選択を解除」で別の高さから始められます。')
+ const center=(bottom+top)/2
+ // Keep the first tap at its height, even near the end of a wire.
+ // Only move onto a shared interval when the original tap is outside it,
+ // or on a turning point where the two marks would coincide.
+ const y=arcs[0].y>top+.002&&arcs[0].y<bottom-.002?arcs[0].y:center
+ const cut=wireSlice(d,p,entAt(arcs[0],y))
+ const visible=[]
+ for(const entry of cut.open){
+  if(p.density&&!entry.q)continue
+  const arc=entPoint(d,{id:entry.edgeId,part:entry.part})
+  if(cut.y<arc.top||cut.y>arc.bottom||arc.bottom-arc.top<1e-6)continue
+  const at=entAt(arc,cut.y)
+  visible.push({...entry,key:arc.key,pick:at,point:at.point})
+ }
+ visible.sort((a,b)=>a.point.x-b.point.x||a.edgeId-b.edgeId||a.part-b.part)
+ visible.forEach((e,i)=>{e.label=entLabel(i)})
+ const wanted=new Set(arcs.map(a=>a.key))
+ const selected=visible.filter(e=>wanted.has(e.key))
+ if(wanted.size!==selected.length)throw Error('選択した線が点線と交わりません。入出力と選んだ高さを確認してください。')
+ return {...cut,visible,selected}
+}
+// Output terminals can be at different drawing heights. Use the actual
+// final boundary for this command, including all postselections.
+function entOutputs(d,p,subset){
+ const open=p.outputs.map((id,i)=>{
+  const e=incident(id,d)[0],n=node(id,d)
+  return {id,q:p.oq[i],edgeId:e.i,key:'end'+id,point:{x:n.x,y:n.y}}
+ })
+ const visible=open.filter(e=>!p.density||e.q)
+ visible.forEach((e,i)=>{e.label=entLabel(i)})
+ if(visible.length<2)throw Error('量子出力が2本未満です。図の途中のワイヤーを選べます。')
+ const selected=subset?visible.filter(e=>subset.includes(e.key)):visible.slice(0,entLimit)
+ return {graph:d,open,selected,visible,final:true}
+}
+// Dense matrices use row=ket and column=bra. Form the reduced matrix
+// directly from amplitudes, or decode the interleaved doubled indices.
+function entDensity(d,p,cut,options={}){
+ const ids=cut.selected.map(e=>e.id),n=ids.length
+ if(n<2||n>entLimit||new Set(ids).size!==n)throw Error('同じ時点の量子線を2〜6本選んでください。')
+ if(!d.s[0])throw Error('図式の係数が 0 なので状態を正規化できません。')
+ if(p.density&&cut.selected.some(e=>!e.q))throw Error('古典線は量子ビットとして扱えません。')
+ const raw=wireTensor(p,cut,ids,options)
+ const size=2**n,cols=raw.length/size
+ if(raw.some(z=>!z.every(Number.isFinite)))throw Error('数値の範囲を超えました。')
+ const rho=p.density?simBlocks(raw,Array(n).fill(true))[0]:
+  Array.from({length:size},(_,i)=>Array.from({length:size},(_,j)=>{
+   let x=0,y=0
+   for(let k=0;k<cols;k++){
+    const [a,b]=raw[i*cols+k],[c,f]=raw[j*cols+k]
+    x+=a*c+b*f;y+=b*c-a*f
+   }
+   return [x,y]
+  }))
+ const weight=rho.reduce((s,row,i)=>s+row[i][0],0)
+ if(!Number.isFinite(weight)||weight<=(p.density?1e-13:1e-26))throw Error('重みが 0 または数値精度の範囲外なので判定できません。')
+ for(const row of rho)for(const z of row){z[0]/=weight;z[1]/=weight}
+ if(p.density)simCheckBlock(rho)
+ return rho
+}
+function entIndices(n,mask){
+ const indices=[0]
+ for(let bit=1;bit<2**n;bit*=2)if(bit&mask)indices.push(...indices.map(i=>i+bit))
+ return indices
+}
+function entReduce(rho,mask){
+ const n=Math.log2(rho.length),keep=entIndices(n,mask),rest=entIndices(n,(rho.length-1)^mask)
+ return keep.map(i=>keep.map(j=>{
+  let x=0,y=0
+  for(const k of rest){const z=rho[i|k][j|k];x+=z[0];y+=z[1]}
+  return [x,y]
+ }))
+}
+function entPurity(rho){
+ let v=0
+ for(const row of rho)for(const [x,y] of row)v+=x*x+y*y
+ return Math.min(1,v)
+}
+// Sum negative eigenvalues of the partial transpose. The real symmetric
+// representation [Re,-Im;Im,Re] has each Hermitian eigenvalue twice.
+function entNegativity(rho,mask){
+ const n=rho.length,complex=rho.some(row=>row.some(z=>Math.abs(z[1])>1e-14))
+ const m=complex?2*n:n,a=new Float64Array(m*m)
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+  const flip=(i^j)&mask,[x,y]=rho[i^flip][j^flip]
+  a[i*m+j]=x
+  if(complex){
+   a[(i+n)*m+j+n]=x
+   a[i*m+j+n]=-y;a[(i+n)*m+j]=y
+  }
+ }
+ // Cyclic Jacobi rotations; only eigenvalues are needed.
+ for(let sweep=0;sweep<45;sweep++){
+  let changed=false
+  for(let i=0;i<m-1;i++)for(let j=i+1;j<m;j++){
+   const ij=i*m+j,b=a[ij]
+   if(Math.abs(b)<1e-14)continue
+   changed=true
+   const ii=i*m+i,jj=j*m+j,tau=(a[jj]-a[ii])/(2*b)
+   const t=(tau<0?-1:1)/(Math.abs(tau)+Math.sqrt(1+tau*tau)),c=1/Math.sqrt(1+t*t),s=t*c
+   for(let k=0;k<m;k++)if(k!==i&&k!==j){
+    const x=a[i*m+k],y=a[j*m+k]
+    a[i*m+k]=a[k*m+i]=c*x-s*y
+    a[j*m+k]=a[k*m+j]=s*x+c*y
+   }
+   a[ii]-=t*b;a[jj]+=t*b;a[ij]=a[j*m+i]=0
+  }
+  if(!changed){
+   let total=0
+   for(let i=0;i<m;i++)total-=Math.min(0,a[i*m+i])
+   return total/(complex?2:1)
+  }
+ }
+ throw Error('計算が収束しませんでした。選ぶ本数を減らしてください。')
+}
+function entProduct(rho,mask){
+ const n=Math.log2(rho.length),other=rho.length-1-mask
+ const l=entReduce(rho,mask),r=entReduce(rho,other)
+ const a=entIndices(n,mask),b=entIndices(n,other)
+ let err=0
+ for(let i=0;i<a.length;i++)for(let j=0;j<a.length;j++){
+  const [x,y]=l[i][j]
+  for(let k=0;k<b.length;k++)for(let h=0;h<b.length;h++){
+   const [u,v]=r[k][h],[re,im]=rho[a[i]|b[k]][a[j]|b[h]]
+   err+=(x*u-y*v-re)**2+(x*v+y*u-im)**2
+  }
+ }
+ return err<1e-18
+}
+function entSplit(rho,mask){
+ const n=Math.log2(rho.length),k=Math.log2(entIndices(n,mask).length)
+ if(!k||k===n)throw Error('左右それぞれにワイヤーを選んでください。')
+ const neg=entNegativity(rho,mask),max=Math.min(k,n-k)
+ const linked=neg>entTol,score=linked?Math.min(max,Math.log2(1+2*neg)):0
+ // PPT is sufficient for separability on a pair of qubits. For larger
+ // systems, product structure or a diagonal mixture also certifies it.
+ const product=!linked&&entProduct(rho,mask)
+ const diagonal=!linked&&rho.every((row,i)=>row.every(([x,y],j)=>i===j||Math.abs(x)+Math.abs(y)<1e-12))
+ const status=linked?'entangled':product?'product':n===2||diagonal?'separable':'unknown'
+ return {score,max,neg,status,mask}
+}
+function entPartitions(n){
+ const masks=[]
+ for(let i=1;i<2**n-1;i++)if(i&(1<<(n-1)))masks.push(i)
+ return masks
+}
+function entAnalysis(rho,mask=rho.length>>1){
+ const n=Math.log2(rho.length),pairs=[],purity=entPurity(rho),pure=1-purity<1e-10
+ const bit=i=>1<<(n-i-1)
+ const split=entSplit(rho,mask)
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+  const pair=n===2?rho:entReduce(rho,bit(i)|bit(j))
+  pairs.push({i,j,...(n===2?split:entSplit(pair,2)),rho:pair})
+ }
+ // For a pure state, genuine multipartite entanglement is equivalent
+ // to non-product structure across every bipartition.
+ const genuine=n>2&&pure&&entPartitions(n).every(m=>{
+  // A weakly entangled pure state may have reduced purity extremely
+  // close to one. Check such borderline cuts with the same PPT test.
+  const side=m.toString(2).replaceAll('0','').length<=n/2?m:rho.length-1-m
+  return 1-entPurity(entReduce(rho,side))>1e-9||entNegativity(rho,side)>entTol
+ })
+ return {n,split,pairs,purity,pure,genuine}
+}
+
+const entIcon='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="12" r="4"/><circle cx="18" cy="12" r="4"/><path d="M6 12h12" stroke-linecap="round"/></svg>'
+function entPreset(kind,n){
+ const v=Array(2**n).fill(0)
+ if(kind==='w'){for(let i=0;i<n;i++)v[1<<i]=1}
+ else{
+  v[0]=1
+  if(kind==='bell')v[3<<(n-2)]=1
+  if(kind==='ghz')v[v.length-1]=1
+ }
+ return v.join(' ')
+}
+function entPresetButtons(n,value){
+ const key=(kind,name)=>simBtn(kind==='ghz'?'bell':'preset:'+kind,name,value===entPreset(kind,n))
+ return '<div class="entPresets">'+key('zero','積状態')+key('ghz',n===2?'ベル状態 Φ⁺':'GHZ 状態')+
+  (n>2?key('bell','先頭2本をベル対に')+key('w','W 状態'):'')+'</div>'
+}
+function entMarks(cut,frame){
+ if(!cut)return ''
+ const span=Math.max(frame.w+104,frame.h+104)
+ const gap=Math.min(...cut.visible.slice(1).map((w,i)=>dist(w.point,cut.visible[i].point)))
+ const rad=clamp(Math.min(span*.054,gap*.4),9,36)
+ const line=cut.final?'':path('M'+(frame.x-350)+' '+cut.y+'h'+(frame.w+700),1.4,purple,'vector-effect="non-scaling-stroke" stroke-dasharray="4 5" opacity=".8" pointer-events="none"')
+ return line+cut.visible.map((w,i)=>{
+  const on=cut.selected.includes(w),fill=on?(darkUI?'#b9abff':'#6243d4'):paper
+  return '<g class="entPin" data-sim="pin:'+i+'" transform="translate('+w.point.x+' '+w.point.y+')">'+
+   circle(0,0,rad+2,fill,on?paper:purple,2)+label(0,0,w.label,rad*1.15,on?(darkUI?'#14162b':'#ffffff'):purple)+'</g>'
+ }).join('')
+}
+function entNumber(x){
+ if(x>0&&x<.0005)return '<0.001'
+ return String(+x.toFixed(3))
+}
+function entSides(labels,m){
+ const side=on=>labels.filter((_,i)=>!!(m&(1<<(labels.length-1-i)))===on).join('・')
+ return side(true)+' ｜ '+side(false)
+}
+function entNetwork(labels,analysis){
+ const {n,pairs,genuine}=analysis
+ const h=n===2?120:n===3?182:206,cx=200,cy=h/2
+ const pts=labels.map((s,i)=>{
+  const a=(n%2?-Math.PI/2:Math.PI+Math.PI/n)+i*2*Math.PI/n
+  if(n===2)return [cx+(i?103:-103),cy]
+  if(n===3)return [[100,cy+38],[cx,cy-49],[300,cy+38]][i]
+  return [cx+130*Math.cos(a),cy+67*Math.sin(a)]
+ })
+ const mint=darkUI?'#56dcbb':'#07866f',violet=darkUI?'#ad96ff':'#6946d8',tint=darkUI?'#322b55':'#eee9ff'
+ const amber=darkUI?'#eab670':'#ab6719',sub=darkUI?'#8090ac':'#8491ac'
+ const halo=genuine?'<ellipse cx="200" cy="'+cy+'" rx="163" ry="'+(cy-6)+'" fill="'+violet+'" fill-opacity=".08" stroke="'+violet+'" stroke-width="3"/>':''
+ const links=pairs.map(({i,j,status,score},k)=>{
+  if(status==='product')return ''
+  const [x,y]=pts[i],[u,v]=pts[j],d='M'+x+' '+y+'L'+u+' '+v
+  const link=status==='separable'?path(d,2.8,amber,'stroke-dasharray="2 7"'):
+   path(d,11+score*6,mint,'opacity=".12"')+path(d,2+7*score,mint)
+  return n===2?link:'<g class="entLink" data-sim="entPair:'+k+'"><title>'+labels[i]+labels[j]+' の測定確率を見る</title>'+link+
+   path(d,20,'transparent','pointer-events="stroke"')+'</g>'
+ }).join('')
+ const nodes=pts.map(([x,y],i)=>{
+  const linked=pairs.some(p=>p.status==='entangled'&&(p.i===i||p.j===i))
+  const stroke=linked?mint:genuine?violet:sub
+  return circle(x,y,26,paper,stroke,2.5)+circle(x,y,21,tint,'none')+label(x,y,labels[i],19,ink)
+ }).join('')
+ const legend=[]
+ if(genuine)legend.push('<span class="ring">全体のもつれ</span>')
+ if(pairs.some(p=>p.status==='entangled'))legend.push('<span class="link">ペアのもつれ</span>')
+ if(pairs.some(p=>p.status==='separable'))legend.push('<span class="dots">相関のみ</span>')
+ if(pairs.some(p=>p.status==='product'))legend.push('<span>線なし　独立</span>')
+ const alt=pairs.map(p=>labels[p.i]+labels[p.j]+' '+({product:'独立',separable:'相関のみ',entangled:'もつれあり'})[p.status]).join('、')
+ return '<div class="entGraph"><svg role="img" aria-label="'+alt+'" viewBox="0 0 400 '+h+'">'+halo+links+nodes+'</svg><div class="entLegend">'+legend.join('')+'</div></div>'
+}
+function entVerdict(a){
+ const {n,split,pairs,genuine}=a
+ const any=pairs.some(p=>p.status==='entangled')
+ if(n===2){
+  if(split.status==='entangled')return [split.score>1-1e-9?'最大もつれ状態':'もつれあり','実線が太いほど、2本のもつれが強くなります。']
+  if(split.status==='product')return ['独立した2本','2本の状態は積状態です。測定結果にも相関がありません。']
+  return ['相関あり・もつれなし','測定結果には相関があり得ますが、2本の状態は分離可能です。']
+ }
+ if(genuine)return [n+'本全体のもつれ',any?'どこで二分してももつれがあり、実線のペアにも残ります。':'どこで二分してももつれますが、どの2本にもペアのもつれは残りません。']
+ if(any)return ['ペアにもつれあり','実線は、ほかの線を除いてももつれが残るペアです。']
+ if(split.status==='entangled')return ['グループ間にもつれあり','選んだ分け方ではもつれがあります。各ペアのもつれは検出されません。']
+ if(a.pure)return ['ペアのもつれなし','全体を独立な部分に分けられます。下でグループの分け方を変えて確認できます。']
+ return ['ペアのもつれなし','選択した全体は混合状態です。ペアだけでは全体のもつれを判定できません。']
+}
+function entProbePair(pair,labels,basis){
+ const {rho,i,j}=pair,keys=labels[i]+labels[j]
+ const table=Array.from({length:16},(_,k)=>{
+  const row=2*(k>>2&1)+(k&1),col=2*(k>>3&1)+(k>>1&1)
+  return rho[row][col]
+ })
+ const oq=[true,true],rotated=simRotate(table,{density:true,oq},basis)
+ const cells=simDiagonal(rotated,oq).map((v,i)=>{
+  const p=clamp(v,0,1)
+  return '<div class="entCell" data-bit="'+simBits(i,2)+'"><i style="width:'+100*p+'%"></i><span>'+simBits(i,2)+'</span><strong>'+esc(simPct(p))+'</strong></div>'
+ }).join('')
+ const tabs=['Z','X','Y'].map(k=>simBtn('entBasis:'+k,k,k===basis)).join('')
+ return '<div class="simRow"><strong>'+keys+' の測定確率</strong><div class="simSwitch">'+tabs+'</div></div><div class="entCells">'+cells+'</div>'+
+  '<small>'+basis+' 基底。'+({Z:'左の数字が '+labels[i]+'、右が '+labels[j]+' の結果です。',X:'0 = |+⟩　1 = |−⟩',Y:'0 = |+i⟩　1 = |−i⟩'})[basis]+'</small>'
+}
+function entReport(d,p,ent,opts){
+ const {cut}=ent,labels=cut.selected.map(e=>e.label),n=labels.length
+ const rho=entDensity(d,p,cut,opts),a=entAnalysis(rho,ent.mask??1<<(n-1))
+ const {pairs,split}=a,[title,note]=entVerdict(a)
+ const metric=esc(entNumber(split.score))
+ const badge={entangled:'もつれあり',product:'独立',separable:'もつれなし',unknown:'判定保留'}[split.status]
+ const choose=n===2?'<strong>'+entSides(labels,split.mask)+'</strong>':
+  '<select id="entSplit" aria-label="グループの分け方">'+entPartitions(n).map(mask=>'<option value="'+mask+'"'+(mask===split.mask?' selected':'')+'>'+entSides(labels,mask)+'</option>').join('')+'</select>'
+ const scores=n>2?'<div class="entPairs">'+pairs.map((v,k)=>simBtn('entPair:'+k,labels[v.i]+labels[v.j]+' <b>'+esc(entNumber(v.score))+'</b>',k===ent.pair,'pair-'+v.status)).join('')+'</div>':''
+ const tip=split.status==='unknown'?'<p class="entUnknown">部分転置で負の固有値が見つかりません。この大きさの混合状態では、もつれがないとは結論できません。</p>':''
+ return '<div class="simRow entHeading" role="status"><h3>'+title+'</h3><small>選択全体の純度　'+esc(entNumber(a.purity))+'</small></div>'+
+  entNetwork(labels,a)+'<p class="entNote">'+note+'</p>'+
+  '<div class="entScore"><div class="simRow">'+choose+'<span class="entBadge '+split.status+'">'+badge+'</span></div>'+
+  '<div class="simRow"><small>対数ネガティビティ</small><span><strong id="entValue">'+metric+'</strong> / '+split.max+'</span></div>'+
+  '<div class="entMeter"><i style="width:'+(split.score/split.max*100)+'%"></i></div>'+tip+'</div>'+
+  (n>2?'<div class="simRow"><strong>ペアごとのもつれ</strong><small>選んで測定結果を比較</small></div>'+scores:'')+
+  '<div class="entMeasurements">'+entProbePair(pairs[ent.pair],labels,ent.basis)+'</div>'+
+  '<details class="wireMatrix"><summary>図と数値の読み方</summary><p>選ばなかった線を部分トレースし、各ペアと指定した2グループの状態を調べます。対数ネガティビティは log₂‖ρᵀᴬ‖₁ で、最大値は小さい側の量子ビット数です。値が正ならもつれがあり、2量子ビットでは 0 なら分離可能です。計算には数値誤差があります。</p>'+
+  '<p>純粋状態がすべての二分割でもつれているときだけ、全体を紫の輪で囲みます。混合状態では輪がなくても、全体のもつれが残る場合があります。同じ測定結果が出るだけでは、もつれを判定できません。</p></details>'
+}
+function entStart(picks=[]){
+ return {picks,final:false,subset:null,cut:null,pair:0,basis:'Z',message:''}
+}
+function entRefresh(d,p,ent){
+ ent.cut=ent.final?entOutputs(d,p,ent.subset):entCut(d,p,ent.picks)
+}
+function entEdit(d,p,ent,cmd,arg){
+ const next={...ent,mask:null,pair:0,message:''}
+ const c=ent.cut
+ try{
+  if(cmd==='clear')return entStart()
+  if(cmd==='outputs'){next.final=true;next.subset=null;next.picks=[]}
+  if(cmd==='all'){
+   if(c.visible.length>entLimit)throw Error('同時に選べるのは6本までです。')
+   if(c.final)next.subset=null
+   else next.picks=c.visible.map(w=>w.pick)
+  }
+  if(cmd==='pin'||cmd==='wire'){
+   const entry=cmd==='pin'?c.visible[arg]:null
+   // A cup can end in two output pins on the same edge.
+   const out=c?.final&&(entry||c.visible.find(w=>w.edgeId===arg.id&&
+    (c.visible.filter(v=>v.edgeId===arg.id).length===1||
+     w.id===(entPoint(d,arg).part===0?edge(arg.id,d).u:edge(arg.id,d).v))))
+   if(out){
+    const keys=c.selected.map(w=>w.key)
+    next.subset=keys.includes(out.key)?keys.filter(k=>k!==out.key):keys.concat(out.key)
+   }else{
+    const pick=entry?entry.pick:arg,key=entPoint(d,pick).key
+    const picks=c&&!c.final?c.selected.map(w=>w.pick):[]
+    const rest=picks.filter(w=>entPoint(d,w).key!==key)
+    next.final=false;next.picks=rest.length===picks.length?picks.concat(pick):rest
+   }
+  }
+  entRefresh(d,p,next)
+  if(next.cut?.selected.length>entLimit)throw Error('同時に選べるのは6本までです。')
+  if(cmd==='outputs'&&next.cut.visible.length>entLimit)next.message='先頭の6本を選びました。文字をタップして入れ替えられます。'
+  return next
+ }catch(err){return {...ent,message:err.message}}
+}
+function entControls(ent){
+ const c=ent.cut,n=c?.selected.length||0
+ const pins=c?c.visible.map((w,i)=>simBtn('pin:'+i,w.label,c.selected.includes(w))).join(''):''
+ const title=c?.final?'出力端点':c?'点線上の量子線':'ワイヤーを2本以上タップ'
+ return '<div class="simRow"><strong>'+title+'</strong>'+simBtn('entClear','選択を解除',null,'simLink')+'</div>'+
+  (pins?'<div class="entPins">'+pins+(n!==c.visible.length&&c.visible.length<=entLimit?simBtn('entAll','すべて',null,'simLink'):'')+'</div>':'')+
+  '<div class="simRow"><small>'+n+' 本を選択中</small>'+simBtn('entOutputs','出力から選ぶ',null,'simLink')+'</div>'+
+  (ent.message?'<div class="entError" role="status">'+esc(ent.message)+'</div>':'')
 }
 
 // SVG orthographic projection, with the camera moving independently of
@@ -6264,18 +6732,19 @@ function simChart(r,counts,all=false){
 function simBtn(cmd,text,on,cls=''){
  return '<button type="button" data-sim="'+cmd+'" class="'+cls+'"'+(on==null?'':' aria-pressed="'+on+'"')+'>'+text+'</button>'
 }
-function simPreview(d,p,highlight,pick){
+function simPreview(d,p,highlight,pick,group){
  const pts=d.n.flatMap(n=>box(n)?[{x:n.x-boxWidth(n)/2,y:n.y},{x:n.x+boxWidth(n)/2,y:n.y}]:[n])
  const frame=bounds(pts.concat(g.e.flatMap(e=>e.k==='snake'?controls(e):[.25,.5,.75].map(t=>edgePoint(e,t)))))
- const wires=d.e.map(e=>wirePreview(d,e,pick)).join('')
+ const wires=d.e.map(e=>wirePreview(d,e,group?.selected.some(k=>k.edgeId===e.i)?{id:e.i}:pick)).join('')
  const parts=d.n.filter(n=>n.t!=='p').map(n=>'<g '+((spider(n)||angled(n))&&!hasSym(node(n.i))?'class="simDot" data-sim="dot:'+n.i+'" ':'')+'transform="translate('+n.x+' '+n.y+')">'+
    (highlight===n.i?circle(0,0,42,'none',purple,3):'')+drawNode(n)+'</g>').join('')
  const ports=[p.inputs,p.outputs].map((ids,out)=>ids.map((id,j)=>{
+  if(group?.final&&group.visible.some(w=>w.id===id))return ''
   const n=node(id,d),tag=(out?'出':'入')+(j+1),color=out?(darkUI?'#5ed8bb':'#008065'):purple
   return '<g class="simPort" role="button" tabindex="0" data-sim="port:'+id+'" aria-label="'+tag+' を'+(out?'入力':'出力')+'に変更" transform="translate('+n.x+' '+n.y+')">'+
    circle(0,0,31,'transparent','none')+circle(0,0,25,paper,color,3)+label(0,0,tag,ids.length>=10?15:18,color)+'</g>'
  }).join('')).join('')
- return '<svg aria-label="図式と入出力の位置" viewBox="'+[frame.x-52,frame.y-52,frame.w+104,frame.h+104].join(' ')+'">'+wires+parts+ports+wireMark(d,pick,frame)+'</svg>'
+ return '<svg aria-label="図式と入出力の位置" viewBox="'+[frame.x-52,frame.y-52,frame.w+104,frame.h+104].join(' ')+'">'+wires+parts+ports+(group?entMarks(group,frame):wireMark(d,pick,frame))+'</svg>'
 }
 function simRange(key,title,value,max=360){
  return '<label class="simRange"><span>'+title+'</span><input type="range" data-range="'+key+'" min="0" max="'+max+'" step="1" value="'+value*180+'"><output>'+fmt(value)+'</output></label>'
@@ -6318,19 +6787,19 @@ function simSettings(config,plan){
  const joint=config.joint?simParse(config.vector,2**qubits):null
  return {inputs:plan.inputs,mode:config.mode,states,joint,basis:config.basis}
 }
-function openSimulation(initialPick=null){
+function openSimulation(initialPick=null,initialGroup=null){
  if(!g.n.length&&g.s[0]===1&&!g.s[1]){
   dialog('図式を実行','<p>まずキャンバスにワイヤーやパーツを置いてください。例題集から図式を開くこともできます。</p>');return
  }
- let pick=initialPick,wireAxis=2
+ let pick=initialPick,wireAxis=2,ent=initialGroup?entStart(initialGroup):null
  const sphere=blochView()
  const original=g,auto=simPlan(g),phases=simPhaseList(g)
  const config=simConfig(g,auto)
  simMemory.set(g,config)
  let plan,r,trial,frame,phase=phases[0],angles={}
  const choice=id=>config.choices[id]??={key:'0',theta:.5,phi:0}
- dialog('図式を実行','<div id="simPanel"><div class="simTop"><strong>'+esc(g.name)+'</strong><span>入力や位相を変えると、結果が更新されます。</span></div>'+
-  '<div class="simGrid"><div class="simSource"><div class="simBoard"><div class="simRow" id="simBoundary"></div><div id="simFigure"></div><div id="simHint"></div></div>'+
+ dialog('図式を実行','<div id="simPanel"><div class="simTop"><strong>'+esc(g.name)+'</strong><div id="simAnalysis"></div></div>'+
+  '<div class="simGrid"><div class="simSource"><div class="simBoard"><div class="simRow" id="simBoundary"></div><div id="simFigure"></div><div id="simHint"></div><div id="entControls" hidden></div></div>'+
   '<section id="simInputs"></section><section id="simAngles"></section></div><div class="simReadout"><section id="simState" aria-live="polite"></section><section id="simOut"></section></div></div></div>')
  const panel=$('#simPanel')
  const probe=document.createElement('section')
@@ -6344,7 +6813,7 @@ function openSimulation(initialPick=null){
  const jump=document.createElement('button')
  jump.type='button';jump.className='simJump'
  jump.innerHTML='結果を見る '+icon('ChevronDown',15)
- jump.onclick=()=>(pick?probe:$('#simState')).scrollIntoView({block:'start'})
+ jump.onclick=()=>((pick||ent)?probe:$('#simState')).scrollIntoView({block:'start'})
  modal.querySelector('.heading').insertBefore(jump,modal.querySelector('.heading button'))
  const prepare=()=>{
   plan=simPlan(original,config.inputs,config.mode)
@@ -6378,7 +6847,7 @@ function openSimulation(initialPick=null){
    config.vector??='1'+' 0'.repeat(count-1)
    const order=ids.map(id=>'入'+(plan.inputs.indexOf(id)+1)).join('・')
    html+='<div class="simJoint"><label>'+order+' の振幅（00…0 から順に '+count+' 個）<textarea id="simVector" rows="2" maxlength="8192" spellcheck="false">'+esc(config.vector)+'</textarea></label>'+
-    '<div class="simRow">'+simBtn('bell',ids.length===2?'ベル状態 Φ⁺':'GHZ 状態',null,'simLink')+'<small>自動で正規化</small></div><p>空白で区切ります。例　1 0 0 i</p></div>'
+    entPresetButtons(ids.length,config.vector)+'<p>空白区切りで指定し、自動で正規化します。</p></div>'
   }
   $('#simInputs').innerHTML=html
  }
@@ -6409,10 +6878,30 @@ function openSimulation(initialPick=null){
   if(!panel.isConnected||!modal.open)return
   frame=null
   const d=simPhaseDiagram(original,angles)
+  const inspecting=!!(pick||ent)
+  probe.hidden=!inspecting
+  panel.querySelector('.simGrid').classList.toggle('probing',inspecting)
+  panel.querySelector('.simReadout').hidden=inspecting
+  $('#simHint').hidden=!!ent
+  $('#entControls').hidden=!ent
+  $('#simAnalysis').innerHTML=simBtn('entToggle',ent?icon('ArrowLeft',15)+' 通常表示':entIcon+' もつれを調べる',!!ent)
+  if(ent){
+   sphere.stop()
+   try{entRefresh(d,plan,ent)}catch(err){ent=entStart();ent.message=err.message}
+   $('#simFigure').innerHTML=simPreview(d,plan,phase?.id,null,ent.cut)
+   $('#entControls').innerHTML=entControls(ent)
+   const n=ent.cut?.selected.length||0,details=probe.querySelector('details')?.open
+   if(n<2){
+    probe.innerHTML='<div class="entIntro">'+entIcon+'<h3>'+(n?'もう1本選んでください':'もつれを調べる')+'</h3>'+
+     '<p>同じ時点の量子線を2〜6本選びます。図の線をタップすると、同時に選べる線にアルファベットが付きます。</p>'+
+     simBtn('entOutputs','出力の量子線をまとめて選択',null,'primary')+'</div>'
+   }else try{
+    probe.innerHTML=entReport(d,plan,ent,simSettings(config,plan))
+    if(details)probe.querySelector('details').open=true
+   }catch(err){probe.innerHTML=simStatus('この選択では判定できません',err.message)}
+   return
+  }
   $('#simFigure').innerHTML=d.n.length?simPreview(d,plan,phase?.id,pick):''
-  probe.hidden=!pick
-  panel.querySelector('.simGrid').classList.toggle('probing',!!pick)
-  panel.querySelector('.simReadout').hidden=!!pick
   if(pick){
    const details=probe.querySelector('details')?.open
    const title=wireTitle(d,plan,pick)
@@ -6462,10 +6951,12 @@ function openSimulation(initialPick=null){
  }
  const queue=()=>{if(!frame)frame=requestAnimationFrame(update)}
  const resetInputs=()=>{
+  if(ent)ent=entStart()
   config.vector=undefined;config.joint=false;prepare();showInputs();update()
  }
  panel.onchange=e=>{
   const el=e.target
+  if(el.id==='entSplit'&&ent){ent.mask=+el.value;update();$('#entSplit')?.focus({preventScroll:true})}
   if(el.id==='simMode'){config.mode=el.value;resetInputs()}
   if(el.id==='simPoint'){phase=phases[+el.value];showPhases();update()}
   if(el.id==='simAll'){showAll=el.checked;$('#simPlot').innerHTML=chart()}
@@ -6476,7 +6967,11 @@ function openSimulation(initialPick=null){
  }
  panel.oninput=e=>{
   const el=e.target
-  if(el.id==='simVector'){config.vector=el.value;queue()}
+  if(el.id==='simVector'){
+   config.vector=el.value
+   panel.querySelector('.entPresets').outerHTML=entPresetButtons(quantum().length,config.vector)
+   queue()
+  }
   if(!el.dataset.range)return
   const [key,id]=el.dataset.range.split(':'),v=+el.value/180
   if(key==='phase')angles[phase.key]=v
@@ -6489,13 +6984,25 @@ function openSimulation(initialPick=null){
   if(!button)return
   const [cmd,id,k]=button.dataset.sim.split(':')
   switch(cmd){
+  case 'entToggle':
+   ent=ent?null:entStart(pick?[pick]:[]);pick=null;update();break
+  case 'entAll':case 'entClear':case 'entOutputs':case 'pin':
+   ent=entEdit(original,plan,ent,cmd==='pin'?cmd:cmd.slice(3).toLowerCase(),+id);update();break
+  case 'entBasis':ent.basis=id;update();break
+  case 'entPair':ent.pair=+id;update();break
   case 'wire':{
+   const previous=pick
    const svg=button.ownerSVGElement
    if(e.type==='keydown'||!e.detail&&!e.clientX&&!e.clientY)pick=wirePick(original,+id)
    else{
     const pos=svg.createSVGPoint()
     pos.x=e.clientX;pos.y=e.clientY
     pick=nearestWirePick(original,pos.matrixTransform(svg.getScreenCTM().inverse()))
+   }
+   if(ent||e.shiftKey){
+    if(!ent){ent=entStart();if(previous)ent=entEdit(original,plan,ent,'wire',previous)}
+    ent=entEdit(original,plan,ent,'wire',pick)
+    pick=null
    }
    update()
    if(e.type==='keydown')panel.querySelector('[data-sim="wire:'+id+'"]')?.focus({preventScroll:true})
@@ -6514,7 +7021,7 @@ function openSimulation(initialPick=null){
   case 'auto':config.inputs=auto.inputs;resetInputs();break
   case 'choose':choice(id).key=k;showInputs();update();break
   case 'individual':case 'joint':config.joint=cmd==='joint';showInputs();update();break
-  case 'bell':config.vector='1'+' 0'.repeat(2**quantum().length-2)+' 1';showInputs();update();break
+  case 'bell':case 'preset':config.vector=entPreset(cmd==='bell'?'ghz':id,quantum().length);showInputs();update();break
   case 'resetPhase':angles={};showPhases();update();break
   case 'basis':config.basis=id;update();break
   case 'sample':{
@@ -6526,6 +7033,27 @@ function openSimulation(initialPick=null){
   }
   }
  }
+ // On touch screens a browser can retarget the simulated click to a
+ // nearby SVG element. Use the original contact for stationary taps.
+ let tap
+ panel.addEventListener('touchstart',e=>{
+  const a=e.touches[0]
+  const target=e.target.closest('#simFigure [data-sim],.entLink')
+  tap=target&&e.touches.length===1?{target,x:a.clientX,y:a.clientY,id:a.identifier}:null
+ },{passive:true})
+ panel.addEventListener('touchmove',e=>{
+  const a=e.touches[0]
+  if(tap&&(e.touches.length!==1||Math.hypot(a.clientX-tap.x,a.clientY-tap.y)>9))tap=null
+ },{passive:true})
+ panel.addEventListener('touchcancel',()=>{tap=null},{passive:true})
+ panel.addEventListener('touchend',e=>{
+  const t=tap,b=e.changedTouches[0]
+  tap=null
+  if(!t||!b||e.touches.length||!e.cancelable||e.defaultPrevented||!t.target.isConnected)return
+  if(t.id!==b.identifier||Math.hypot(t.x-b.clientX,t.y-b.clientY)>9)return
+  e.preventDefault()
+  panel.onclick({target:t.target,clientX:t.x,clientY:t.y,detail:1})
+ },{passive:false})
  panel.onkeydown=e=>{
   if(e.target.matches('.simPort,.simWire')&&['Enter',' '].includes(e.key)){e.preventDefault();panel.onclick(e)}
  }
@@ -8061,6 +8589,7 @@ function action(act,button) {
  case 'load':$('#file').click();break
  case 'simulate':openSimulation();break
  case 'inspect':openSimulation(button.pick);break
+ case 'entangle':openSimulation(null,sel.filter(i=>edge(i)).map(i=>$('#wirePeek')?.pick.id===i?$('#wirePeek').pick:wirePick(g,i)));break
  case 'value':showValue();break
  case 'help':help();break
  case 'unit':degrees=arg==='deg';saveLocal();render();break
@@ -8425,13 +8954,19 @@ document.addEventListener('keyup',e=>{if(e.key===' '){spaceDown=false;canvas.sty
 window.addEventListener('blur',()=>{spaceDown=false;if(drag)cancelDrag()})
 window.addEventListener('resize',()=>{if(drag)cancelDrag();popup.hidden=true;fit(1);render()})
 document.querySelectorAll('[data-i]').forEach(b=>b.innerHTML=icon(b.dataset.i,+b.dataset.size||19))
+let entDemo=false
 try{
  const data=JSON.parse(localStorage.getItem(storageKey))
  if(!data)throw Error()
  validate(data.g);restore(data);snap=data.snap;degrees=data.degrees;speed=data.speed
 }catch{
  sample(railDemoIndex?8:0)
- if(demoName==='wire'){
+ if(demoName==='entanglement'){
+  entDemo=true
+  g=empty('3量子ビットのもつれ')
+  for(const x of [-120,0,120])join(add('p',x,145),add('p',x,-145))
+  sel=[]
+ }else if(demoName==='wire'){
   g=empty('直線からジグザグへ')
   sel=[join(add('p',-110,-99),add('p',-110,99))]
   active='plain';variant=4
@@ -8441,6 +8976,13 @@ advancedPalette=g.n.some(n=>box(n)&&n.op in advanced);boxPalette=!advancedPalett
 fit([3,5,6,7].includes(g.practice)?1.1:1)
 if(demoName==='wire'&&g.e.length===1&&!g.e[0].k&&!g.e[0].unfold)view.x-=Math.min(110,centerArea().w/4)
 render()
+if(entDemo){
+ const cfg=simConfig(g,simPlan(g))
+ cfg.joint=true
+ cfg.vector=entPreset('ghz',3)
+ simMemory.set(g,cfg)
+ openSimulation(null,g.e.map(e=>wirePick(g,e.i)))
+}
 
 </script>
 <!-- ISC License
