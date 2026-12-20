@@ -666,6 +666,90 @@ header #simulate svg,.simActions svg{fill:currentColor}
  #simPanel #simBoundary{gap:3px}
  #simPanel .simLink{padding-inline:2px;font-size:11px}
 }
+
+/* A tap in the editor leaves the original midpoint and selection tools free. */
+#context #wirePeek{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;box-shadow:0 5px 22px #17224b18;height:62px;padding:4px 13px 4px 7px;gap:8px;max-width:min(84vw,330px)}
+#context #wirePeek:hover{border-color:var(--border-accent)}
+#wirePeek div{min-width:0;text-align:left}
+#wirePeek strong{display:block;font-size:16px;line-height:1.45;overflow:hidden;text-overflow:ellipsis}
+#wirePeek small{display:block;color:var(--accent);font-size:11px}
+#wirePeek svg:last-child{color:var(--accent)}
+#simHint strong{display:block;font-size:12px;color:var(--accent);margin-bottom:2px;font-weight:600}
+.simWire{cursor:pointer;touch-action:manipulation}
+.simWire:hover .wireHit,.simWire:focus-visible .wireHit{stroke:var(--violet);stroke-width:10;opacity:.15}
+#wireInspect{display:flex;flex-direction:column;scroll-margin-top:56px;align-self:start;width:100%;padding:14px 18px 16px;overflow:hidden}
+.probeTitle{flex-wrap:wrap;gap:3px 8px}
+.probeLocation{display:flex;align-items:center;font-size:13px;color:var(--secondary);gap:8px;overflow-wrap:anywhere;line-height:1.5;margin:3px 0 12px}
+.probeLocation i{width:10px;height:10px;flex:none;border:1.5px solid var(--ink);border-radius:50%;background:#ffd767}
+.wireSummary,.wireChances,.wireXYZ div,.wireMath,.blochStage{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wireSummary{border-top:1px solid var(--line);padding:12px 0 3px;flex-wrap:wrap;gap:5px}
+.wireKet{font:600 20px/1.5 "Cambria Math",Georgia,"Noto Sans CJK JP",serif;color:var(--ink);overflow-wrap:anywhere;user-select:text}
+.wireSummary span{font-size:12px;font-weight:600;color:var(--ok);background:color-mix(in srgb,var(--trial) 11%,transparent);border-radius:9px;padding:5px 10px;white-space:nowrap}
+.blochStage{justify-content:center;gap:clamp(4px,1.5vw,25px)}
+#blochBall{width:min(70%,34dvh,330px);height:auto;display:block;touch-action:none;cursor:grab;flex-shrink:1;min-width:0;outline-offset:-2px;border-radius:15px}
+#blochBall:active{cursor:grabbing}
+#blochBall:focus-visible{outline:2px solid var(--border-accent)}
+#blochBall *{pointer-events:none}
+.blochAside{min-width:100px;flex:none}
+.wireXYZ{font-variant-numeric:tabular-nums;font-size:14px}
+#simPanel .wireXYZ button{width:100%;margin-bottom:6px;padding:8px 10px;border-radius:9px;background:var(--sub);border:1px solid var(--line)}
+.wireXYZ strong{color:var(--accent)}
+.wireXYZ span{user-select:text}
+#simPanel .blochAside .simLink{width:100%;color:var(--muted);font-size:11px}
+.wireHelp{text-align:center;font-size:11px;color:var(--muted);margin:1px 0 14px}
+.wireChances{font-size:13px;font-weight:600;flex-wrap:wrap;line-height:2;gap:3px}
+.wireChances strong{font-size:14px;margin-right:3px;color:var(--accent)}
+.wireChances div:last-child strong{color:var(--trial)}
+.wireSplit{display:block;background:var(--trial);height:9px;border-radius:7px;overflow:hidden;margin:5px 0 15px}
+.wireSplit i{display:block;background:var(--bar);height:100%}
+.wireMatrix{font-size:13px;color:var(--secondary);border-top:1px solid var(--line);padding-top:8px}
+.wireMatrix summary{cursor:pointer;line-height:28px;font-weight:600;color:var(--accent)}
+.wireMath{justify-content:center;font-size:16px;overflow:auto;padding:8px 0;user-select:text}
+.wireMath table{font-variant-numeric:tabular-nums;border:1px solid var(--muted);border-block:0;border-radius:6px}
+.wireMath td{padding:2px 9px;text-align:center;overflow-wrap:anywhere}
+.classicalSignal{text-align:center;padding:36px 0;color:var(--secondary)}
+.classicalSignal svg{color:var(--trial)}
+@media(min-width:731px) and (max-width:935px){
+ #wireInspect{padding:10px 12px}
+ .blochStage{gap:0}
+ .blochAside{min-width:91px}
+ #simPanel .wireXYZ button{padding:6px 8px}
+}
+@media(max-width:730px){
+ .simGrid.probing .simSource{display:contents}
+ .simGrid.probing #wireInspect{order:1;padding:10px 12px}
+ .simGrid.probing #simInputs{order:2}
+ .simGrid.probing #simAngles{order:3}
+ .simGrid.probing #simFigure svg{height:clamp(140px,21dvh,190px)}
+ .simGrid.probing #simFigure.simExpanded svg{height:440px}
+ .blochStage{gap:0}
+ .blochAside{min-width:82px}
+ #simPanel .wireXYZ button{height:30px;font-size:13px;padding:5px 6px;margin-bottom:4px}
+ .wireKet{font-size:17px}
+ .wireSummary span{font-size:11px;padding:4px 6px}
+ .wireHelp{margin:0 0 6px}
+ #simPanel .wireChances small{font-size:10px}
+ .wireChances{font-size:12px}
+}
+@media(max-width:380px){
+ .wireChances small{width:100%;text-align:center;order:-1}
+ .wireChances{line-height:1.6}
+ .probeTitle h3{font-size:14px!important}
+ .probeLocation{margin-bottom:5px}
+ .wireSummary{padding-top:6px}
+ #wireInspect .blochAside .simLink{font-size:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .wireSplit i{transition:width .14s ease-out}
+ #wirePeek{animation:wire-read-in .14s ease-out}
+ @keyframes wire-read-in{from{opacity:0;bottom:100%}}
+}
+
+#simPanel .wireXYZ button{display:flex;align-items:center;justify-content:space-between;gap:5px;font-weight:500;font-size:14px}
+#simPanel .wireXYZ button:hover{background:var(--active)}
+#simPanel .wireXYZ button[aria-pressed=true]{border-color:var(--border-accent);background:var(--tint)}
+#simPanel .wireXYZ small{display:block;text-align:center;margin-bottom:6px;font-size:11px}
+@media(max-width:730px){#simPanel .wireXYZ button{font-size:12px}.wireHelp{font-size:10px}}
 .notebook-link{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;padding:12px 14px;margin-bottom:12px;border:1px solid var(--border-accent);color:var(--accent);background:var(--active);border-radius:10px;font-weight:600;text-decoration:none}
 .notebook-link span{font-size:12px}.notebook-link:hover,.notebook-link:focus-visible{text-decoration:underline}
 </style>
@@ -5079,7 +5163,7 @@ function help(){
  <p>スパイダーをダブルクリックして位相を編集。位相は 2π 周期で、0 だけを既定で省略します。パーツ欄の rad / ° で図全体の単位を切り替えます。整数・分数の π 表記に合わない数値は丸めて表示します。</p>
  <h3>4　ボックスと量子線</h3><p>左の「ボックス」から配置し、ダブルクリックで種類や端子数を設定します。下が入力、上が出力です。丸い端を同じ線種の端に重ねて接続します。単線は1ビットの添字、二重線は共役側と元の側の2本分です。測定 M と符号化 E の基底は緑が Z、赤が X です。</p><p>一般のボックスでは等長性などを仮定できます。名前が同じで同じ性質を指定したものを同一視します。転置は ᵀ、共役は *、随伴は † です。反転で Sure の性質が保たれるとは限りません。ノイズは破棄を反転した非正規化の状態です。</p><p>「結果の和」で全結果または特定の結果を選べます。テストの和なら右のルールで破棄に変換できます。「二重線の展開」は図全体に作用します。既に展開した単線を再び二重化する場合は範囲を確認してください。</p><p>位相には α・β・γ・θ・φ の線形式を使えます。「検算」で数値を代入できます。</p>
  <h3>5　教科書と応用</h3><p>「教科書」では章別の図を選び、左側の条件から測定結果・基底を変更できます。条件を変えるとその例題を組み直します。元に戻す操作で以前の編集に戻れます。「操作」から選択した図の置換や正規化ができます。一般のボックスには行列を入力できます。暗い環境ではヘッダーの月を押してください。</p>
- <h3>図式を実行する</h3><p>上部の「実行」から、各入力を選ぶと出力と測定確率が更新されます。入出力は左から数えます。下から上へ読んだ向きが意図と違うときは、実行画面の端点をタップして入出力を入れ替えます。出力状態は Z 基底で表示し、測定の基底は Z・X・Y から選べます。測定回数を選んで「測定」を押すと、同じ状態を繰り返し用意した場合の結果を抽選します。元の図式は変わりません。</p><h3>6　係数と再生</h3><p>「検算」では各端点に 0 と 1 を割り当てた値を一覧できます。直前の変形と値が一致するかも確かめられます。端点は単線換算で12個までです。計算が大きくなりすぎる場合は先に図を簡約してください。</p><p>正規化した H と非正規化のスパイダーを使い、変形で生じた係数を左下に表示します。係数を押すと編集できます。分数や平方根で表せるものは 1/√2 のように表示し、近似値には ≈ を付けます。閉じた図式は順に簡約して数に変換できます。図は下から上へ読みます。</p>
+ <h3>ワイヤーの途中を見る</h3><p>選択ツールでワイヤーをタップすると、その位置の状態が下に出ます。表示をタップするとブロッホ球を開けます。「実行」の図でもワイヤーを直接選べます。点線より下の図式を入力から計算し、選んだ1本の状態を表示します。上下に時間の順序がない接続線では表示できません。ブロッホ球はドラッグで回転でき、球面が純粋状態、中心が最大混合状態です。古典線では 0 と 1 の確率を表示します。</p><h3>図式を実行する</h3><p>上部の「実行」から、各入力を選ぶと出力と測定確率が更新されます。入出力は左から数えます。下から上へ読んだ向きが意図と違うときは、実行画面の端点をタップして入出力を入れ替えます。出力状態は Z 基底で表示し、測定の基底は Z・X・Y から選べます。測定回数を選んで「測定」を押すと、同じ状態を繰り返し用意した場合の結果を抽選します。元の図式は変わりません。</p><h3>6　係数と再生</h3><p>「検算」では各端点に 0 と 1 を割り当てた値を一覧できます。直前の変形と値が一致するかも確かめられます。端点は単線換算で12個までです。計算が大きくなりすぎる場合は先に図を簡約してください。</p><p>正規化した H と非正規化のスパイダーを使い、変形で生じた係数を左下に表示します。係数を押すと編集できます。分数や平方根で表せるものは 1/√2 のように表示し、近似値には ≈ を付けます。閉じた図式は順に簡約して数に変換できます。図は下から上へ読みます。</p>
  <p>Space + ドラッグで移動、ホイールでズーム、F で全体表示。Ctrl / ⌘ + Z で元に戻す、Shift を加えてやり直し。右下で再生速度の変更や直前の変化の再生ができます。保存メニューから図の書き出し・読込ができます。図式と量子回路の SVG は背景透過で、通常は全体の係数を省きます。「係数付き SVG」を選ぶと、その回だけ係数も保存されます。スパイダーの位相や計算結果には影響しません。明るい背景に貼る場合はライトモード、暗い背景にはダークモードでの保存がおすすめです。</p><h3>7　量子回路への変換</h3><p>上部の「量子回路」で、選択に関係なく図全体を変換します。原図の入力と出力を左から番号付けし、回路では時間が左から右に進みます。ゲートを選ぶと作用を確認できます。入出力のない補助線、測定結果の選別、係数が必要な場合はそれらも表示されます。回路上の二重線は古典ビットです。</p><p>「回路を編集」で変換結果を縦向きの図として開きます。元に戻すと元の図に戻れます。標準命令で表せる場合は OpenQASM 3 形式を保存できます。全体の係数の絶対値はプログラムのコメントに記録します。</p></div>`)
 }
 function download(data,mime,suffix){
@@ -5767,6 +5851,354 @@ function simSample(probabilities,count,random=Math.random){
  return counts
 }
 
+// Inspect a horizontal time slice of the tensor diagram. A geometric wire
+// may meet that slice more than once. Keep the tapped branch, not merely
+// its edge id. All temporary endpoints and edges use private negative ids.
+function wirePick(d,id,point){
+ const e=edge(id,d)
+ if(!e)throw Error('ワイヤーをもう一度選んでください。')
+ const path=controls(e,d),last=(path.length-1)/3
+ if(!point)return {id,t:last/2}
+ let min=Infinity,t=0,a=path[0]
+ for(let i=1;i<=last*24;i++){
+  const b=onRail(path,i/24),x=b.x-a.x,y=b.y-a.y
+  const u=clamp(((point.x-a.x)*x+(point.y-a.y)*y)/(x*x+y*y||1),0,1)
+  const delta=dist(point,mid(a,b,u))
+  if(delta<min){min=delta;t=(i-1+u)/24}
+  a=b
+ }
+ return {id,t}
+}
+// The extrema of a cubic's height are roots of a quadratic. Split only
+// at actual changes of direction (not at every cubic join).
+function wireTurns(path){
+ const last=(path.length-1)/3,ts=[0]
+ for(let j=0;j<last;j++){
+  const [y0,y1,y2,y3]=path.slice(j*3,j*3+4).map(p=>p.y)
+  const a=-y0+3*y1-3*y2+y3,b=2*(y0-2*y1+y2),c=y1-y0
+  const h=b*b-4*a*c
+  const roots=Math.abs(a)<1e-10?(Math.abs(b)>1e-10?[-c/b]:[]):
+    h>0?[(-b-Math.sqrt(h))/(2*a),(-b+Math.sqrt(h))/(2*a)]:[]
+  for(const t of roots.sort((x,y)=>x-y))if(t>1e-7&&t<1-1e-7)ts.push(j+t)
+  ts.push(j+1)
+ }
+ const turns=[0]
+ let sign=0
+ for(let j=1;j<ts.length;j++){
+  const dy=onRail(path,ts[j]).y-onRail(path,ts[j-1]).y
+  if(Math.abs(dy)<1e-7)continue
+  if(sign&&sign!==Math.sign(dy))turns.push(ts[j-1])
+  sign=Math.sign(dy)
+ }
+ turns.push(last)
+ return turns
+}
+function wireSlice(d,p,pick){
+ const target=edge(pick.id,d)
+ if(!target)throw Error('選択したワイヤーがありません。')
+ const path=controls(target,d),ts=wireTurns(path),last=ts.at(-1)
+ const t=clamp(pick.t??last/2,0,last)
+ const part=Math.max(0,ts.findIndex(v=>v>=t)-1)
+ const a=onRail(path,ts[part]),b=onRail(path,ts[part+1]),point=onRail(path,t)
+ const top=Math.min(a.y,b.y),bottom=Math.max(a.y,b.y)
+ const horizontal=bottom-top<1e-6
+ const ports=[target.u,target.v].filter(i=>node(i,d).t==='p')
+ if(horizontal&&!ports.length)throw Error('同じ高さのパーツを結ぶ線には、独立した時間の前後がありません。上下に伸びる線を選んでください。')
+ // At the apex of a cup/cap sample just inside the two legs.
+ const pad=Math.min(.001,(bottom-top)/4)
+ let y=clamp(point.y,top+pad,bottom-pad)
+ const auto=diagramBoundary(d)
+ const reversed=auto.inputs.length+auto.outputs.length>0&&auto.inputs.every(i=>p.outputs.includes(i))&&auto.outputs.every(i=>p.inputs.includes(i))
+ const direction=reversed?-1:1
+ if(horizontal&&ports.length===1)y+=direction*(p.inputs.includes(ports[0])?.001:-.001)
+ const seen=n=>n.t==='p'?p.inputs.includes(n.i):direction*(n.y-y)>0
+ const nodes=d.n.filter(seen),edges=[],open=[]
+ let uid=-1,focus
+ for(const e of d.e){
+  const pts=e===target?path:controls(e,d),turns=e===target?ts:wireTurns(pts)
+  const past=turns.map((u,j)=>j===0?seen(node(e.u,d)):j===turns.length-1?seen(node(e.v,d)):direction*(onRail(pts,u).y-y)>0)
+  // Inputs are extended down to the initial boundary and outputs up to
+  // the final boundary. This also handles unevenly spaced wire ends.
+  let start=past[0]?e.u:null
+  for(let j=0;j<past.length-1;j++){
+   if(past[j]===past[j+1])continue
+   const id=uid--
+   nodes.push({i:id,t:'p',a:0,x:0,y})
+   open.push({id,q:!!e.q})
+   if(e===target&&j===part)focus=id
+   if(past[j]){edges.push({...e,i:uid--,u:start,v:id});start=null}
+   else start=id
+  }
+  if(start!=null)edges.push({...e,i:uid--,u:start})
+ }
+ if(focus==null)throw Error('この位置では入力から出力への時間の向きが決まりません。端点の入出力を確認するか、別の線を選んでください。')
+ // Only the normalized state of this slice is meaningful. A nonzero
+ // global scale and phase have no effect on the reduced state.
+ return {graph:{n:nodes,e:edges,s:[1,0]},focus,open,point,reversed}
+}
+function wireQuantumState(raw,minWeight=1e-13){
+ if(raw.some(z=>!z.every(Number.isFinite)))throw Error('計算値が大きすぎます。図式を簡約してください。')
+ const weight=raw[0][0]+raw[3][0]
+ if(weight<=minWeight)throw Error('この位置までの出力の重みが 0 または数値精度の限界以下のため、状態を正規化できません。')
+ const rho=raw.map(z=>z.map(a=>a/weight))
+ simCheckBlock([[rho[0],rho[2]],[rho[1],rho[3]]])
+ // Index order here is (bra,ket), so rho[1] is matrix element ρ₁₀.
+ const r=[2*rho[1][0],2*rho[1][1],rho[0][0]-rho[3][0]].map(x=>Math.abs(x)<1e-12?0:clamp(x,-1,1))
+ const length=Math.min(1,Math.hypot(...r)),pure=1-length<1e-10
+ let ket
+ if(pure){
+  // Remove the unobservable global phase. Use the more stable pole.
+  const u=Math.sqrt((1+r[2])/2),v=Math.sqrt((1-r[2])/2),angle=Math.atan2(r[1],r[0])
+  ket=[[u,0],[v*Math.cos(angle),v*Math.sin(angle)]]
+ }
+ return {r,rho,ket,length,purity:(1+length*length)/2,probabilities:[(1+r[2])/2,(1-r[2])/2]}
+}
+function inspectWire(d,pick,options={}){
+ const p=simPlan(d,options.inputs,options.mode)
+ if(!d.s[0])throw Error('図全体の係数が 0 なので正規化できません。')
+ const {graph,focus,open,point}=wireSlice(d,p,pick)
+ const others=open.filter(e=>e.id!==focus),q=!!edge(pick.id,d).q
+ const prepared=simPrepare(p,options.states||{},options.joint)
+ const why=reason(graph,p.density?2:open.length)
+ if(why)throw Error(why)
+ let raw
+ if(p.density){
+  // Trace all other quantum outputs (δ_bra,ket) and sum over classical
+  // records. No later measurement or future gate enters this contraction.
+  for(const {id,q} of others){
+   const n=node(id,graph)
+   Object.assign(n,{t:'b',op:'discard',q,ins:1,outs:0})
+   setPort(incident(id,graph)[0],id,0)
+  }
+  raw=contract(graph,[focus],prepared)
+  if(!q){
+   const sum=raw[0][0]+raw[1][0]
+   if(!Number.isFinite(sum)||sum<=1e-13||raw.some(([a,b])=>a/sum< -1e-10||!Number.isFinite(b)||Math.abs(b/sum)>1e-9))
+    throw Error('この位置の値は古典確率として正規化できません。')
+   return {point,classical:true,probabilities:raw.map(([v])=>clamp(v/sum,0,1))}
+  }
+ }else{
+  const v=contract(graph,[focus,...others.map(e=>e.id)],prepared)
+  const half=v.length/2
+  let zero=0,one=0,re=0,im=0
+  for(let i=0;i<half;i++){
+   const [a,b]=v[i],[x,y]=v[i+half]
+   zero+=a*a+b*b;one+=x*x+y*y;re+=a*x+b*y;im+=a*y-b*x
+  }
+  raw=[[zero,0],[re,im],[re,-im],[one,0]]
+ }
+ return {point,...wireQuantumState(raw,p.density?1e-13:1e-26)}
+}
+
+// SVG orthographic projection, with the camera moving independently of
+// the physical vector. The front and back arcs are split by depth.
+const blochCamera=()=>({azimuth:1.23,elevation:.58})
+function blochDrawing(r,cam,mini=false){
+ const {azimuth:a,elevation:b}=cam
+ const sa=Math.sin(a),ca=Math.cos(a),sb=Math.sin(b),cb=Math.cos(b)
+ const R=mini?108:95,ox=150,oy=143
+ const project=([x,y,z],radius=R)=>{
+  const u=ca*x+sa*y
+  return [ox+radius*(ca*y-sa*x),oy+radius*(sb*u-cb*z),cb*u+sb*z]
+ }
+ const xy=p=>p[0].toFixed(2)+','+p[1].toFixed(2)
+ const line=(p,q,stroke,width,extra='')=>path('M'+xy(p)+'L'+xy(q),width,stroke,extra)
+ const center=[ox,oy],tip=project(r),grid=darkUI?'#8fa5e6':'#6981c3',axis=darkUI?'#bcc7ed':'#5f729d'
+ const mint=darkUI?'#62edc2':'#007e69',rim=darkUI?'#223047':'#ffffff',id=mini?'peekGlow':'sphereGlow'
+ let back='',front=''
+ function arc(fn){
+  let p=project(fn(0))
+  const steps=mini?24:64
+  for(let i=1;i<=steps;i++){
+   const q=project(fn(2*pi*i/steps)),piece='M'+xy(p)+'L'+xy(q)
+   if(p[2]+q[2]>0)front+=piece
+   else if(i%2)back+=piece
+   p=q
+  }
+ }
+ arc(t=>[Math.cos(t),Math.sin(t),0])
+ for(const v of (mini?[0,pi/2]:[0,pi/4,pi/2,3*pi/4]))arc(t=>[Math.cos(t)*Math.cos(v),Math.cos(t)*Math.sin(v),Math.sin(t)])
+ if(!mini)for(const z of [-.5,.5])arc(t=>[Math.cos(t)*Math.sqrt(.75),Math.sin(t)*Math.sqrt(.75),z])
+ const start=darkUI?'#38496f':'#fafcff',end=darkUI?'#202e52':'#dbe5ff'
+ let svg='<defs><radialGradient id="'+id+'" cx="33%" cy="23%" r="84%"><stop stop-color="'+start+'"/><stop offset="1" stop-color="'+end+'"/></radialGradient></defs>'+
+  circle(ox,oy,R,'url(#'+id+')',grid,mini?5:1.25)+path(back,mini?3:1,grid,'opacity=".25"')+path(front,mini?4:1,grid,'opacity=".5"')
+ const labels=[]
+ for(let i=0;i<3;i++){
+  const v=[0,0,0];v[i]=1
+  const neg=project(v,-R*1.12),pos=project(v,R*1.12)
+  svg+=line(neg,center,axis,mini?4:1.15,'stroke-dasharray="4 4"')+line(center,pos,axis,mini?4:1.35)
+  if(mini)continue
+  const name=['X','Y','Z'][i]
+  for(const dir of i===2?[1,-1]:[1]){
+   const scale=Math.hypot(pos[0]-ox,pos[1]-oy)/(R*1.12)
+   if(scale<.18)continue
+   const q=project(v,dir*(R+22)/scale)
+   const text=i===2?(dir>0?'Z  |0⟩':'−Z  |1⟩'):name+(i?'  |+i⟩':'  |+⟩')
+   if(!labels.some(p=>Math.abs(p[0]-q[0])<34&&Math.abs(p[1]-q[1])<15)){
+    labels.push(q)
+    svg+=label(q[0],q[1],text,13,ink)
+   }
+  }
+ }
+ if(!mini&&Math.abs(r[2])>.025&&Math.hypot(r[0],r[1])>.03){
+  const floor=project([r[0],r[1],0])
+  svg+=line(tip,floor,mint,1.3,'stroke-dasharray="3 3"')+line(floor,center,mint,1.3,'stroke-dasharray="3 3"')
+ }
+ const dx=tip[0]-ox,dy=tip[1]-oy,len=Math.hypot(dx,dy)
+ svg+=circle(ox,oy,mini?6:3,axis,'none')
+ if(len>4){
+  svg+=line(center,tip,rim,mini?22:7)+line(center,tip,mint,mini?13:4)
+  if(len>32&&!mini){
+   const x=dx/len,y=dy/len
+   svg+=path('M'+xy([tip[0]-14*x-5*y,tip[1]-14*y+5*x])+'L'+xy(tip)+'L'+xy([tip[0]-14*x+5*y,tip[1]-14*y-5*x]),3.8,mint)
+  }
+ }
+ const sz=mini?18:6
+ return svg+circle(tip[0],tip[1],sz*2.15,mint+'31','none')+circle(tip[0],tip[1],sz,mint,rim,mini?7:2)
+}
+function blochView(){
+ let camera=blochCamera(),shown,target,anim,hand
+ function draw(){
+  const svg=$('#blochBall')
+  if(svg&&shown)svg.innerHTML=blochDrawing(shown,camera)
+ }
+ function moveTo(next){
+  const from=shown,start=performance.now()
+  target=next
+  cancelAnimationFrame(anim)
+  const finish=()=>{shown=next;draw()}
+  if(!from||hand||matchMedia('(prefers-reduced-motion: reduce)').matches||Math.hypot(...next.map((x,i)=>x-from[i]))<.002){finish();return}
+  const u=Math.hypot(...from),v=Math.hypot(...next)
+  const dot=u*v?clamp(from.reduce((s,x,i)=>s+x*next[i],0)/(u*v),-1,1):0
+  const angle=Math.acos(dot),s=Math.sin(angle)
+  function step(now){
+   if(!modal.open||!$('#blochBall'))return
+   const t=1-(1-clamp((now-start)/180,0,1))**3
+   if(t>=1){finish();return}
+   const radius=u*(1-t)+v*t
+   shown=from.map((x,i)=>s>.0001&&u*v?radius*(x*Math.sin((1-t)*angle)/u+next[i]*Math.sin(t*angle)/v)/s:x*(1-t)+next[i]*t)
+   draw();anim=requestAnimationFrame(step)
+  }
+  draw();anim=requestAnimationFrame(step)
+ }
+ function attach(r){
+  const svg=$('#blochBall')
+  svg.onpointerdown=e=>{
+   if(hand||e.button!==0)return
+   e.preventDefault();svg.setPointerCapture(e.pointerId)
+   hand={id:e.pointerId,x:e.clientX,y:e.clientY,...camera}
+   cancelAnimationFrame(anim);shown=target;draw()
+  }
+  svg.onpointermove=e=>{
+   if(!hand||e.pointerId!==hand.id)return
+   camera.azimuth=hand.azimuth-(e.clientX-hand.x)*.014
+   camera.elevation=clamp(hand.elevation+(e.clientY-hand.y)*.014,-1.48,1.48)
+   draw()
+  }
+  svg.onlostpointercapture=svg.onpointerup=svg.onpointercancel=e=>{if(e.pointerId===hand?.id)hand=null}
+  svg.onkeydown=e=>{
+   if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home'].includes(e.key))return
+   e.preventDefault()
+   if(e.key==='Home')camera=blochCamera()
+   camera.azimuth+=e.key==='ArrowRight'?-.18:e.key==='ArrowLeft'?.18:0
+   camera.elevation=clamp(camera.elevation+(e.key==='ArrowUp'?-.18:e.key==='ArrowDown'?.18:0),-1.48,1.48)
+   draw()
+  }
+  moveTo(r)
+ }
+ return {attach,reset(){camera=blochCamera();draw()},stop(){cancelAnimationFrame(anim);hand=null;shown=null}}
+}
+function wireName(d,p,pick){
+ const e=edge(pick.id,d)
+ if(!e)return ''
+ const name=n=>{
+  if(n.t==='p')return p.inputs.includes(n.i)?'入力 '+(p.inputs.indexOf(n.i)+1):'出力 '+(p.outputs.indexOf(n.i)+1)
+  if(spider(n)||angled(n))return ((n.basis||n.t)==='g'?'Z':'X')+(phaseZero(n)?'':'('+phaseText(n)+')')
+  if(n.t==='h')return 'H'
+  if(n.op==='custom')return n.title
+  return (gates.includes(n.op)?n.op:boxTypes[n.op]?.[0]||n.op)+(n.tr?'ᵀ':'')
+ }
+ const u=node(e.u,d),v=node(e.v,d)
+ if(e.k==='cup')return 'カップの上'
+ if(e.k==='cap')return 'キャップの下'
+ if(e.k==='snake')return 'ジグザグ上の位置'
+ const first=p.inputs.includes(e.u)||p.outputs.includes(e.v)||u.t!=='p'&&v.t!=='p'&&u.y>=v.y
+ return first?name(u)+' → '+name(v):name(v)+' → '+name(u)
+}
+function wireKet(state){
+ const name=['|+⟩','|−⟩','|+i⟩','|−i⟩','|0⟩','|1⟩']
+ if(!state.ket)return state.length<1e-9?'最大混合状態':'混合状態'
+ const i=state.r.findIndex(x=>Math.abs(x)>1-1e-12)
+ return i>=0?name[2*i+(state.r[i]<0?1:0)]:simKetLine(state.ket,1)
+}
+function wirePreview(d,e,selected){
+ const id=e.i,pts=controls(e,d),s=dpath(pts),on=selected?.id===id
+ const halo=on?path(s,10,purple,'opacity=".23" vector-effect="non-scaling-stroke"'):''
+ return '<g class="simWire" role="button" aria-label="ワイヤー '+(d.e.findIndex(e=>e.i===id)+1)+' の状態" aria-pressed="'+on+'" tabindex="0" data-sim="wire:'+id+'">'+
+  halo+wireArt(s,e,on)+path(s,25,'transparent','class="wireHit" vector-effect="non-scaling-stroke" pointer-events="stroke"')+'</g>'
+}
+function wireMark(d,pick,frame){
+ if(!pick||!edge(pick.id,d))return ''
+ const pts=controls(edge(pick.id,d),d),q=onRail(pts,pick.t??(pts.length-1)/6)
+ const color=darkUI?'#65edc6':'#007f68'
+ return '<g pointer-events="none">'+path('M'+(frame.x-300)+' '+q.y+'h'+(frame.w+600),1.4,color,'vector-effect="non-scaling-stroke" stroke-dasharray="4 5" opacity=".75"')+
+  circle(q.x,q.y,14,colors.h,ink,2)+circle(q.x,q.y,6,ink,'none')+'</g>'
+}
+function wireTitle(d,p,pick){
+ return '<div class="simRow probeTitle"><h3>ワイヤーの状態</h3>'+simBtn('whole',icon('ArrowLeft',15)+' 全体の出力',null,'simLink')+'</div><div class="probeLocation"><i></i>'+esc(wireName(d,p,pick))+'</div>'
+}
+function wireStateHTML(info,axis=2){
+ const p0=info.classical?info.probabilities[0]:(1+info.r[axis])/2,p1=1-p0
+ const labels=info.classical?['0','1']:[['|+⟩','|−⟩'],['|+i⟩','|−i⟩'],['|0⟩','|1⟩']][axis]
+ const bars='<div class="wireChances"><div><strong>'+labels[0]+'</strong> '+esc(simPct(p0))+'</div><small>'+(info.classical?'古典ビット':'XYZ'[axis]+' 基底の確率')+'</small><div><strong>'+labels[1]+'</strong> '+esc(simPct(p1))+'</div></div>'+
+  '<div class="wireSplit"><i style="width:'+p0*100+'%"></i></div>'
+ if(info.classical)return '<div class="classicalSignal">'+icon('ArrowRightLeft',27)+'<h3>古典ビット</h3><p>この線が運ぶ 0 と 1 の確率を示します。ブロッホ球は量子状態のときに表示されます。</p></div>'+bars
+ const number=x=>Math.abs(x)<.00005?'0':String(+x.toFixed(4)).replace('-','−')
+ const xyz=info.r.map((x,i)=>simBtn('axis:'+i,'<strong>'+'XYZ'[i]+'</strong><span>'+number(x)+'</span>',i===axis)).join('')
+ const state=wireKet(info),mixed=!info.ket
+ const note=mixed?(info.length<1e-9?'球の中心にあります。この1本だけを見ると、どの基底で測っても 0 と 1 は半々です。':'球の内側にあります。この1本の状態を密度行列で表します。'):'球面上の純粋状態です。全体位相は省いています。'
+ const matrix=[0,1].map(i=>'<tr>'+[0,1].map(j=>'<td>'+esc(simComplex(info.rho[i+2*j]))+'</td>').join('')+'</tr>').join('')
+ return '<div class="wireSummary"><div class="wireKet">'+esc(state)+'</div><span>'+(mixed?'':'純粋状態　')+'純度 '+number(info.purity)+'</span></div>'+
+  '<div class="blochStage"><svg id="blochBall" tabindex="0" role="img" aria-label="ブロッホ球。矢印キーで回転。X、Y、Z は '+info.r.map(number).join('、')+'" viewBox="0 0 300 286"></svg>'+
+  '<div class="blochAside"><div class="wireXYZ"><small>測定軸・期待値</small>'+xyz+'</div>'+simBtn('home',icon('RotateCcw',14)+' 視点を戻す',null,'simLink')+'</div></div>'+
+  '<div class="wireHelp">ドラッグで回転　·　X、Y、Z で測定軸を変更</div>'+bars+
+  '<details class="wireMatrix"><summary>密度行列と状態の読み方</summary><div class="wireMath"><span>ρ =</span><table>'+matrix+'</table></div><p>'+note+' ほかの線は部分トレースで除き、ここの状態だけを正規化しています。</p></details>'
+}
+// Transparent hit strokes overlap at tablet scale. Choose the geometric
+// nearest wire, independently of the order in which SVG paths were drawn.
+function nearestWirePick(d,point){
+ let best=Infinity,hit
+ for(const e of d.e){
+  const p=wirePick(d,e.i,point),err=dist(point,onRail(controls(e,d),p.t))
+  if(err<best){best=err;hit=p}
+ }
+ return hit
+}
+// An explicit editor tap opens a compact, non-modal readout. Drags,
+// multi-select and the original double-tap / midpoint actions stay intact.
+function showWirePeek(pick){
+ const ctx=$('#context')
+ $('#wirePeek')?.remove()
+ if(!pick||!edge(pick.id)||ctx.hidden)return
+ const b=document.createElement('button')
+ b.id='wirePeek';b.type='button';b.dataset.action='inspect';b.pick=pick
+ let glyph=icon('Info',21),caption='ワイヤーの状態',text
+ try{
+  const config=simConfig(g,simPlan(g)),plan=simPlan(g,config.inputs,config.mode)
+  const info=inspectWire(simPhaseDiagram(g,{}),pick,simSettings(config,plan))
+  if(info.classical){
+   caption='古典ビット';glyph=icon('ArrowRightLeft',19)
+   text='0　'+simPct(info.probabilities[0])+'　1　'+simPct(info.probabilities[1])
+  }else{
+   glyph='<svg aria-hidden="true" viewBox="0 0 300 286" width="53" height="50">'+blochDrawing(info.r,blochCamera(),true)+'</svg>'
+   text=wireKet(info)
+   caption='ブロッホ球で見る'
+  }
+ }catch(e){text=e.message.startsWith('同じ高さ')?'水平な接続線です':'状態を表示できません';caption='理由を見る'}
+ b.innerHTML=glyph+'<div><strong>'+esc(text)+'</strong><small>'+caption+'</small></div>'+icon('ChevronRight',16)
+ ctx.append(b)
+}
+
 // Formatting stays separate from the calculation. Keep tiny but nonzero
 // probabilities legible and distinguish normalization from postselection.
 function simReal(x){
@@ -5832,10 +6264,10 @@ function simChart(r,counts,all=false){
 function simBtn(cmd,text,on,cls=''){
  return '<button type="button" data-sim="'+cmd+'" class="'+cls+'"'+(on==null?'':' aria-pressed="'+on+'"')+'>'+text+'</button>'
 }
-function simPreview(d,p,highlight){
+function simPreview(d,p,highlight,pick){
  const pts=d.n.flatMap(n=>box(n)?[{x:n.x-boxWidth(n)/2,y:n.y},{x:n.x+boxWidth(n)/2,y:n.y}]:[n])
  const frame=bounds(pts.concat(g.e.flatMap(e=>e.k==='snake'?controls(e):[.25,.5,.75].map(t=>edgePoint(e,t)))))
- const wires=g.e.map(e=>wireArt(dpath(controls(e)),e)).join('')
+ const wires=d.e.map(e=>wirePreview(d,e,pick)).join('')
  const parts=d.n.filter(n=>n.t!=='p').map(n=>'<g '+((spider(n)||angled(n))&&!hasSym(node(n.i))?'class="simDot" data-sim="dot:'+n.i+'" ':'')+'transform="translate('+n.x+' '+n.y+')">'+
    (highlight===n.i?circle(0,0,42,'none',purple,3):'')+drawNode(n)+'</g>').join('')
  const ports=[p.inputs,p.outputs].map((ids,out)=>ids.map((id,j)=>{
@@ -5843,7 +6275,7 @@ function simPreview(d,p,highlight){
   return '<g class="simPort" role="button" tabindex="0" data-sim="port:'+id+'" aria-label="'+tag+' を'+(out?'入力':'出力')+'に変更" transform="translate('+n.x+' '+n.y+')">'+
    circle(0,0,31,'transparent','none')+circle(0,0,25,paper,color,3)+label(0,0,tag,ids.length>=10?15:18,color)+'</g>'
  }).join('')).join('')
- return '<svg aria-label="図式と入出力の位置" viewBox="'+[frame.x-52,frame.y-52,frame.w+104,frame.h+104].join(' ')+'">'+wires+parts+ports+'</svg>'
+ return '<svg aria-label="図式と入出力の位置" viewBox="'+[frame.x-52,frame.y-52,frame.w+104,frame.h+104].join(' ')+'">'+wires+parts+ports+wireMark(d,pick,frame)+'</svg>'
 }
 function simRange(key,title,value,max=360){
  return '<label class="simRange"><span>'+title+'</span><input type="range" data-range="'+key+'" min="0" max="'+max+'" step="1" value="'+value*180+'"><output>'+fmt(value)+'</output></label>'
@@ -5870,14 +6302,30 @@ function simStatus(title,text){
 // Input choices live only in this session. Nothing is added to the
 // diagram data, history, JSON, exports or the editor's measurement boxes.
 const simMemory=new WeakMap()
-function openSimulation(){
+function simConfig(d,auto){
+ const stamp=JSON.stringify([auto.inputs,auto.outputs,auto.iq,auto.oq,auto.density])
+ const saved=simMemory.get(d)
+ const config=saved?.stamp===stamp?saved:{stamp,mode:auto.density?'classical':'quantum',inputs:auto.inputs,choices:{},basis:'Z',shots:1000}
+ return config
+}
+function simSettings(config,plan){
+ const states={}
+ for(const id of plan.inputs){
+  const c=config.choices[id]||{key:'0'}
+  states[id]=c.key==='任意'?simPolar(c.theta,c.phi):simKets[c.key]
+ }
+ const qubits=plan.iq.filter(q=>!plan.density||q).length
+ const joint=config.joint?simParse(config.vector,2**qubits):null
+ return {inputs:plan.inputs,mode:config.mode,states,joint,basis:config.basis}
+}
+function openSimulation(initialPick=null){
  if(!g.n.length&&g.s[0]===1&&!g.s[1]){
   dialog('図式を実行','<p>まずキャンバスにワイヤーやパーツを置いてください。例題集から図式を開くこともできます。</p>');return
  }
+ let pick=initialPick,wireAxis=2
+ const sphere=blochView()
  const original=g,auto=simPlan(g),phases=simPhaseList(g)
- const stamp=JSON.stringify([auto.inputs,auto.outputs,auto.iq,auto.oq,auto.density])
- const saved=simMemory.get(g)
- const config=saved?.stamp===stamp?saved:{stamp,mode:auto.density?'classical':'quantum',inputs:auto.inputs,choices:{},basis:'Z',shots:1000}
+ const config=simConfig(g,auto)
  simMemory.set(g,config)
  let plan,r,trial,frame,phase=phases[0],angles={}
  const choice=id=>config.choices[id]??={key:'0',theta:.5,phi:0}
@@ -5885,11 +6333,18 @@ function openSimulation(){
   '<div class="simGrid"><div class="simSource"><div class="simBoard"><div class="simRow" id="simBoundary"></div><div id="simFigure"></div><div id="simHint"></div></div>'+
   '<section id="simInputs"></section><section id="simAngles"></section></div><div class="simReadout"><section id="simState" aria-live="polite"></section><section id="simOut"></section></div></div></div>')
  const panel=$('#simPanel')
+ const probe=document.createElement('section')
+ probe.id='wireInspect';probe.hidden=true
+ panel.querySelector('.simGrid').append(probe)
+ modal.addEventListener('close',()=>{
+  sphere.stop()
+  if(g===original&&$('#wirePeek'))showWirePeek($('#wirePeek').pick)
+ },{once:true})
  let zoom=false,showAll=false
  const jump=document.createElement('button')
  jump.type='button';jump.className='simJump'
  jump.innerHTML='結果を見る '+icon('ChevronDown',15)
- jump.onclick=()=>$('#simState').scrollIntoView({block:'start'})
+ jump.onclick=()=>(pick?probe:$('#simState')).scrollIntoView({block:'start'})
  modal.querySelector('.heading').insertBefore(jump,modal.querySelector('.heading button'))
  const prepare=()=>{
   plan=simPlan(original,config.inputs,config.mode)
@@ -5897,7 +6352,7 @@ function openSimulation(){
   $('#simBoundary').innerHTML='<strong>入力 '+inputs.length+'　→　出力 '+outputs.length+'</strong>'+
    '<span class="space"></span>'+simBtn('zoom',icon('Maximize',14)+(zoom?' 縮小':' 拡大'),null,'simLink')+
    (inputs.length+outputs.length?simBtn('auto',icon('RotateCcw',14)+' 自動判定',null,'simLink'):'')
-  $('#simHint').textContent=inputs.length+outputs.length?'端点をタップすると入出力が切り替わります。':'開いた端点がない図式です。'
+  $('#simHint').innerHTML=(original.e.length?'<strong>ワイヤーをタップして途中の状態を見る</strong>':'')+(inputs.length+outputs.length?'端点をタップすると入出力が切り替わります。':'開いた端点がない図式です。')
   if(!doubled)$('#simHint').innerHTML+='<label>単線の意味<select id="simMode"><option value="quantum">量子振幅</option><option value="classical"'+(density?' selected':'')+'>古典確率</option></select></label>'
   else $('#simHint').innerHTML+='<div>二重線は量子状態、単線は古典ビットです。</div>'
  }
@@ -5954,18 +6409,32 @@ function openSimulation(){
   if(!panel.isConnected||!modal.open)return
   frame=null
   const d=simPhaseDiagram(original,angles)
-  $('#simFigure').innerHTML=d.n.length?simPreview(d,plan,phase?.id):''
+  $('#simFigure').innerHTML=d.n.length?simPreview(d,plan,phase?.id,pick):''
+  probe.hidden=!pick
+  panel.querySelector('.simGrid').classList.toggle('probing',!!pick)
+  panel.querySelector('.simReadout').hidden=!!pick
+  if(pick){
+   const details=probe.querySelector('details')?.open
+   const title=wireTitle(d,plan,pick)
+   try{
+    const info=inspectWire(d,pick,simSettings(config,plan))
+    probe.innerHTML=title+wireStateHTML(info,wireAxis)
+    if(details&&probe.querySelector('details'))probe.querySelector('details').open=true
+    if(info.classical)sphere.stop()
+    else sphere.attach(info.r)
+   }catch(e){
+    sphere.stop()
+    probe.innerHTML=title+simStatus('この位置の状態は表示できません',e.message)
+   }
+   return
+  }
+  sphere.stop()
+  probe.innerHTML=''
   const state=$('#simState'),out=$('#simOut')
   const prev=r,plotted=trial
   out.hidden=true;trial=r=null
   try{
-   const states={}
-   for(const id of plan.inputs){
-    const c=choice(id)
-    states[id]=c.key==='任意'?simPolar(c.theta,c.phi):simKets[c.key]
-   }
-   const joint=config.joint?simParse(config.vector,2**quantum().length):null
-   r=simulateDiagram(d,{inputs:plan.inputs,mode:config.mode,states,joint,basis:config.basis})
+   r=simulateDiagram(d,simSettings(config,plan))
    if(!r.outputs.length){
     const val=r.raw[0],real=Math.abs(val[1])<1e-10
     state.innerHTML='<h3>出力端点のない図式</h3><div class="simKet">'+(r.density?'値':'振幅')+' = '+simComplex(val)+'</div>'+
@@ -6020,6 +6489,21 @@ function openSimulation(){
   if(!button)return
   const [cmd,id,k]=button.dataset.sim.split(':')
   switch(cmd){
+  case 'wire':{
+   const svg=button.ownerSVGElement
+   if(e.type==='keydown'||!e.detail&&!e.clientX&&!e.clientY)pick=wirePick(original,+id)
+   else{
+    const pos=svg.createSVGPoint()
+    pos.x=e.clientX;pos.y=e.clientY
+    pick=nearestWirePick(original,pos.matrixTransform(svg.getScreenCTM().inverse()))
+   }
+   update()
+   if(e.type==='keydown')panel.querySelector('[data-sim="wire:'+id+'"]')?.focus({preventScroll:true})
+   break
+  }
+  case 'axis':wireAxis=+id;update();break
+  case 'whole':pick=null;update();break
+  case 'home':sphere.reset();break
   case 'zoom':
    zoom=!zoom;$('#simFigure').classList.toggle('simExpanded',zoom)
    button.innerHTML=icon('Maximize',14)+(zoom?' 縮小':' 拡大');break
@@ -6043,7 +6527,7 @@ function openSimulation(){
   }
  }
  panel.onkeydown=e=>{
-  if(e.target.matches('.simPort')&&['Enter',' '].includes(e.key)){e.preventDefault();panel.onclick(e)}
+  if(e.target.matches('.simPort,.simWire')&&['Enter',' '].includes(e.key)){e.preventDefault();panel.onclick(e)}
  }
  prepare();showInputs();showPhases();update();modal.scrollTop=0
 }
@@ -7576,6 +8060,7 @@ function action(act,button) {
  case 'svg':exportSVG(arg==='scalar');break
  case 'load':$('#file').click();break
  case 'simulate':openSimulation();break
+ case 'inspect':openSimulation(button.pick);break
  case 'value':showValue();break
  case 'help':help();break
  case 'unit':degrees=arg==='deg';saveLocal();render();break
@@ -7908,6 +8393,7 @@ document.addEventListener('pointerup',e=>{
   else lastTap={id:d.key,time:Date.now()}
  }
  render()
+ if(d.type==='move'&&!d.multi&&!d.moved&&tool==='select'&&edge(d.key)&&!modal.open)showWirePeek(wirePick(g,d.key,d.start))
 })
 function cancelDrag(){
  if(drag){
