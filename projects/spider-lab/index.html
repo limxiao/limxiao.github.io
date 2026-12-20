@@ -525,6 +525,147 @@ header #circuit svg{width:21px}
  #modal:has(.circuitPanel)[open]{animation:circuit-enter .22s ease-out}
  @keyframes circuit-enter{from{opacity:0;transform:translateY(8px) scale(.992)}}
 }
+
+header #rename,header #rename span{min-width:0}
+header #simulate{background:#6146d9;color:white;gap:5px;padding-inline:11px}
+header #simulate:hover{background:#5238c5}
+header #simulate svg,.simActions svg{fill:currentColor}
+[data-theme=dark] header #simulate{background:#7758eb}
+@media(max-width:1460px){header{gap:3px;padding-inline:16px}header button{padding-inline:9px}#rename span{max-width:12vw}}
+@media(max-width:1300px){header .wide:not(#circuit):not(#simulate) span{display:none}}
+@media(min-width:900px) and (max-width:1180px){header #simulate span{display:block}}
+@media(max-width:900px){header #rename span{max-width:10vw}}
+@media(max-width:711px){header{gap:2px;padding:0 6px}header .wide,header #theme,header #simulate,header #circuit,header .dark{width:34px;padding:0 3px}header .dark span,header i,header .dark b:last-child{display:none}}
+@media(max-width:520px){header .brand{font-size:0;gap:0}header .brand svg{width:27px}}
+@media(max-width:410px){header{padding:0 4px;gap:0}header .space{display:none}header .wide,header #theme,header #simulate,header #circuit,header .dark{width:30px}header{justify-content:space-between}}
+@media(max-width:346px){header .brand{display:none}}
+#modal:has(#simPanel){width:min(1010px,96vw);max-width:96vw;max-height:94dvh;overscroll-behavior:contain}
+#modal:has(#simPanel) form{padding:20px 24px 24px}
+#modal:has(#simPanel) .heading{margin-bottom:3px}
+#modal:has(#simPanel) h2{font-size:21px;letter-spacing:0}
+#simPanel{--bar:#8062ed;--trial:#168971;--ok:#157154;--warn:#935313;--highlight:#f0ecff}
+[data-theme=dark] #simPanel{--bar:#a78bfa;--trial:#5ed8bb;--ok:#73debc;--warn:#ffc180;--highlight:#382e5d}
+#simPanel :is(h3,button,small){margin:0}
+#simPanel h3{font-size:15px;font-weight:680;letter-spacing:.025em}
+#simPanel small,#simPanel p,.simTop,#simHint,.simNorm,.simActions>span{font-size:12px;color:var(--muted);line-height:1.65}
+#simPanel button{font-size:13px;height:35px;min-width:31px}
+#simPanel select{font-size:13px;width:auto;min-width:0;margin:0;max-width:100%;padding:7px 8px;border-color:var(--line)}
+.simTop,.simRow,.simSwitch,.simChoice,.simKeys,.simNorm,#simHint label,.simSweep{display:flex;align-items:center;gap:8px}
+.simTop,.simRow,#simHint label{justify-content:space-between}
+.simRow{min-height:30px}
+.simTop{gap:4px 12px;flex-wrap:wrap;margin-bottom:16px}
+.simTop strong{color:var(--secondary);font-weight:500;font-size:14px;overflow-wrap:anywhere}
+.simGrid{display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr);gap:20px}
+.simSource,.simReadout{display:flex;flex-direction:column;gap:12px;min-width:0}
+.simGrid section,.simBoard{padding:12px 16px 14px;border-radius:14px;border:1px solid var(--line);min-width:0}
+.simBoard{background:var(--board);padding:8px 14px 10px}
+#simBoundary strong{font-size:13px;color:var(--secondary)}
+#simFigure svg{display:block;width:100%;height:clamp(156px,26dvh,238px);font-family:Arial,sans-serif}
+#simFigure:empty{height:0}
+#simHint{text-align:center;font-size:11px}
+#simHint label{font-weight:500;font-size:12px;margin:8px 0 0;border-top:1px solid var(--line);padding-top:8px}
+#simHint select{padding:4px;font-size:12px}
+.simPort{cursor:pointer;touch-action:manipulation}
+.simPort:hover circle:last-of-type,.simPort:focus circle:last-of-type{stroke-width:5}
+#simPanel .simLink{font-size:12px;color:var(--accent);padding:0 4px;gap:5px;height:30px}
+.simSwitch{padding:3px;background:var(--soft);border-radius:9px;gap:2px}
+#simPanel .simSwitch button{border-radius:7px;font-size:12px;padding:0 10px;color:var(--secondary);height:30px}
+#simPanel .simSwitch [aria-pressed=true]{color:var(--accent);background:var(--surface);box-shadow:0 1px 4px #22253b1c}
+.simChoice{margin:9px 0 0;gap:7px}
+.simChoice strong{font-size:13px;color:var(--accent);min-width:28px;white-space:nowrap}
+.simKeys{flex:1;gap:4px;flex-wrap:wrap}
+#simPanel .simKeys button{flex:1;min-width:34px;padding:0 5px;font-size:14px;border:1px solid var(--line);border-radius:8px;color:var(--secondary)}
+#simPanel .simKeys button:last-child{font-size:12px}
+#simPanel .simKeys [aria-pressed=true]{border-color:var(--border-accent);background:var(--highlight);color:var(--accent)}
+.simPolar{font-size:13px;text-align:center;background:var(--sub);border-radius:9px;padding:8px;margin-top:8px;color:var(--secondary)}
+.simSweep{margin:7px 0 4px}
+#simPanel .simSweep select{max-width:40%}
+#simPanel .simRange{flex:1;margin:2px 0;display:flex;align-items:center;min-width:0;gap:5px;color:var(--muted)}
+#simPanel .simRange input{padding:0;margin:0;min-width:0;flex:1;height:34px;accent-color:var(--bar);cursor:pointer}
+.simRange output{color:var(--accent);text-align:right;min-width:60px;overflow-wrap:anywhere;font-size:12px}
+#simPanel .simJoint textarea{display:block;resize:vertical;width:100%;margin:6px 0;padding:9px 10px;color:var(--ink);border:1px solid var(--line);background:var(--sub);border-radius:8px;font-size:16px}
+.simJoint label{margin:10px 0 0}
+#simPanel .simJoint p{margin:0}
+#simState{background:var(--sub)}
+.simReadout .simRow{flex-wrap:wrap}
+.simKet,.simMatrix{color:var(--ink);user-select:text;overflow:auto;max-height:154px;line-height:1.8;font-size:19px;text-align:center;font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;overflow-wrap:anywhere;padding:13px 0}
+.simMatrix{font-size:15px;max-height:184px;padding:8px 0}
+.simMatrix table{margin:0 auto;border-collapse:collapse}
+.simMatrix th,.simMatrix td{font-weight:400;padding:3px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.simMatrix th{color:var(--muted);font-size:14px}
+.simNorm{align-items:flex-start;font-size:12px;color:var(--ok);gap:5px}
+.simNorm svg{margin-top:2px;flex:none}
+.simNorm.warn{color:var(--warn)}
+.simMessage{text-align:center;padding:30px 8px}
+.simMessage>svg{color:var(--warn);margin-bottom:8px}
+#simOut{flex:1;display:flex;flex-direction:column}
+#simOut p{margin:7px 0}
+.simChart{overflow:auto;max-height:clamp(148px,33dvh,340px);margin:4px 0 14px;scrollbar-width:thin;user-select:text}
+.simBarRow{display:grid;grid-template-columns:max(42px,var(--digits)) minmax(34px,1fr) 85px;align-items:center;column-gap:9px;min-height:39px;font-size:13px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.simBarRow:not(.simLegend) span:first-child{font:600 13px/1.3 ui-monospace,monospace;color:var(--secondary);text-align:left}
+.simChart.sampled .simBarRow{grid-template-columns:max(42px,var(--digits)) minmax(34px,1fr) 85px 54px}
+.simBars{display:flex;flex-direction:column;justify-content:center;gap:3px}
+.simBars i{display:block;height:12px;border-radius:0 5px 5px 0;background:var(--bar);box-shadow:0 0 0 1px transparent}
+.simBars:has(i:only-child){background:var(--soft);border-radius:0 5px 5px 0}
+.simChart.sampled i{height:8px}
+.simBars i+i{background:var(--trial)}
+.simChart.sampled .simBarRow span:last-child{color:var(--trial)}
+.simLegend{font-size:12px;color:var(--accent);min-height:28px;position:sticky;top:0;z-index:1;background:var(--surface);border-bottom:1px solid var(--line)}
+.simLegend span:first-child{color:var(--muted);text-align:left}
+.simActions{margin-top:auto;border-top:1px solid var(--line);padding-top:14px;justify-content:flex-start}
+#simPanel .simActions .primary{padding:0 16px;height:37px;gap:7px}
+.simActions>span{margin-left:auto}
+@media(max-width:935px){
+ #modal:has(#simPanel) form{padding:15px}
+ .simGrid{gap:12px;grid-template-columns:minmax(0,46fr) minmax(0,54fr)}
+ .simGrid section,.simBoard{padding:10px 11px 12px}
+ #simPanel .simKeys button{padding:0 4px;min-width:31px}
+}
+@media(max-width:730px){
+ #modal:has(#simPanel) form{padding:12px}
+ #modal:has(#simPanel) .heading{position:sticky;top:-12px;z-index:3;background:var(--surface);padding:5px 0}
+ .simGrid{display:flex;flex-direction:column}
+ .simSource,.simReadout,.simGrid{gap:10px}
+ #simFigure svg{height:165px}
+ .simTop{margin-bottom:9px}
+ .simChart{max-height:280px}
+ .simChart.sampled .simBarRow{grid-template-columns:max(30px,var(--digits)) minmax(28px,1fr) 72px 44px;column-gap:5px;font-size:12px}
+ .simActions>span{margin:0}
+}
+@media(max-width:385px){
+ .simKeys{gap:3px}
+ #simPanel .simKeys button{min-width:30px}
+ .simChoice{gap:4px}
+ #simPanel .simSwitch button{padding:0 6px}
+ .simRange output{min-width:48px}
+ .simSweep{gap:1px}
+}
+#simPanel .simActions .primary{width:auto;min-width:100px}
+#simPanel .simFilter{display:flex;align-items:center;gap:6px;margin:0 0 3px;color:var(--muted);font-size:12px;cursor:pointer;font-weight:500}
+.simFilter input{accent-color:var(--bar)}
+.simDot{cursor:pointer}
+.simDot:hover>circle{stroke:var(--accent)}
+#simFigure.simExpanded{overflow:auto;max-height:54dvh}
+#simFigure.simExpanded svg{height:460px;min-width:340px}
+.simJump{display:none}
+.simKet{letter-spacing:.015em}
+.simNorm{padding-top:2px}
+@media(prefers-reduced-motion:no-preference){
+ .simBars i{transition:width .14s ease-out}
+ #simFigure svg{transition:height .2s ease-out}
+}
+@media(max-width:730px){
+ .simJump{display:flex;color:var(--accent);width:auto!important;font-size:12px;margin-left:auto;margin-right:8px}
+ #simState{scroll-margin-top:56px}
+}
+@media(max-width:385px){
+ #simPanel .simKeys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #simPanel .simKeys button{height:32px}
+ .simChoice{align-items:baseline}
+ #modal:has(#simPanel) h2{font-size:18px}
+ #simPanel #simBoundary{gap:3px}
+ #simPanel .simLink{padding-inline:2px;font-size:11px}
+}
 .notebook-link{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;padding:12px 14px;margin-bottom:12px;border:1px solid var(--border-accent);color:var(--accent);background:var(--active);border-radius:10px;font-weight:600;text-decoration:none}
 .notebook-link span{font-size:12px}.notebook-link:hover,.notebook-link:focus-visible{text-decoration:underline}
 </style>
@@ -540,6 +681,7 @@ header #circuit svg{width:21px}
  <button id="theme" data-action="theme"></button>
  <button data-action="book" class="wide" aria-label="教科書" data-tip="教科書の操作"><b data-i="BookOpenText"></b><span>教科書</span></button>
  <button data-action="ops" class="wide" aria-label="図の操作" data-tip="図の操作"><b data-i="Blocks"></b><span>操作</span></button>
+ <button id="simulate" class="wide" data-action="simulate" aria-label="図式を実行" data-tip="入力状態を選んで図式を実行"><b data-i="Play" data-size="17"></b><span>実行</span></button>
  <button id="circuit" class="wide" data-action="circuit" aria-label="図式全体を量子回路に変換" data-tip="図式全体を量子回路に変換"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2 6h20M2 18h10m8 0h2M8 6v12"/><circle cx="8" cy="6" r="2.1" fill="currentColor"/><rect x="12" y="14" width="8" height="8" rx="2"/></svg><span>量子回路</span></button>
  <button data-action="value" class="wide" aria-label="検算"><b data-i="Calculator"></b><span>検算</span></button>
  <button data-action="samples" class="wide" aria-label="例題集"><b data-i="BookOpen"></b><span>例題集</span></button>
@@ -1055,6 +1197,27 @@ function chapterSample(j){
  }
 }
 
+// The simulator and circuit extractor read the same visible endpoints.
+function diagramBoundary(d){
+ const inputs=[],outputs=[]
+ for(const n of d.n.filter(n=>n.t==='p')){
+  const e=incident(n.i,d)[0],m=node(other(e,n.i),d)
+  // The external boundary is determined by the visible end of the
+  // rail, independent of the box's current transpose.
+  if(e.route&&e.k==='snake'){
+   const {rail,lo,hi}=snakeTrack(e,d),first=e.u===n.i
+   const inner=onRail(rail,first?Math.min(hi,lo+.001):Math.max(lo,hi-.001))
+   ;(inner.y>n.y?outputs:inputs).push(n.i)
+   continue
+  }
+  const out=e.k==='cup'?true:e.k==='cap'?false:box(m)?portSide(m,portAt(e,m.i)):
+   n.y!==m.y?n.y<m.y:m.t==='p'?n.x>m.x||n.x===m.x&&n.i>m.i:n.x>m.x
+  ;(out?outputs:inputs).push(n.i)
+ }
+ const byX=(a,b)=>node(a,d).x-node(b,d).x||node(a,d).y-node(b,d).y||a-b
+ return {inputs:inputs.sort(byX),outputs:outputs.sort(byX)}
+}
+
 const advanced={
  SP:['量子スパイダー',1,1],COPY:['コピー',1,2],ADD:['加算 XOR',2,1],keep:['非破壊測定',1,2],
  dephase:['位相消去',1,1],ctrlX:['古典制御 X',2,1],ctrlZ:['古典制御 Z',2,1]
@@ -1292,7 +1455,7 @@ function markIsometry(n){
 
 // Sum internal binary indices one at a time, eliminating the narrowest
 // neighbourhood first. Keep the original port order even on bare wires.
-function contract(d,ports){
+function contract(d,ports,preparations=[]){
  let counter=0
  const indices=new Map(d.e.map(e=>[e.i,e.q?[counter++,counter++]:[counter++]]))
  const outside=ports.flatMap(i=>indices.get(incident(i,d)[0].i))
@@ -1326,6 +1489,16 @@ function contract(d,ports){
   }
   return {vars,data}
  })
+ // Attach the prepared input tensors to the original edges. A table's
+ // first port is the most significant bit, whereas factor storage has the
+ // least significant axis first. Keep shared indices on a bare wire.
+ for(const {ids,values} of preparations){
+  const vars=ids.flatMap(i=>indices.get(incident(i,d)[0].i)).reverse()
+  const data=allocate(vars.length)
+  if(2*values.length!==data.length)throw Error('入力の次元が一致しません。')
+  for(let j=0;j<values.length;j++){data[2*j]=values[j][0];data[2*j+1]=values[j][1]}
+  factors.push({vars,data})
+ }
  let work=0
  while(todo.size){
   let chosen,fs,union
@@ -4000,10 +4173,10 @@ function boxEntry(n,bits){
 }
 function bitWidth(d){return d.e.reduce((s,e)=>s+(e.q?2:1),0)}
 function portWidth(d){return endpoints(d).reduce((s,i)=>s+(incident(i,d)[0].q?2:1),0)}
-function reason(d){
+function reason(d,width=portWidth(d)){
  if(d.n.some(n=>box(n)&&n.op==='custom'&&!n.matrix&&!n.tensor))return '行列が未入力のボックスがあります。ダブルクリックして行列を入力するか、仮定した性質で変形できます。'
  if(d.n.some(hasSym))return '文字を含む位相があります。値を代入すると数値で検算できます。'
- if(d.n.length>300||portWidth(d)>12)return '検算は単線換算で端点12個・パーツ300個までです。'
+ if(d.n.length>300||width>12)return '検算は単線換算で端点12個・パーツ300個までです。'
  return ''
 }
 function amplitudes(d,ports){return contract(d,ports)}
@@ -4906,7 +5079,7 @@ function help(){
  <p>スパイダーをダブルクリックして位相を編集。位相は 2π 周期で、0 だけを既定で省略します。パーツ欄の rad / ° で図全体の単位を切り替えます。整数・分数の π 表記に合わない数値は丸めて表示します。</p>
  <h3>4　ボックスと量子線</h3><p>左の「ボックス」から配置し、ダブルクリックで種類や端子数を設定します。下が入力、上が出力です。丸い端を同じ線種の端に重ねて接続します。単線は1ビットの添字、二重線は共役側と元の側の2本分です。測定 M と符号化 E の基底は緑が Z、赤が X です。</p><p>一般のボックスでは等長性などを仮定できます。名前が同じで同じ性質を指定したものを同一視します。転置は ᵀ、共役は *、随伴は † です。反転で Sure の性質が保たれるとは限りません。ノイズは破棄を反転した非正規化の状態です。</p><p>「結果の和」で全結果または特定の結果を選べます。テストの和なら右のルールで破棄に変換できます。「二重線の展開」は図全体に作用します。既に展開した単線を再び二重化する場合は範囲を確認してください。</p><p>位相には α・β・γ・θ・φ の線形式を使えます。「検算」で数値を代入できます。</p>
  <h3>5　教科書と応用</h3><p>「教科書」では章別の図を選び、左側の条件から測定結果・基底を変更できます。条件を変えるとその例題を組み直します。元に戻す操作で以前の編集に戻れます。「操作」から選択した図の置換や正規化ができます。一般のボックスには行列を入力できます。暗い環境ではヘッダーの月を押してください。</p>
- <h3>6　係数と再生</h3><p>「検算」では各端点に 0 と 1 を割り当てた値を一覧できます。直前の変形と値が一致するかも確かめられます。端点は単線換算で12個までです。計算が大きくなりすぎる場合は先に図を簡約してください。</p><p>正規化した H と非正規化のスパイダーを使い、変形で生じた係数を左下に表示します。係数を押すと編集できます。分数や平方根で表せるものは 1/√2 のように表示し、近似値には ≈ を付けます。閉じた図式は順に簡約して数に変換できます。図は下から上へ読みます。</p>
+ <h3>図式を実行する</h3><p>上部の「実行」から、各入力を選ぶと出力と測定確率が更新されます。入出力は左から数えます。下から上へ読んだ向きが意図と違うときは、実行画面の端点をタップして入出力を入れ替えます。出力状態は Z 基底で表示し、測定の基底は Z・X・Y から選べます。測定回数を選んで「測定」を押すと、同じ状態を繰り返し用意した場合の結果を抽選します。元の図式は変わりません。</p><h3>6　係数と再生</h3><p>「検算」では各端点に 0 と 1 を割り当てた値を一覧できます。直前の変形と値が一致するかも確かめられます。端点は単線換算で12個までです。計算が大きくなりすぎる場合は先に図を簡約してください。</p><p>正規化した H と非正規化のスパイダーを使い、変形で生じた係数を左下に表示します。係数を押すと編集できます。分数や平方根で表せるものは 1/√2 のように表示し、近似値には ≈ を付けます。閉じた図式は順に簡約して数に変換できます。図は下から上へ読みます。</p>
  <p>Space + ドラッグで移動、ホイールでズーム、F で全体表示。Ctrl / ⌘ + Z で元に戻す、Shift を加えてやり直し。右下で再生速度の変更や直前の変化の再生ができます。保存メニューから図の書き出し・読込ができます。図式と量子回路の SVG は背景透過で、通常は全体の係数を省きます。「係数付き SVG」を選ぶと、その回だけ係数も保存されます。スパイダーの位相や計算結果には影響しません。明るい背景に貼る場合はライトモード、暗い背景にはダークモードでの保存がおすすめです。</p><h3>7　量子回路への変換</h3><p>上部の「量子回路」で、選択に関係なく図全体を変換します。原図の入力と出力を左から番号付けし、回路では時間が左から右に進みます。ゲートを選ぶと作用を確認できます。入出力のない補助線、測定結果の選別、係数が必要な場合はそれらも表示されます。回路上の二重線は古典ビットです。</p><p>「回路を編集」で変換結果を縦向きの図として開きます。元に戻すと元の図に戻れます。標準命令で表せる場合は OpenQASM 3 形式を保存できます。全体の係数の絶対値はプログラムのコメントに記録します。</p></div>`)
 }
 function download(data,mime,suffix){
@@ -5383,6 +5556,498 @@ function checkCopier(){
  }catch(e){modal.close();toast(e.message)}
 }
 
+// A simulation contracts the drawn graph with input kets (or density
+// matrices). There is no gate ordering, rewrite, or circuit extraction.
+const simKets={
+ '0':[[1,0],[0,0]],'1':[[0,0],[1,0]],'+':[[root,0],[root,0]],'−':[[root,0],[-root,0]],
+ '+i':[[root,0],[0,root]],'−i':[[root,0],[0,-root]]
+}
+const simBits=(i,n)=>n?i.toString(2).padStart(n,'0'):''
+const simAbs2=([x,y])=>x*x+y*y
+const simWidth=qs=>qs.length+qs.filter(Boolean).length
+function simPlan(d,inputs,mode){
+ const auto=diagramBoundary(d)
+ const ids=auto.inputs.concat(auto.outputs).sort((a,b)=>node(a,d).x-node(b,d).x||node(a,d).y-node(b,d).y||a-b)
+ const selected=new Set(inputs??auto.inputs)
+ if([...selected].some(i=>!ids.includes(i)))throw Error('図の端点を選び直してください。')
+ const ins=ids.filter(i=>selected.has(i)),outs=ids.filter(i=>!selected.has(i))
+ const doubled=d.e.some(e=>e.q)
+ // An undoubled ZX graph normally carries amplitudes. In process
+ // diagrams the single-wire indices denote classical outcomes.
+ const density=doubled||(mode?mode==='classical':d.n.some(n=>['COPY','ADD'].includes(n.op)))
+ const types=ps=>ps.map(i=>!!incident(i,d)[0].q)
+ return {inputs:ins,outputs:outs,iq:types(ins),oq:types(outs),density,doubled}
+}
+function simNormalize(v,length){
+ if(!Array.isArray(v)||v.length!==length||v.some(z=>!Array.isArray(z)||z.length!==2||!z.every(Number.isFinite)))throw Error('振幅を '+length+' 個入力してください。')
+ const norm=Math.hypot(...v.flat())
+ if(!norm||!Number.isFinite(norm))throw Error('すべての振幅が 0 の状態は用意できません。')
+ return v.map(([r,i])=>[r/norm,i/norm])
+}
+function simPolar(theta,phi){
+ const r=Math.sin(theta*pi/2)
+ return [[Math.cos(theta*pi/2),0],[r*Math.cos(phi*pi),r*Math.sin(phi*pi)]]
+}
+function simParse(text,length){
+ const terms=text.trim().split(/[、,;\s]+/u)
+ if(terms.length!==length||!text.trim())throw Error('振幅を '+length+' 個、空白かコンマで区切ってください。')
+ if(terms.some(t=>/^[+-]$/.test(t)))throw Error('各振幅を 1、−1、i などの数で指定してください。')
+ return simNormalize(terms.map(complexNumber),length)
+}
+// Double-wire order in contract() is (bra_1, ket_1, bra_2, ket_2, ...).
+function simDyad(v,n){
+ return Array.from({length:4**n},(_,i)=>{
+  let bra=0,ket=0
+  for(let j=0;j<n;j++){ket|=(i>>2*j&1)<<j;bra|=(i>>(2*j+1)&1)<<j}
+  const [x,y]=v[bra],[u,w]=v[ket]
+  return [x*u+y*w,x*w-y*u]
+ })
+}
+function simPrepare(p,states,joint){
+ const factors=[],quantum=p.inputs.filter((id,j)=>!p.density||p.iq[j])
+ if(joint){
+  const n=quantum.length
+  if(!n||n>(p.density?6:8))throw Error('一括入力は単線で8量子ビット、二重線で6量子ビットまでです。')
+  const v=simNormalize(joint,2**n)
+  factors.push({ids:quantum,values:p.density?simDyad(v,n):v})
+ }
+ p.inputs.forEach((id,j)=>{
+  const classical=p.density&&!p.iq[j]
+  if(!classical&&joint)return
+  const v=states[id]??simKets['0']
+  if(classical&&(!Array.isArray(v)||v.length!==2||v.some(([r,i])=>r<0||i!==0)||Math.abs(v[0][0]+v[1][0]-1)>1e-10))throw Error('古典入力は 0 または 1 を選んでください。')
+  const ket=classical?v:simNormalize(v,2)
+  factors.push({ids:[id],values:p.iq[j]?simDyad(ket,1):ket})
+ })
+ return factors
+}
+// Apply <+|, <-| or <+i|, <-i| on the requested quantum axes, and the
+// complex conjugate on bra axes. Classical axes are already probabilities.
+function simRotate(state,p,basis){
+ if(basis==='Z')return state
+ if(!['X','Y'].includes(basis))throw Error('測定基底を選択してください。')
+ const v=state.slice()
+ let stride=state.length
+ for(const q of p.oq){
+  for(let j=0;j<(q?2:1);j++){
+   stride/=2
+   if(!q&&p.density)continue
+   const bra=q&&!j
+   for(let k=0;k<v.length;k++)if(!(k&stride)){
+    const [x,y]=v[k],[a,b]=v[k+stride]
+    const [u,w]=basis==='X'?[a,b]:bra?[-b,a]:[b,-a]
+    v[k]=[(x+u)*root,(y+w)*root];v[k+stride]=[(x-u)*root,(y-w)*root]
+   }
+  }
+ }
+ return v
+}
+// One positive semidefinite block per classical record. Row is ket,
+// column is bra. A positive diagonal alone is insufficient for a state.
+function simBlocks(v,qs){
+ const size=2**qs.filter(Boolean).length
+ const blocks=Array.from({length:v.length/(size*size)},()=>Array.from({length:size},()=>Array(size)))
+ v.forEach((z,i)=>{
+  let r=0,c=0,t=0,width=simWidth(qs)
+  for(const q of qs){
+   if(q){c=2*c+(i>>--width&1);r=2*r+(i>>--width&1)}
+   else t=2*t+(i>>--width&1)
+  }
+  blocks[t][r][c]=z
+ })
+ return blocks
+}
+function simCheckBlock(a){
+ const n=a.length,eps=1e-9
+ const fail=()=>{throw Error('有効な密度行列または古典確率になりません。「検算」で値と配線、全体の係数を確認してください。')}
+ for(let i=0;i<n;i++)for(let j=0;j<=i;j++){
+  if(Math.abs(a[i][j][0]-a[j][i][0])>eps||Math.abs(a[i][j][1]+a[j][i][1])>eps)fail()
+ }
+ const m=a.map(row=>row.slice()),left=new Set(m.keys())
+ while(left.size){
+  let k
+  for(const i of left)if(k==null||m[i][i][0]>m[k][k][0])k=i
+  const pivot=m[k][k][0]
+  if(pivot<=eps){
+   for(const i of left)for(const j of left)if(simAbs2(m[i][j])>4*eps*eps)fail()
+   break
+  }
+  left.delete(k)
+  for(const i of left)for(const j of left){
+   const [x,y]=m[i][k],[u,w]=m[k][j],[r,s]=m[i][j]
+   m[i][j]=[r-(x*u-y*w)/pivot,s-(x*w+y*u)/pivot]
+  }
+ }
+}
+function simDiagonal(v,qs){
+ return Array.from({length:2**qs.length},(_,index)=>{
+  let k=0
+  qs.forEach((q,j)=>{const b=index>>(qs.length-1-j)&1;k=q?4*k+3*b:2*k+b})
+  return v[k][0]
+ })
+}
+// A closed test may hide the very records the learner wants to
+// inspect. Expose its measurement bits on a temporary graph, keeping
+// the originally selected scalar separate from the full distribution.
+function simTestRecords(d,prepared){
+ const tests=d.n.filter(n=>(isOutcome(n)||isSum(n))&&!n.tr).sort((a,b)=>a.x-b.x||a.y-b.y)
+ const count=tests.reduce((k,n)=>k+n.ins,0)
+ if(!count||count>12)return
+ const work={...d,n:d.n.filter(n=>!tests.includes(n)),e:d.e.map(e=>({...e}))}
+ const bits=[],legends=[]
+ let next=-1
+ for(const test of tests){
+  sockets(test,work).forEach((e,j)=>{
+   const id=next--
+   bits.push(id)
+   work.n.push({t:'p',i:id})
+   if(e.q){
+    const m=next--
+    work.n.push({t:'b',i:m,op:'measure',ins:1,outs:1,basis:test.basis,a:0})
+    mapEnd(e,test.i,m,0)
+    work.e.push({i:next--,u:m,v:id,up:1})
+    legends.push(test.basis==='r'?'X':'Z')
+   }else{
+    mapEnd(e,test.i,id)
+    legends.push('古典')
+   }
+  })
+ }
+ const values=contract(work,bits,prepared)
+ if(values.some(([x,y])=>!Number.isFinite(x)||x < -1e-10||Math.abs(y)>1e-10))return
+ const sum=values.reduce((n,z)=>n+Math.max(0,z[0]),0)
+ if(sum<=1e-13||!Number.isFinite(sum))return
+ return {legends,probabilities:values.map(z=>Math.max(0,z[0])/sum),sum}
+}
+function simulateDiagram(d,{inputs,mode,states={},joint,basis='Z'}={}){
+ if(!d.n.length&&d.s[0]===1&&!d.s[1])throw Error('ワイヤーやパーツを置いてから実行してください。')
+ const p=simPlan(d,inputs,mode),width=simWidth(p.oq)
+ if(width>12)throw Error('出力は単線換算で12本までです。二重線は2本と数えます。')
+ const why=reason(d,width)
+ if(why)throw Error(why)
+ const prepared=simPrepare(p,states,joint)
+ const raw=contract(d,p.outputs,prepared)
+ if(raw.some(z=>!z.every(Number.isFinite)))throw Error('数値の範囲を超えました。全体の係数を確認してください。')
+ const weight=(p.density?simDiagonal(raw,p.oq):raw.map(simAbs2)).reduce((a,b)=>a+b,0)
+ const result={...p,weight,raw,basis}
+ if(!p.outputs.length){
+  if(p.density)result.records=simTestRecords(d,prepared)
+  return result
+ }
+ if(!Number.isFinite(weight))throw Error('出力が大きすぎます。全体の係数を確認してください。')
+ if(p.density&&weight<0&&Math.abs(weight)>1e-12)throw Error('出力の対角和が負のため、確率として扱えません。')
+ if(weight<=(p.density?1e-13:1e-26)){
+  if(p.density&&raw.some(z=>simAbs2(z)>1e-24))throw Error('対角和が 0 に近く、密度行列として扱えません。')
+  return {...result,zero:true}
+ }
+ const scale=p.density?weight:Math.sqrt(weight)
+ const state=raw.map(([x,y])=>[x/scale,y/scale])
+ if(p.density)simBlocks(state,p.oq).forEach(simCheckBlock)
+ const measured=simRotate(state,p,basis)
+ const dist=p.density?simDiagonal(measured,p.oq):measured.map(simAbs2)
+ if(dist.some(x=>!Number.isFinite(x)||x< -1e-9))throw Error('測定確率を計算できません。')
+ const total=dist.reduce((t,x)=>t+Math.max(0,x),0)
+ const probabilities=dist.map(x=>Math.max(0,x)/total)
+ return {...result,state,probabilities}
+}
+function simSample(probabilities,count,random=Math.random){
+ const counts=probabilities.map(()=>0)
+ let total=0
+ const cdf=probabilities.map(x=>total+=x)
+ for(let k=0;k<count;k++){
+  const u=random()*total
+  let lo=0,hi=counts.length-1
+  while(lo<hi){
+   const mid=(lo+hi)>>1
+   if(cdf[mid]<=u)lo=mid+1
+   else hi=mid
+  }
+  counts[lo]++
+ }
+ return counts
+}
+
+// Formatting stays separate from the calculation. Keep tiny but nonzero
+// probabilities legible and distinguish normalization from postselection.
+function simReal(x){
+ if(Math.abs(x)<1e-13)return '0'
+ const m=Math.abs(x),s=exactMagnitude(m)
+ return (x<0?'−':'')+(s&&s.length<=15?s:String(+m.toPrecision(6)))
+}
+function simComplex([x,y]){
+ const a=simReal(x),b=simReal(Math.abs(y))
+ if(b==='0')return a
+ return (a==='0'?'':a)+(y<0?'−':a==='0'?'':'+')+(b==='1'?'':b)+'i'
+}
+function simPct(x){return x<1e-13?'0%':x<.000001?'<0.0001%':+(x*100).toFixed(4)+'%'}
+function simKetLine(v,n){
+ let text=''
+ v.forEach(([x,y],i)=>{
+  if(Math.hypot(x,y)<1e-12)return
+  const minus=x< -1e-12||Math.abs(x)<1e-12&&y<0
+  const re=minus?-x:x,im=minus?-y:y
+  let prefix=simComplex([re,im])
+  if(prefix==='1')prefix=''
+  else if(prefix.includes('+')||prefix.includes('−'))prefix='('+prefix+')'
+  text+=(minus?text?' − ':'−':text?' + ':'')+prefix+(prefix?' ':'')+'|'+simBits(i,n)+'⟩'
+ })
+ return text
+}
+function simDensityHTML(r){
+ const bits=r.oq.filter(Boolean).length,klass=r.oq.length-bits
+ if(!bits)return '<p>出力は古典ビットです。下の確率分布が出力状態を表します。</p>'
+ const blocks=simBlocks(r.state,r.oq)
+ const head='<tr><th>ρ</th>'+blocks[0].map((_,k)=>'<th>⟨'+simBits(k,bits)+'|</th>').join('')+'</tr>'
+ const tables=blocks.map((a,t)=>{
+  if(!a.some((line,i)=>line[i][0]>1e-13))return ''
+  const tr=a.map((line,i)=>'<tr><th>|'+simBits(i,bits)+'⟩</th>'+line.map(z=>'<td>'+simComplex(z)+'</td>').join('')+'</tr>').join('')
+  return (klass?'<div>古典出力 '+simBits(t,klass)+' の成分</div>':'')+'<table>'+head+tr+'</table>'
+ }).join('')
+ return '<div class="simMatrix">'+tables+'</div>'
+}
+function simStateHTML(r){
+ const name=r.density?r.oq.some(Boolean)?'密度行列 ρ':'古典分布':'状態ベクトル'
+ const norm=r.density?'対角和':'ノルム²'
+ const warning=Math.abs(1-r.weight)>1e-9
+ const title='<div class="simRow"><h3>出力状態</h3><small>'+name+(r.density&&!r.oq.some(Boolean)?'':' · Z 基底')+'</small></div>'
+ const body=r.density?simDensityHTML(r):'<div class="simKet">'+simKetLine(r.state,r.outputs.length)+'</div>'
+ const text=warning?'正規化前の'+norm+' は '+simReal(r.weight)+' です。表示は正規化後の値です。':
+  norm+' = 1'
+ const selection=warning&&r.weight<=1&&r.density&&g.n.some(n=>isOutcome(n)&&n.q)
+ return title+body+'<div class="simNorm'+(warning?' warn':'')+'">'+(warning?icon('Info',15):icon('CheckCircle2',15))+
+  '<span>'+text+(selection?' 正規化した入力に対する物理的なテストなら、選んだ結果の確率は '+esc(simPct(r.weight))+' です。':'')+'</span></div>'
+}
+function simChart(r,counts,all=false){
+ const showCounts=!!counts,total=counts?.reduce((a,b)=>a+b,0)
+ const scale=total?100/total:0
+ const header='<div class="simBarRow simLegend"><span>結果</span><span></span><span>理論値</span>'+(showCounts?'<span>測定数</span>':'')+'</div>'
+ const rows=r.probabilities.map((p,i)=>{
+  if(!all&&r.outputs.length>3&&p<1e-13&&!counts?.[i])return ''
+  const bits=simBits(i,r.outputs.length)
+  const trial=showCounts?'<i style="width:'+counts[i]*scale+'%"></i>':''
+  return '<div class="simBarRow" data-result="'+bits+'"><span>'+bits+'</span><div class="simBars"><i style="width:'+p*100+'%"></i>'+trial+'</div><span>'+esc(simPct(p))+'</span>'+(showCounts?'<span>'+counts[i]+'</span>':'')+'</div>'
+ }).join('')
+ return '<div class="simChart'+(showCounts?' sampled':'')+'" style="--digits:'+r.outputs.length+'ch">'+header+rows+'</div>'
+}
+function simBtn(cmd,text,on,cls=''){
+ return '<button type="button" data-sim="'+cmd+'" class="'+cls+'"'+(on==null?'':' aria-pressed="'+on+'"')+'>'+text+'</button>'
+}
+function simPreview(d,p,highlight){
+ const pts=d.n.flatMap(n=>box(n)?[{x:n.x-boxWidth(n)/2,y:n.y},{x:n.x+boxWidth(n)/2,y:n.y}]:[n])
+ const frame=bounds(pts.concat(g.e.flatMap(e=>e.k==='snake'?controls(e):[.25,.5,.75].map(t=>edgePoint(e,t)))))
+ const wires=g.e.map(e=>wireArt(dpath(controls(e)),e)).join('')
+ const parts=d.n.filter(n=>n.t!=='p').map(n=>'<g '+((spider(n)||angled(n))&&!hasSym(node(n.i))?'class="simDot" data-sim="dot:'+n.i+'" ':'')+'transform="translate('+n.x+' '+n.y+')">'+
+   (highlight===n.i?circle(0,0,42,'none',purple,3):'')+drawNode(n)+'</g>').join('')
+ const ports=[p.inputs,p.outputs].map((ids,out)=>ids.map((id,j)=>{
+  const n=node(id,d),tag=(out?'出':'入')+(j+1),color=out?(darkUI?'#5ed8bb':'#008065'):purple
+  return '<g class="simPort" role="button" tabindex="0" data-sim="port:'+id+'" aria-label="'+tag+' を'+(out?'入力':'出力')+'に変更" transform="translate('+n.x+' '+n.y+')">'+
+   circle(0,0,31,'transparent','none')+circle(0,0,25,paper,color,3)+label(0,0,tag,ids.length>=10?15:18,color)+'</g>'
+ }).join('')).join('')
+ return '<svg aria-label="図式と入出力の位置" viewBox="'+[frame.x-52,frame.y-52,frame.w+104,frame.h+104].join(' ')+'">'+wires+parts+ports+'</svg>'
+}
+function simRange(key,title,value,max=360){
+ return '<label class="simRange"><span>'+title+'</span><input type="range" data-range="'+key+'" min="0" max="'+max+'" step="1" value="'+value*180+'"><output>'+fmt(value)+'</output></label>'
+}
+function simPhaseList(d){
+ const list=[]
+ Array.from(symbols).forEach((s,i)=>{
+  if(d.n.some(n=>n.sym?.[i]))list.push({key:'v'+i,title:'変数 '+s,initial:0})
+ })
+ const dots=d.n.filter(n=>(spider(n)||angled(n))&&!hasSym(n)).sort((a,b)=>b.y-a.y||a.x-b.x)
+ for(const [j,n] of dots.entries())list.push({key:'n'+n.i,id:n.i,initial:n.a,title:((n.basis||n.t)==='g'?'Z':'X')+' '+(j+1)+'　'+fmt(n.a)})
+ return list
+}
+function simPhaseDiagram(d,phases){
+ const vs=Array.from(symbols,(_,i)=>phases['v'+i]??0)
+ return {...d,n:d.n.map(n=>{
+  if(hasSym(n))return {...n,a:phaseSum([n.a,...n.sym.map((v,i)=>v*vs[i])]),sym:undefined}
+  return 'n'+n.i in phases?{...n,a:norm(phases['n'+n.i])}:n
+ })}
+}
+function simStatus(title,text){
+ return '<div class="simMessage" role="status">'+icon('Info',22)+'<h3>'+title+'</h3><p>'+esc(text)+'</p></div>'
+}
+// Input choices live only in this session. Nothing is added to the
+// diagram data, history, JSON, exports or the editor's measurement boxes.
+const simMemory=new WeakMap()
+function openSimulation(){
+ if(!g.n.length&&g.s[0]===1&&!g.s[1]){
+  dialog('図式を実行','<p>まずキャンバスにワイヤーやパーツを置いてください。例題集から図式を開くこともできます。</p>');return
+ }
+ const original=g,auto=simPlan(g),phases=simPhaseList(g)
+ const stamp=JSON.stringify([auto.inputs,auto.outputs,auto.iq,auto.oq,auto.density])
+ const saved=simMemory.get(g)
+ const config=saved?.stamp===stamp?saved:{stamp,mode:auto.density?'classical':'quantum',inputs:auto.inputs,choices:{},basis:'Z',shots:1000}
+ simMemory.set(g,config)
+ let plan,r,trial,frame,phase=phases[0],angles={}
+ const choice=id=>config.choices[id]??={key:'0',theta:.5,phi:0}
+ dialog('図式を実行','<div id="simPanel"><div class="simTop"><strong>'+esc(g.name)+'</strong><span>入力や位相を変えると、結果が更新されます。</span></div>'+
+  '<div class="simGrid"><div class="simSource"><div class="simBoard"><div class="simRow" id="simBoundary"></div><div id="simFigure"></div><div id="simHint"></div></div>'+
+  '<section id="simInputs"></section><section id="simAngles"></section></div><div class="simReadout"><section id="simState" aria-live="polite"></section><section id="simOut"></section></div></div></div>')
+ const panel=$('#simPanel')
+ let zoom=false,showAll=false
+ const jump=document.createElement('button')
+ jump.type='button';jump.className='simJump'
+ jump.innerHTML='結果を見る '+icon('ChevronDown',15)
+ jump.onclick=()=>$('#simState').scrollIntoView({block:'start'})
+ modal.querySelector('.heading').insertBefore(jump,modal.querySelector('.heading button'))
+ const prepare=()=>{
+  plan=simPlan(original,config.inputs,config.mode)
+  const {inputs,outputs,doubled,density}=plan
+  $('#simBoundary').innerHTML='<strong>入力 '+inputs.length+'　→　出力 '+outputs.length+'</strong>'+
+   '<span class="space"></span>'+simBtn('zoom',icon('Maximize',14)+(zoom?' 縮小':' 拡大'),null,'simLink')+
+   (inputs.length+outputs.length?simBtn('auto',icon('RotateCcw',14)+' 自動判定',null,'simLink'):'')
+  $('#simHint').textContent=inputs.length+outputs.length?'端点をタップすると入出力が切り替わります。':'開いた端点がない図式です。'
+  if(!doubled)$('#simHint').innerHTML+='<label>単線の意味<select id="simMode"><option value="quantum">量子振幅</option><option value="classical"'+(density?' selected':'')+'>古典確率</option></select></label>'
+  else $('#simHint').innerHTML+='<div>二重線は量子状態、単線は古典ビットです。</div>'
+ }
+ const quantum=()=>plan.inputs.filter((id,j)=>!plan.density||plan.iq[j])
+ const showInputs=()=>{
+  const ids=quantum(),joint=ids.length>=2&&ids.length<=(plan.density?6:8)
+  if(!joint)config.joint=false
+  const tabs=joint?'<div class="simSwitch">'+simBtn('individual','個別',!config.joint)+simBtn('joint','一括',!!config.joint)+'</div>':''
+  let html='<div class="simRow"><h3>入力状態</h3>'+tabs+'</div>'
+  if(!plan.inputs.length)html+='<p>外部入力はありません。図の中で用意した状態を使います。</p>'
+  plan.inputs.forEach((id,j)=>{
+   const classical=!ids.includes(id)
+   if(config.joint&&!classical)return
+   const c=choice(id)
+   const options=classical?['0','1']:[...Object.keys(simKets),'任意']
+   if(!options.includes(c.key))c.key='0'
+   const buttons=options.map(k=>simBtn('choose:'+id+':'+k,k==='任意'||classical?k:'|'+k+'⟩',k===c.key)).join('')
+   html+='<div class="simChoice"><strong>入'+(j+1)+'</strong><div class="simKeys">'+buttons+'</div>'+(classical?'<small>古典</small>':'')+'</div>'
+   if(c.key==='任意')html+='<div class="simPolar">cos(θ/2) |0⟩ + e<sup>iφ</sup> sin(θ/2) |1⟩'+simRange('theta:'+id,'θ',c.theta,180)+simRange('phi:'+id,'φ',c.phi)+'</div>'
+  })
+  if(config.joint){
+   const count=2**ids.length
+   config.vector??='1'+' 0'.repeat(count-1)
+   const order=ids.map(id=>'入'+(plan.inputs.indexOf(id)+1)).join('・')
+   html+='<div class="simJoint"><label>'+order+' の振幅（00…0 から順に '+count+' 個）<textarea id="simVector" rows="2" maxlength="8192" spellcheck="false">'+esc(config.vector)+'</textarea></label>'+
+    '<div class="simRow">'+simBtn('bell',ids.length===2?'ベル状態 Φ⁺':'GHZ 状態',null,'simLink')+'<small>自動で正規化</small></div><p>空白で区切ります。例　1 0 0 i</p></div>'
+  }
+  $('#simInputs').innerHTML=html
+ }
+ const showPhases=()=>{
+  $('#simAngles').hidden=!phase
+  if(!phase)return
+  const options=phases.map((e,i)=>'<option value="'+i+'"'+(e===phase?' selected':'')+'>'+esc(e.title)+'</option>').join('')
+  $('#simAngles').innerHTML='<div class="simRow"><h3>位相を試す</h3>'+simBtn('resetPhase','元に戻す',null,'simLink')+'</div>'+
+   '<div class="simSweep"><select aria-label="位相を変える点または変数" id="simPoint">'+options+'</select>'+simRange('phase','',angles[phase.key]??phase.initial)+'</div>'+
+   '<small>図の点をタップして選択。変更はこの画面だけです。'+(phases[0].id?'':'変数の初期値は 0 です。')+'</small>'
+ }
+ const chart=()=>simChart(r,trial,showAll)
+ const showOut=()=>{
+  const out=$('#simOut')
+  const canMeasure=!r.records&&(!r.density||r.oq.some(Boolean))
+  const tabs=canMeasure?'<div class="simSwitch" aria-label="測定基底">'+['Z','X','Y'].map(b=>simBtn('basis:'+b,b,r.basis===b)).join('')+'</div>':''
+  let hint=r.outputs.map((_,j)=>'出'+(j+1)).join(' → ')+' の順'
+  if(canMeasure)hint+='　'+r.basis+' 基底'+({Z:'',X:'　0 = |+⟩　1 = |−⟩',Y:'　0 = |+i⟩　1 = |−i⟩'})[r.basis]
+  if(r.density&&r.oq.some(Boolean)&&r.oq.includes(false))hint+='（'+r.oq.map((q,i)=>q?'':'出'+(i+1)).filter(Boolean).join('・')+' は古典）'
+  if(r.records)hint='テストの全結果を左から表示（'+r.records.legends.join('・')+'）。'+(Math.abs(r.records.sum-1)>1e-9?'合計 '+simReal(r.records.sum)+' で正規化しています。':'')
+  const options=[1,100,1000,10000].map(n=>'<option value="'+n+'"'+(config.shots===n?' selected':'')+'>'+n.toLocaleString('ja-JP')+' 回</option>').join('')
+  out.innerHTML='<div class="simRow"><h3>測定確率</h3>'+tabs+'</div><p>'+hint+'</p>'+
+   (r.outputs.length>3?'<label class="simFilter"><input type="checkbox" id="simAll" '+(showAll?'checked':'')+'>確率 0 の結果も表示</label>':'')+
+   '<div id="simPlot">'+chart()+'</div>'+
+   '<div class="simRow simActions"><select id="simShots" aria-label="測定回数">'+options+'</select>'+simBtn('sample',icon('Play',15)+' 測定',null,'primary')+'<span id="simReport" role="status">同じ入力で繰り返し測定</span></div>'
+ }
+ const update=()=>{
+  if(!panel.isConnected||!modal.open)return
+  frame=null
+  const d=simPhaseDiagram(original,angles)
+  $('#simFigure').innerHTML=d.n.length?simPreview(d,plan,phase?.id):''
+  const state=$('#simState'),out=$('#simOut')
+  const prev=r,plotted=trial
+  out.hidden=true;trial=r=null
+  try{
+   const states={}
+   for(const id of plan.inputs){
+    const c=choice(id)
+    states[id]=c.key==='任意'?simPolar(c.theta,c.phi):simKets[c.key]
+   }
+   const joint=config.joint?simParse(config.vector,2**quantum().length):null
+   r=simulateDiagram(d,{inputs:plan.inputs,mode:config.mode,states,joint,basis:config.basis})
+   if(!r.outputs.length){
+    const val=r.raw[0],real=Math.abs(val[1])<1e-10
+    state.innerHTML='<h3>出力端点のない図式</h3><div class="simKet">'+(r.density?'値':'振幅')+' = '+simComplex(val)+'</div>'+
+     (r.density?'':'<p>|振幅|² = '+simReal(r.weight)+'</p>')+
+     '<p>出力がないため、図式全体の値を表示します。正規化した状態に対する物理的なテストの場合、'+(r.density?'この値':'振幅の絶対値の2乗')+'が選んだ結果の確率です。</p>'+
+     (r.weight>=0&&r.weight<=1+1e-10&&(!r.density||real)?'<strong>その場合の確率　'+esc(simPct(r.weight))+'</strong>':'')
+    if(r.records){
+     r={...r,outputs:r.records.legends,probabilities:r.records.probabilities}
+     out.hidden=false;showOut()
+    }
+   }else if(r.zero)state.innerHTML=simStatus('正規化できません','出力の重みが 0 または数値精度の限界以下です。測定結果を指定している場合は、別の結果や入力を試してください。')
+   else{
+    state.innerHTML=simStateHTML(r)
+    out.hidden=false
+    const rows=out.querySelectorAll('[data-result]')
+    if(!plotted&&prev?.probabilities&&prev.density===r.density&&prev.basis===r.basis&&
+       prev.outputs.join()===r.outputs.join()&&r.outputs.length<=3&&rows.length===r.probabilities.length){
+     rows.forEach((row,i)=>{
+      row.querySelector('i').style.width=r.probabilities[i]*100+'%'
+      row.lastElementChild.textContent=simPct(r.probabilities[i])
+     })
+    }else showOut()
+   }
+  }catch(e){out.hidden=true;state.innerHTML=simStatus('入力と図式を確認してください',e.message)}
+ }
+ const queue=()=>{if(!frame)frame=requestAnimationFrame(update)}
+ const resetInputs=()=>{
+  config.vector=undefined;config.joint=false;prepare();showInputs();update()
+ }
+ panel.onchange=e=>{
+  const el=e.target
+  if(el.id==='simMode'){config.mode=el.value;resetInputs()}
+  if(el.id==='simPoint'){phase=phases[+el.value];showPhases();update()}
+  if(el.id==='simAll'){showAll=el.checked;$('#simPlot').innerHTML=chart()}
+  if(el.id==='simShots'){
+   config.shots=+el.value
+   if(trial){trial=null;showOut()}
+  }
+ }
+ panel.oninput=e=>{
+  const el=e.target
+  if(el.id==='simVector'){config.vector=el.value;queue()}
+  if(!el.dataset.range)return
+  const [key,id]=el.dataset.range.split(':'),v=+el.value/180
+  if(key==='phase')angles[phase.key]=v
+  else choice(id)[key]=v
+  el.nextElementSibling.textContent=v===2?(degrees?'360°':'2π'):fmt(v)
+  queue()
+ }
+ panel.onclick=e=>{
+  const button=e.target.closest('[data-sim]')
+  if(!button)return
+  const [cmd,id,k]=button.dataset.sim.split(':')
+  switch(cmd){
+  case 'zoom':
+   zoom=!zoom;$('#simFigure').classList.toggle('simExpanded',zoom)
+   button.innerHTML=icon('Maximize',14)+(zoom?' 縮小':' 拡大');break
+  case 'dot':
+   phase=phases.find(e=>e.id===+id);showPhases();update();break
+  case 'port':
+   config.inputs=plan.inputs.includes(+id)?plan.inputs.filter(j=>j!==+id):plan.inputs.concat(+id);resetInputs();break
+  case 'auto':config.inputs=auto.inputs;resetInputs();break
+  case 'choose':choice(id).key=k;showInputs();update();break
+  case 'individual':case 'joint':config.joint=cmd==='joint';showInputs();update();break
+  case 'bell':config.vector='1'+' 0'.repeat(2**quantum().length-2)+' 1';showInputs();update();break
+  case 'resetPhase':angles={};showPhases();update();break
+  case 'basis':config.basis=id;update();break
+  case 'sample':{
+   if(!r?.probabilities)return
+   trial=simSample(r.probabilities,config.shots)
+   $('#simPlot').innerHTML=chart()
+   $('#simReport').textContent=config.shots===1?'測定結果　'+simBits(trial.indexOf(1),r.outputs.length):config.shots.toLocaleString('ja-JP')+' 回の測定結果'
+   break
+  }
+  }
+ }
+ panel.onkeydown=e=>{
+  if(e.target.matches('.simPort')&&['Enter',' '].includes(e.key)){e.preventDefault();panel.onclick(e)}
+ }
+ prepare();showInputs();showPhases();update();modal.scrollTop=0
+}
+
 // A circuit is a time-ordered list of operations on numbered tracks.  Each
 // live track carries exactly one tensor index (two for a doubled quantum wire).
 // The editor's diagram and history are never modified during extraction.
@@ -5404,25 +6069,7 @@ function circuitCopy(source){
   return d
  }finally{({g,sel,uid,morph,active,variant}=old)}
 }
-function circuitBoundary(d){
- const inputs=[],outputs=[]
- for(const n of d.n.filter(n=>n.t==='p')){
-  const e=incident(n.i,d)[0],m=node(other(e,n.i),d)
-  // The external boundary is determined by the visible end of the
-  // rail, independent of the box's current transpose.
-  if(e.route&&e.k==='snake'){
-   const {rail,lo,hi}=snakeTrack(e,d),first=e.u===n.i
-   const inner=onRail(rail,first?Math.min(hi,lo+.001):Math.max(lo,hi-.001))
-   ;(inner.y>n.y?outputs:inputs).push(n.i)
-   continue
-  }
-  const out=e.k==='cup'?true:e.k==='cap'?false:box(m)?portSide(m,portAt(e,m.i)):
-   n.y!==m.y?n.y<m.y:m.t==='p'?n.x>m.x||n.x===m.x&&n.i>m.i:n.x>m.x
-  ;(out?outputs:inputs).push(n.i)
- }
- const byX=(a,b)=>node(a,d).x-node(b,d).x||node(a,d).y-node(b,d).y||a-b
- return {inputs:inputs.sort(byX),outputs:outputs.sort(byX)}
-}
+const circuitBoundary=diagramBoundary
 // Fold only exact local identities. Preserve external edge ids so the
 // boundary of the simplified graph still refers to the original ports.
 function simplifyCircuit(d){
@@ -6928,6 +7575,7 @@ function action(act,button) {
  case 'json':download(JSON.stringify({diagram:g,degrees},null,2),'application/json','json');break
  case 'svg':exportSVG(arg==='scalar');break
  case 'load':$('#file').click();break
+ case 'simulate':openSimulation();break
  case 'value':showValue();break
  case 'help':help();break
  case 'unit':degrees=arg==='deg';saveLocal();render();break
