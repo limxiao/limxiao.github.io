@@ -1,14 +1,10 @@
 import { readFileSync } from 'node:fs';
-import katex from 'katex';
+import { renderFormula } from './formula.mjs';
 
-const macros = JSON.parse(readFileSync(new URL('./macros.json', import.meta.url)));
 const formulas = JSON.parse(readFileSync(0, 'utf8'));
 const output = formulas.map(({ tex, display }) => {
   try {
-    return { html: katex.renderToString(tex, {
-      displayMode: display, output: 'htmlAndMathml', macros: { ...macros },
-      throwOnError: true, strict: 'error', trust: false, maxExpand: 500,
-    }) };
+    return { html: renderFormula(tex, display) };
   } catch (error) {
     return { error: error.message };
   }

@@ -19,7 +19,9 @@
 
 ## プレビューを変更したとき
 
-`scripts/notes/preview.mjs` と共通マクロを編集したら、次を実行します。入力中の計算は Web Worker 内で行い、変更されたブロックだけを画面に戻します。プレビューの組版には同梱の KaTeX を使います。公開版の生成は従来どおり Python と Node.js で行います。
+`scripts/notes/preview.mjs`、共通の数式処理 `scripts/notes/formula.mjs`、マクロのいずれかを編集したら、次を実行します。入力中の計算は Web Worker 内で行い、変更されたブロックだけを画面に戻します。プレビューと公開版は同じ KaTeX の設定と段組みの CSS を使います。
+
+段組みを変更した場合は、分割表示とプレビュー表示の両方で『基礎圏論入門』第2.3節を確認します。「発展例・量子情報」の色面の右端は直後の主欄の右端と揃い、補助欄は空きます。`columns` の比率を変更すると、この色面を含む本文全体に反映されます。
 
 ~~~sh
 npm ci --ignore-scripts --prefix scripts/notes

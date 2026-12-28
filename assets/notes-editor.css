@@ -114,24 +114,19 @@
 .editor-panes { display: flex; flex: 1; min-height: 0; }
 .note-editor .editor-preview {
   font-size: 1rem; line-height: 1.85; overflow: auto; overscroll-behavior: contain;
-  padding: 1.1rem 1.5rem 3rem; container-type: inline-size; overflow-wrap: anywhere;
+  padding: 1.1rem 1.5rem 3rem; overflow-wrap: anywhere;
 }
 .note-editor .editor-preview h1 { margin: 0 0 .8rem; font: 800 1.55rem/1.4 var(--sans); }
-.note-editor .editor-preview .note-columns { display: grid; grid-template-columns: var(--note-column-tracks); gap: 1rem; }
+/* Keep the article grid, gutters and narrow-screen rules in notes.css and reader.css. */
+.editor-preview .note-body { overflow-wrap: anywhere; }
+.editor-preview :is(p, h2, h3, h4, h5, h6) { overflow-x: auto; }
+.editor-preview :is(li, summary) > .katex {
+  display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: middle;
+}
 .editor-warning { min-width: 0; color: #972413; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .editor-preview .math-incomplete { background: #ffebe1; color: #912b12; }
-.editor-preview .preview-block { margin: 0 0 1em; min-width: 0; }
-.editor-preview table { font-size: .86rem; border-collapse: collapse; }
-.editor-preview :is(td, th) { padding: .2em; border: 1px solid var(--rule); }
-.editor-preview pre { overflow: auto; }
-.editor-preview .preview-block > :last-child { margin-bottom: 0; }
-.editor-preview .preview-block > :first-child { margin-top: 0; }
-.editor-preview .note-scroll { overflow-x: auto; }
 .editor-toolbar [role=group] { flex-shrink: 0; }
 .editor-ai { display: block; }
-@container (max-width: 34rem) {
-  .note-editor .editor-preview .note-columns { display: block; }
-}
 @media (max-width: 820px) {
   .editor-panes { flex-direction: column; }
   .note-editor .editor-preview, .note-editor textarea { padding: .75rem .9rem; }

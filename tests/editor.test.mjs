@@ -126,9 +126,72 @@ title: 題名
 補足
 ::::
 :::::`;
-  const { warning, blocks, lines } = render({ source: 'demo/index.md', text, title: '講義' });
+  const { warning, blocks, lines, heading, ratio } = render({ source: 'demo/index.md', text, title: '講義' });
   assert.equal(warning, '');
-  assert.deepEqual(lines, [0, 3, 5]);
-  assert.match(blocks[0], /題名/);
-  assert.match(blocks[2], /note-side-column/);
+  assert.deepEqual(lines, [3, 5]);
+  assert.match(heading, /題名/);
+  assert.equal(ratio, null);
+  assert.match(blocks[1], /note-side-column/);
+});
+
+test('preview keeps decorations in the main track and respects the article-wide column ratio', () => {
+  const text = `### 発展 {#classifier}
+
+:::: decoration tint
+**発展例・量子情報**
+::::
+
+:::::: columns 67:33
+::::: main-column
+:::: decoration spine
+::: proof
+$x=1$ とする。
+:::
+::::
+:::::
+::::: side-column
+講義用のモデル
+:::::
+::::::`;
+  const preview = text => render({ source, text, title: '講義' });
+  const { warning, blocks, ratio } = preview(text);
+  assert.equal(warning, '');
+  assert.deepEqual(ratio, [67, 33]);
+  assert.match(blocks[1], /^<div class="note-decoration note-decoration-tint">/);
+  assert.doesNotMatch(blocks[1], /note-columns|note-side-column/);
+  assert.match(blocks[2], /^<div class="note-columns"><div class="note-main-column">/);
+  assert.match(blocks[2], /<p><span class="note-proof-label"><em lang="en">Proof\.<\/em>/);
+  assert.match(blocks[2], /class="katex-mathml"/);
+  assert.match(blocks[2], /<aside class="note-side-column"/);
+  assert.deepEqual(preview(text.replace('67:33', '62:38')).ratio, [62, 38]);
+  assert.equal(preview(text.replace(' 67:33', '')).ratio, null);
+  for (const invalid of [text.replace('67:33', '67:38'), text + '\n\n' + text.replace('67:33', '62:38'),
+    text.replace('main-column', 'side-column')]) {
+    assert.match(preview(invalid).warning, /columns/);
+    assert.equal(preview(invalid).blocks, undefined);
+  }
+});
+
+test('figure captions and scrollable tables use the published Notes markup', () => {
+  const text = `::: figure fig:test
+![図解](test.svg)
+
+関係図。
+:::
+
+|記号|意味|
+|---|---|
+|a|入力|`;
+  const { blocks } = render({ source, text, title: '例' });
+  assert.match(blocks[0], /<img .*<\/p>\s*<figcaption><span class="figure-number">図 1<\/span>\s*<p>関係図。/);
+  assert.match(blocks[1], /^<div class="note-scroll note-table"><table>/);
+});
+
+test('display math accepts blank lines in TeX arrays like the published renderer', () => {
+  const text = '$$\n\n\\begin{array}{cc}\n\na & b \\\\\n\nc & d\n\n\\end{array}\n\n$$';
+  const { blocks, warning } = render({ source, text, title: '配列' });
+  assert.equal(warning, '');
+  assert.equal(blocks.length, 1);
+  assert.match(blocks[0], /note-scroll note-equation/);
+  assert.match(blocks[0], /class="katex-display"/);
 });

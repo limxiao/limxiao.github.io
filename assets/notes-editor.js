@@ -33,7 +33,10 @@
     </div>
     <div class="editor-panes" hidden>
       <textarea aria-label="記事のMarkdown" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
-      <div class="editor-preview note-body" tabindex="0" role="region" aria-label="リアルタイムプレビュー"></div>
+      <div class="editor-preview" tabindex="0" role="region" aria-label="リアルタイムプレビュー">
+        <header class="preview-title"></header>
+        <article class="note-body"></article>
+      </div>
     </div>
     <div class="editor-error" role="alert" hidden></div>
     <footer>
@@ -45,7 +48,10 @@
   document.body.append(dialog);
   const find = selector => dialog.querySelector(selector);
   const area = find('textarea');
-  const preview = find('.editor-preview');
+  const viewport = find('.editor-preview');
+  const heading = find('.preview-title');
+  const preview = find('.editor-preview .note-body');
+  viewport.classList.toggle('series-index', Boolean(document.querySelector('main.series-index')));
   const warning = find('.editor-warning');
   const error = find('.editor-error');
   const state = find('.editor-state');
@@ -104,16 +110,16 @@
   }
 
   function followCursor() {
-    if (!blockLines.length || preview.hidden) return;
+    if (viewport.hidden) return;
     const cursor = area.value.slice(0, area.selectionStart).split('\n').length - 1;
     const index = blockLines.findLastIndex(start => start <= cursor);
-    const block = preview.children[index];
+    const block = index < 0 ? heading : preview.children[index];
     if (!block) return;
     const { top, bottom } = block.getBoundingClientRect();
-    const bounds = preview.getBoundingClientRect();
+    const bounds = viewport.getBoundingClientRect();
     const length = (blockLines[index + 1] ?? area.value.split('\n').length) - blockLines[index];
-    const y = top + (bottom - top) * (cursor - blockLines[index]) / Math.max(1, length);
-    if (y < bounds.top || y > bounds.bottom - 28) preview.scrollTop += y - bounds.top - preview.clientHeight / 3;
+    const y = index < 0 ? top : top + (bottom - top) * (cursor - blockLines[index]) / Math.max(1, length);
+    if (y < bounds.top || y > bounds.bottom - 28) viewport.scrollTop += y - bounds.top - viewport.clientHeight / 3;
   }
 
   function refresh() {
@@ -133,16 +139,26 @@
     renderer.onerror = () => { warning.textContent = 'プレビューを起動できませんでした。'; };
     renderer.onmessage = ({ data }) => {
       if (data.blocks) {
+        if (data.heading !== undefined) heading.innerHTML = data.heading;
+        if (data.ratio !== undefined) {
+          for (const [index, name] of ['main', 'side'].entries()) {
+            const property = '--note-' + name + '-share';
+            if (data.ratio) preview.style.setProperty(property, data.ratio[index] + 'fr');
+            else preview.style.removeProperty(property);
+          }
+        }
         const range = document.createRange();
         range.setStart(preview, data.start);
         range.setEnd(preview, data.start + data.remove);
         range.deleteContents();
         const fragment = document.createDocumentFragment();
         for (const html of data.blocks) {
-          const block = document.createElement('div');
-          block.className = 'preview-block';
+          const holder = document.createElement('div');
           // Worker uses escaped Markdown, local images and untrusted KaTeX.
-          block.innerHTML = html;
+          holder.innerHTML = html.trim();
+          // Published grid and environment rules target direct children of .note-body.
+          const block = holder.childNodes.length === 1 && holder.firstElementChild ? holder.firstElementChild : holder;
+          block.classList.add('preview-block');
           fragment.append(block);
         }
         preview.insertBefore(fragment, preview.children[data.start] || null);
@@ -163,14 +179,14 @@
       button.setAttribute('aria-pressed', String(button.dataset.mode === name));
     }
     area.hidden = name === 'preview';
-    preview.hidden = name === 'write';
+    viewport.hidden = name === 'write';
     if (!area.hidden) area.focus({ preventScroll: true });
     followCursor();
   }
   for (const button of dialog.querySelectorAll('[data-mode]')) {
     button.addEventListener('click', () => mode(button.dataset.mode));
   }
-  preview.addEventListener('click', event => {
+  viewport.addEventListener('click', event => {
     if (event.target.closest('a')) event.preventDefault();
   });
   area.addEventListener('input', () => { update(); refresh(); });
@@ -285,6 +301,8 @@
     renderer = sha = null;
     original = area.value = warning.textContent = '';
     preview.replaceChildren();
+    preview.removeAttribute('style');
+    heading.replaceChildren();
     blockLines = [];
     dialog.close();
     maximize(false);

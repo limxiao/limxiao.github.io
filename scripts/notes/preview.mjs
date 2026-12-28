@@ -2,9 +2,8 @@
 import MarkdownIt from 'markdown-it';
 import container from 'markdown-it-container';
 import footnote from 'markdown-it-footnote';
-import katex from 'katex';
 import { load, JSON_SCHEMA } from 'js-yaml';
-import macros from './macros.json' with { type: 'json' };
+import { renderFormula } from './formula.mjs';
 
 const md = new MarkdownIt('commonmark', { html: false }).enable('table').use(footnote);
 const escape = md.utils.escapeHtml;
@@ -21,9 +20,7 @@ function math(raw, displayMode, env) {
   if (!cache.has(key)) {
     if (cache.size > 2500) cache.clear();
     try {
-      const html = katex.renderToString(tex, { displayMode, macros: { ...macros },
-        trust: false, strict: 'error', maxExpand: 500, throwOnError: true, output: 'html' });
-      cache.set(key, html);
+      cache.set(key, renderFormula(tex, displayMode));
     } catch (error) {
       env.errors.push(error.message);
       return '<code class="math-incomplete">' + escape(raw) + '</code>';
@@ -52,7 +49,8 @@ md.block.ruler.before('fence', 'equation', (state, start, end, silent) => {
   if (!line(start).startsWith('$$')) return false;
   let last = start;
   while ((last === start && line(last).length < 4) || !line(last).endsWith('$$')) {
-    if (++last >= end || !line(last)) return false;
+    // The published dollarmath parser permits blank lines inside display math.
+    if (++last >= end) return false;
   }
   if (silent) return true;
   const token = state.push('equation', 'div', 0);
@@ -86,26 +84,88 @@ md.renderer.rules.image = (tokens, i, _, env) => {
   return '<img loading="lazy" src="' + env.media + name + '" alt="' + escape(tokens[i].content) + '">';
 };
 
+md.renderer.rules.table_open = () => '<div class="note-scroll note-table"><table>';
+md.renderer.rules.table_close = () => '</table></div>';
+const fence = md.renderer.rules.fence;
+md.renderer.rules.fence = (...args) => '<div class="note-code">' + fence(...args) + '</div>';
+md.renderer.rules.heading_open = (tokens, i, options, env, renderer) =>
+  renderer.renderToken(tokens, i, options) + '<span class="section-number">' + tokens[i].number + '</span> ';
+md.renderer.rules.paragraph_open = (tokens, i, options, env, renderer) => {
+  const proof = tokens[i].proof;
+  return renderer.renderToken(tokens, i, options) + (proof ? '<span class="note-proof-label">' + proof + '</span> ' : '');
+};
+md.renderer.rules.paragraph_close = (tokens, i, options, env, renderer) => {
+  const caption = tokens[i].caption;
+  return renderer.renderToken(tokens, i, options) + (caption ? '<figcaption><span class="figure-number">' + caption + '</span>' : '');
+};
+
 function directive(tokens, i) {
   const t = tokens[i];
   const kind = t.type.split('_')[1];
   const value = escape(t.info.trim().slice(kind.length).trim());
   const close = t.nesting === -1;
-  if (kind === 'figure') return close ? '</figure>' : '<figure class="note-figure"><strong>' + t.label + '</strong>';
+  if (kind === 'figure') {
+    if (close) return '</figcaption></figure>';
+    if (tokens[i + 3]?.type === 'paragraph_close') tokens[i + 3].caption = t.label;
+    return '<figure class="note-figure">';
+  }
+  if (kind === 'side-column') return close ? '</aside>' : '<aside class="note-side-column" aria-label="補助欄">';
   if (kind === 'disclosure') return close ? '</details>' : '<details class="note-disclosure" open><summary>' + value + '</summary>';
   if (close) return (kind === 'proof' ? '<span class="qed">□</span>' : '') + '</div>';
   if (kind === 'decoration') return '<div class="note-decoration note-decoration-' + value + '">';
-  if (kind === 'view') return '<div class="note-view"><b>' + value + '</b>';
+  if (kind === 'view') return '<div class="note-view"><p class="view-heading"><strong>' + value + '</strong></p>';
   if (!Object.hasOwn(names, kind)) return '<div class="note-' + kind + '">';
-  const title = value.split('|')[1]?.trim();
+  const title = value.slice(value.indexOf('|') + 1).trim();
+  const suffix = value.includes('|') && title ? ' <span class="environment-name"><span class="environment-paren">(</span>' +
+    title + '<span class="environment-paren">)</span></span>' : '';
   const formal = /^(definition|axiom|proposition|lemma|theorem|corollary|conjecture)$/.test(kind);
-  return '<div class="math-environment env-' + kind + (formal ? ' formal-statement' : '') +
-    '"><p class="environment-heading"><strong class="environment-label">' + t.label +
-    '</strong>' + (title ? '（' + title + '）' : '') + '</p>';
+  const opening = '<div class="math-environment env-' + kind + (formal ? ' formal-statement' : '') + '">';
+  const number = t.number ? ' <span class="environment-number">' + t.number + '</span>' : '';
+  const heading = t.handoutProof ? '<em lang="en">Proof.</em>' + suffix :
+    '<strong class="environment-label"><span class="environment-kind">' + names[kind] + '</span>' + number + '</strong>' + suffix;
+  if (t.handoutProof && tokens[i + 1]?.type === 'paragraph_open') {
+    tokens[i + 1].proof = heading;
+    return opening;
+  }
+  return opening + '<p class="environment-heading">' + heading + '</p>';
 }
 
 for (const kind of [...Object.keys(names), 'columns', 'main-column', 'side-column',
   'decoration', 'figure', 'disclosure', 'views', 'view']) md.use(container, kind, { render: directive });
+
+function columns(tokens) {
+  let active = false;
+  let children = [];
+  let ratio = null;
+  for (const t of tokens) {
+    if (t.type === 'container_decoration_open' && !/^decoration\s+(none|corner|spine|tint)$/.test(t.info.trim())) {
+      throw Error('decoration は none、corner、spine、tint から選んでください。');
+    }
+    if (t.type === 'container_columns_open') {
+      if (t.level) throw Error('columns は本文の最上位に置いてください。');
+      active = true;
+      children = [];
+      const arg = t.info.trim().slice('columns'.length).trim();
+      if (!arg) continue;
+      const parts = arg.split(':').map(Number);
+      if (!/^[1-9]\d?:[1-9]\d?$/.test(arg) || parts[0] + parts[1] !== 100) {
+        throw Error('columns の比率は 62:38 のように合計を100にしてください。');
+      }
+      if (ratio && parts[0] !== ratio[0]) throw Error('columns の比率は記事全体で統一してください。');
+      ratio = parts;
+    } else if (t.type === 'container_columns_close') {
+      if (children.join(' ') !== 'container_main-column_open container_main-column_close container_side-column_open container_side-column_close') {
+        throw Error('columns の中に main-column、side-column を順に一つずつ置いてください。');
+      }
+      active = false;
+    } else if (/^container_(main|side)-column_open$/.test(t.type) &&
+        (!active || t.level !== 1 || /\s/.test(t.info.trim()))) {
+      throw Error('main-column と side-column は columns の直下に置いてください。');
+    } else if (active && t.level === 1) children.push(t.type);
+    if (active && t.type === 'container_proof_open') t.handoutProof = true;
+  }
+  return ratio;
+}
 
 function labelTokens(tokens, env, perKind) {
   const counts = new Map();
@@ -119,8 +179,11 @@ function labelTokens(tokens, env, perKind) {
       levels.length = Number(t.tag[1]) - 1;
       levels[levels.length - 1] = (levels.at(-1) || 0) + 1;
       const n = levels.join('.');
-      env.refs.set('sec:' + (id?.[1] || 'section-' + levels.join('-')), '節 ' + n);
-      content.unshift({ type: 'text', content: n + ' ' });
+      const key = 'sec:' + (id?.[1] || 'section-' + levels.join('-'));
+      env.refs.set(key, '節 ' + n);
+      // Reader styles select the section prefix. Keep preview anchors distinct.
+      t.attrSet('id', 'ref-' + key + ':preview');
+      t.number = n;
     }
     if (t.type === 'equation') {
       t.content = t.content.replace(/\\label\{(eq:[\w-]+)\}\s*$/, (_, key) => {
@@ -134,7 +197,10 @@ function labelTokens(tokens, env, perKind) {
     if (kind === 'figure') t.label = '図 ' + step('figure');
     if (Object.hasOwn(names, kind)) {
       t.label = names[kind];
-      if (key !== '*' && kind !== 'proof') t.label += ' ' + step(perKind ? kind : 'statement');
+      if (key !== '*' && kind !== 'proof') {
+        t.number = step(perKind ? kind : 'statement');
+        t.label += ' ' + t.number;
+      }
     }
     if (t.label && key && key !== '*') env.refs.set(key, t.label);
   }
@@ -151,15 +217,19 @@ export function render({ text, source, title }) {
   } else if (parent) env.errors.push('冒頭の設定を --- で囲んでください。');
   const offset = front ? front[0].split('\n').length - 1 : 0;
   const tokens = md.parse(front ? text.slice(front[0].length) : text, env);
+  let ratio;
+  try { ratio = columns(tokens); }
+  catch (error) { return { warning: error.message + ' 直前の表示を残しています。' }; }
   labelTokens(tokens, env, meta.statement_numbering === 'per-kind');
-  const lines = [0];
-  const blocks = ['<h1>' + escape(typeof meta.title === 'string' ? meta.title : title) + '</h1>' +
-    (typeof meta.summary === 'string' && !meta.chapters ? '<p>' + escape(meta.summary) + '</p>' : '')];
+  const lines = [];
+  const blocks = [];
+  const heading = '<h1>' + escape(typeof meta.title === 'string' ? meta.title : title) + '</h1>' +
+    (typeof meta.summary === 'string' && !meta.chapters ? '<p>' + escape(meta.summary) + '</p>' : '');
   for (let i = 0; i < tokens.length;) {
     const first = tokens[i++];
     const start = i - 1;
     while (i < tokens.length && (tokens[i].level > 0 || tokens[i].nesting === -1)) i++;
-    lines.push(first.map ? first.map[0] + offset : lines.at(-1));
+    lines.push(first.map ? first.map[0] + offset : lines.at(-1) ?? offset);
     blocks.push(md.renderer.render(tokens.slice(start, i), md.options, env));
   }
   if (meta.chapters && typeof meta.chapters === 'object') {
@@ -167,20 +237,21 @@ export function render({ text, source, title }) {
     blocks.push('<ol>' + chapters.map(v => '<li>' + escape(v) + '</li>').join('') + '</ol>');
     lines.push(text.split('\n').length);
   }
-  return { blocks, lines, warning: env.errors[0] || '' };
+  return { blocks, lines, heading, ratio, warning: env.errors[0] || '' };
 }
 
 let previous = [];
 if (typeof self !== 'undefined') self.onmessage = ({ data }) => {
   try {
-    const { blocks, lines, warning } = render(data);
+    const { blocks, lines, heading, ratio, warning } = render(data);
+    if (!blocks) return self.postMessage({ warning });
     let start = 0;
     let tail = 0;
     const limit = Math.min(blocks.length, previous.length);
     while (start < limit && previous[start] === blocks[start]) start++;
     while (start + tail < limit && previous.at(-1 - tail) === blocks.at(-1 - tail)) tail++;
     self.postMessage({ start, remove: previous.length - start - tail,
-      blocks: blocks.slice(start, blocks.length - tail), lines, warning });
+      blocks: blocks.slice(start, blocks.length - tail), lines, heading, ratio, warning });
     previous = blocks;
   } catch {
     self.postMessage({ warning: '入力内容を確認してください。直前の表示を残しています。' });
