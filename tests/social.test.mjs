@@ -4,7 +4,7 @@ const Model=globalThis.DiagramModel,Motion=globalThis.DiagramMotion;
 let assertions=0;const assert=(ok,message)=>{assertions++;if(!ok)throw new Error(message);};
 const model=new Model({socialLinks:true});
 const socials=Model.SOCIAL_SPEC;
-assert(model.boxes.length===9,'Four social generators must join the five sections');
+assert(model.boxes.length===10,'Four social generators must join the six sections');
 const orders=new Set();
 for(let seed=1;seed<=40;seed++){
   let state=seed;const random=()=>((state=(state*1664525+1013904223)>>>0)/4294967296);
@@ -25,7 +25,7 @@ for(let seed=1;seed<=40;seed++){
 }
 assert(orders.size>1,'Social order should vary on reload');
 // Every social symbol composes with every section, in either serial order.
-for(const social of socials)for(const section of ['guide','about','research','projects','notes'])for(const reverse of [false,true]){
+for(const social of socials)for(const section of ['guide','about','research','projects','notes','coemergea'])for(const reverse of [false,true]){
   model.reset();model.crossings=[];
   const a=model.boxes.find(b=>b.id===social.id),b=model.boxes.find(b=>b.id===section);
   model.boxes=[a,b];a.object=b.object='A';a.x=reverse?1400:600;b.x=reverse?600:1400;model.boxes.sort((a,b)=>a.x-b.x);

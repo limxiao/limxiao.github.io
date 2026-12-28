@@ -4,7 +4,7 @@
 (function(scope){
   'use strict';
   const OBJECTS=['A','B','C'],ROWS=[262,392,522],PAIRS=[[0,1],[1,2],[2,0]],MAX_CROSSINGS=64;
-  const SPEC=[{id:'guide',symbol:'f',object:'A',x:900},{id:'about',symbol:'g',object:'A',x:1530},{id:'research',symbol:'h',object:'A',x:2350},{id:'projects',symbol:'i',object:'B',x:3110},{id:'notes',symbol:'j',object:'C',x:3740}];
+  const SPEC=[{id:'guide',symbol:'f',object:'A',x:900},{id:'about',symbol:'g',object:'A',x:1530},{id:'research',symbol:'h',object:'A',x:2350},{id:'projects',symbol:'i',object:'B',x:3110},{id:'notes',symbol:'j',object:'C',x:3740},{id:'coemergea',symbol:'k',object:'B',x:4370}];
   const SOCIAL_SPEC=[{id:'github',symbol:'GitHub',icon:'github',url:'https://github.com/limxiao'},{id:'linkedin',symbol:'LinkedIn',icon:'linkedin-in',url:'https://www.linkedin.com/in/kazuhiro-kawate/'},{id:'youtube',symbol:'YouTube',icon:'youtube',url:'https://www.youtube.com/@kzhrkwt'},{id:'x',symbol:'𝕏',label:'X',icon:'x-twitter',url:'https://x.com/lim_longbao'}];
   const clone=v=>JSON.parse(JSON.stringify(v));
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));

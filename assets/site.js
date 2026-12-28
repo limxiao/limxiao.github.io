@@ -472,10 +472,13 @@
     const links=document.createElement('div');links.className='composite-links';
     for(const section of node.sections){
       const social=DiagramModel.SOCIAL_SPEC.find(item=>item.id===section);
-      const button=document.createElement(social?'a':'button');
-      button.textContent=document.querySelector(`[data-node="${section}"] .node-title`).firstChild.textContent;
+      const panel=document.getElementById(`panel-${section}`);
+      const card=nodes.get(section).querySelector('.node-card');
+      const button=document.createElement(panel?'button':'a');
+      button.textContent=card.querySelector('.node-title').firstChild.textContent;
       if(social){button.href=social.url;button.target='_blank';button.rel='noopener noreferrer';button.setAttribute('aria-label',`${button.textContent}（新しいタブで開く）`);}
-      else{button.type='button';button.addEventListener('click',()=>{dialog.close();document.getElementById(`panel-${section}`).showModal();});}
+      else if(panel){button.type='button';button.addEventListener('click',()=>{dialog.close();panel.showModal();});}
+      else button.href=card.href;
       links.append(button);
     }
     contents.append(links);dialog.showModal();dialog.scrollTop=0;

@@ -55,6 +55,16 @@ class SiteTest(unittest.TestCase):
             tags = [name for name, _ in page.tags]
             self.assertIn('h1', tags)
             if slug != 'research': self.assertIn('h2', tags)
+    def test_coemergea_box_opens_the_standalone_wiki(self):
+        home = Document((ROOT / 'index.html').read_text())
+        self.assertEqual([a['data-travel'] for _, a in home.tags if 'data-travel' in a],
+                         ['guide', 'about', 'research', 'projects', 'notes', 'coemergea'])
+        links = [a for tag, a in home.tags if tag == 'a' and a.get('href') == 'coemergea/']
+        self.assertEqual(len(links), 2)
+        self.assertTrue(any(a.get('class') == 'node-card' for a in links))
+        self.assertTrue(all('data-panel' not in a for a in links))
+        self.assertNotIn('panel-coemergea', home.ids)
+
     def test_home_contains_only_the_diagram(self):
         d=Document((ROOT/'index.html').read_text())
         self.assertNotIn('reading',d.ids)
@@ -86,7 +96,7 @@ class SiteTest(unittest.TestCase):
                     url=attrs.get('src',attrs.get('href',''))
                     self.assertFalse(urlsplit(url).scheme,url)
     def test_transfer_budget(self):
-        size=sum((ROOT/p).stat().st_size for p in ['index.html','assets/style.css','assets/site.js','assets/diagram-model.js','assets/diagram-motion.js','assets/fonts/bricolage-latin.woff2','assets/favicon.svg'])
+        size=sum((ROOT/p).stat().st_size for p in ['index.html','assets/style.css','assets/diagram-nav.css','assets/site.js','assets/diagram-model.js','assets/diagram-motion.js','assets/fonts/bricolage-latin.woff2','assets/favicon.svg'])
         self.assertLess(size,250_000)
     def test_pages_needs_no_framework_build(self):
         self.assertTrue((ROOT/'.nojekyll').exists())

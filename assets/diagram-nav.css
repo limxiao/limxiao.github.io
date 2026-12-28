@@ -1,0 +1,15 @@
+/* The wiki has a longer title than the other nodes. Preserve its wire endpoints. */
+[data-node="coemergea"] .node-card { gap: 9px; padding-inline: 16px; }
+[data-node="coemergea"] .node-title { font-size: 17px; }
+[data-node="coemergea"] .node-arrow { font-size: 18px; }
+
+@media (max-width: 760px) {
+  [data-node="coemergea"] .node-title { font-size: 15px; }
+  [data-node="coemergea"] .node-card { gap: 8px; padding-inline: 14px; }
+}
+@media (max-width: 420px) {
+  .site-header nav, .journey-controls { left: 12px; right: 12px; }
+  .site-header nav { gap: 2px; }
+  .site-header nav a { padding-inline: clamp(2px, 5vw - 14px, 6px); }
+  .chapter-tabs button { flex-direction: column; gap: 2px; padding-inline: 5px; border-radius: 10px; }
+}

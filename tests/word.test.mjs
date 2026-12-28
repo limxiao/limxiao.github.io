@@ -3,7 +3,7 @@ import '../assets/diagram-motion.js';
 const Model=globalThis.DiagramModel,Motion=globalThis.DiagramMotion;
 let assertions=0;const assert=(v,m)=>{assertions++;if(!v)throw Error(m);};
 const model=new Model(),words=JSON.parse(model.signature()).words;
-assert(model.boxes[0].id==='guide'&&model.boxes.map(b=>b.symbol).join('')==='fghij','Guide/order/symbol mismatch');
+assert(model.boxes[0].id==='guide'&&model.boxes.map(b=>b.symbol).join('')==='fghijk','Guide/order/symbol mismatch');
 const permutation=word=>{const lanes=[...Model.OBJECTS];for(const i of word){const [a,b]=[[0,1],[1,2],[2,0]][i];[lanes[a],lanes[b]]=[lanes[b],lanes[a]];}return lanes;};
 function validate(){
  const signature=JSON.parse(model.signature()),layout=model.layout();
@@ -67,7 +67,7 @@ for(let i=0;i<200;i++){
  assert(JSON.stringify(model.boxes.map(b=>({id:b.id,x:b.x,symbol:b.symbol})))===JSON.stringify(initial),'Initial horizontal order or symbols changed');
  assert(model.boxes.every(b=>Model.OBJECTS.includes(b.object)),'Invalid object assignment');
  model.randomizeInitialWord(random);const initialLayout=model.layout();assert(model.boxes.every((b,i)=>!i||initialLayout.boxes[b.id].x>initialLayout.boxes[model.boxes[i-1].id].x),'Rendered initial horizontal order changed');
- const meaning=model.signature();model.moveBox(model.boxes[Math.floor(random()*5)].id,560+random()*5000);
+ const meaning=model.signature();model.moveBox(model.boxes[Math.floor(random()*model.boxes.length)].id,560+random()*5000);
  assert(model.signature()===meaning,'Randomized wires broke box precedence');
  for(const kind of ['serial','tensor']){
   const roots=model.roots();model.compose(kind,[roots[0].id,roots[1].id]);assert(model.signature()===meaning,'Composition after wire randomization changed meaning');
