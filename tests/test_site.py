@@ -60,7 +60,7 @@ class SiteTest(unittest.TestCase):
         self.assertEqual([a['data-travel'] for _, a in home.tags if 'data-travel' in a],
                          ['guide', 'about', 'research', 'projects', 'notes', 'coemergea'])
         links = [a for tag, a in home.tags if tag == 'a' and a.get('href') == 'coemergea/']
-        self.assertEqual(len(links), 2)
+        self.assertEqual(len(links), 3)
         self.assertTrue(any(a.get('class') == 'node-card' for a in links))
         self.assertTrue(all('data-panel' not in a for a in links))
         self.assertNotIn('panel-coemergea', home.ids)
