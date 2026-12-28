@@ -6,6 +6,7 @@ language: ja
 kind: study
 status: draft
 fields: [数学]
+# 全文をAIが生成し、人による加筆・修正がない場合のみ tags に AI-only を追加
 tags: [線形代数]
 # scheduled: 2026-12-23
 # 公開時に published と updated を YYYY-MM-DD で設定

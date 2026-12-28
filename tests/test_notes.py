@@ -210,6 +210,30 @@ class NotesTest(unittest.TestCase):
                 (self.site / 'content/articles' / slug / 'index.md').unlink(missing_ok=True)
             self.build('--dist')
 
+    def test_ai_only_tag_is_explicit_filterable_and_inherited_by_chapters(self):
+        original = self.public.read_text()
+        first = self.public.with_name('one.md')
+        notes = self.site / '_site/notes'
+        try:
+            first.write_text('第一講の内容')
+            self.public.write_text(original.replace('tags: [交換射]',
+                'tags: [AI-only, 交換射, "A&B"]\nchapters: {one: 第1回}'))
+            self.build('--dist')
+            index = (notes / 'index.html').read_text()
+            self.assertIn('<option value="AI-only">', index)
+            self.assertIn('href="?tag=A%26B">A&amp;B</a>', index)
+            self.assertEqual(index.count('class="note-authorship"'), 1)
+            for file in ['index.html', 'articles/public-note/index.html', 'articles/public-note/one/index.html']:
+                page = (notes / file).read_text()
+                self.assertIn('人による加筆・修正なし', page)
+                self.assertEqual(page.count('?tag=AI-only">AI-only</a>'), 1)
+            self.assertNotIn('AI-only', (notes / 'articles/second-note/index.html').read_text())
+            self.assertEqual((notes / 'feed.xml').read_text().count('term="AI-only"'), 1)
+        finally:
+            self.public.write_text(original)
+            first.unlink(missing_ok=True)
+            self.build('--dist')
+
     def test_chapters_have_nested_urls_and_share_media_without_extra_feed_entries(self):
         original = self.public.read_text()
         first, second = [self.public.with_name(name + '.md') for name in ('one', 'two')]

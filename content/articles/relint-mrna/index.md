@@ -8,7 +8,7 @@ status: published
 published: 2026-12-29
 updated: 2026-12-29
 fields: [圏論, システム生物学]
-tags: [mRNA, REL.INT, 分子生物学, 物理化学, 機械学習, DisCoCat]
+tags: [AI-only, mRNA, REL.INT, 分子生物学, 物理化学, 機械学習, DisCoCat]
 related: [discocat-pregroup, compositional-xai]
 chapters:
   chapter-01: 第1章　同じタンパク質を作る二本の手紙

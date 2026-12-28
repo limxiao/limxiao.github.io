@@ -15,9 +15,20 @@
     const status = form.querySelector('.filter-result');
     // Only pages with several records need search controls.
     if (records.length < 2) return;
+    const tag = new URLSearchParams(location.search).get('tag');
+    if (tag && records.some(record => record.tag.includes(tag))) {
+      form.elements.namedItem('tag').value = tag;
+    }
 
     function apply() {
       const fields = new FormData(form);
+      const url = new URL(location.href);
+      const selected = fields.get('tag') || '';
+      if (url.protocol !== 'file:' && (url.searchParams.get('tag') || '') !== selected) {
+        if (selected) url.searchParams.set('tag', selected);
+        else url.searchParams.delete('tag');
+        history.replaceState(history.state, '', url);
+      }
       const query = fields.get('q').normalize('NFKC').toLowerCase().trim().split(/\s+/).filter(Boolean);
       let count = 0;
       for (const record of records) {

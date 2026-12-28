@@ -3,6 +3,7 @@ from html import escape
 import json
 from pathlib import Path
 import shutil
+from urllib.parse import quote
 from xml.etree import ElementTree as ET
 
 from notes_content import Article, LANGUAGES, load_notes, read_note
@@ -10,6 +11,7 @@ from notes_content import Article, LANGUAGES, load_notes, read_note
 SITE = 'https://limxiao.github.io/'
 SUMMARY = '数学・言語学・計算機科学・人工知能・物理学のノート。'
 OG_IMAGE = 'assets/notes-share-v2.png'
+AI_ONLY = 'AI-only'
 ATOM = 'http://www.w3.org/2005/Atom'
 SITEMAP = 'http://www.sitemaps.org/schemas/sitemap/0.9'
 HEADING_PREVIEW = 'notes/heading-designs/'
@@ -42,8 +44,23 @@ def date_markup(value):
     return f'<time datetime="{value}">{value}</time>'
 
 
-def badges(values):
-    return ' · '.join(escape(value) for value in values)
+def tag_link(tag, prefix):
+    return f'<a class="note-tag" href="{prefix}?tag={quote(tag, safe="")}">{escape(tag)}</a>'
+
+
+def authorship(note, prefix):
+    if AI_ONLY not in note.meta['tags']:
+        return ''
+    detail = note.localize(('全文をAIが生成。人による加筆・修正なし。',
+                            'Generated entirely by AI without human writing or editing.'))
+    return f'<p class="note-authorship">{tag_link(AI_ONLY, prefix)}<span>{detail}</span></p>'
+
+
+def taxonomy(note, prefix):
+    meta = note.meta
+    fields = ' · '.join(escape(value) for value in meta['fields'] + [LANGUAGES[meta['language']]])
+    tags = ' '.join(tag_link(tag, prefix) for tag in meta['tags'] if tag != AI_ONLY)
+    return f'<p class="note-taxonomy"><span>{fields}</span>{tags}</p>'
 
 
 def dates(note):
@@ -139,10 +156,11 @@ def index_row(note):
     date = dates(note)
     date_html = f'<p class="notes-dates">{date}</p>' if date else ''
     return (f'<li class="note-list-item" lang="{meta["language"]}" {attributes}>'
-            f'<p class="note-kicker">{escape(note.kind)}<span>{escape(note.status)}</span></p>'
+            f'<div class="note-context"><p class="note-kicker">{escape(note.kind)}<span>{escape(note.status)}</span></p>'
+            f'{authorship(note, "")}</div>'
             f'<h3>{anchor("../" + note.url, meta["title"])}</h3>{subtitle}'
             f'<p class="note-list-summary">{escape(meta["summary"])}</p>'
-            f'{date_html}<p class="note-taxonomy">{badges(meta["fields"] + meta["tags"] + [LANGUAGES[meta["language"]]])}</p></li>')
+            f'{date_html}{taxonomy(note, "")}</li>')
 
 
 def index_page(notes, header, footer, version, preview, section_number, section_title):
@@ -277,12 +295,12 @@ def article_page(article, body, all_notes, header, footer, version, preview, *, 
         index_link = note.localize(('← 講義一覧へ戻る', '← Contents'))
     skip = note.localize(('本文へスキップ', 'Skip to article'))
     byline = '<p class="notes-dates">' + dates(note) + '</p>' if dates(note) else ''
-    taxonomy = badges(meta['fields'] + meta['tags'] + [LANGUAGES[meta['language']]])
+    notes_path = prefix + 'notes/'
     locator = SITE + note.url if note.public and not preview else ''
     actions = f'<div class="note-share" data-share="{locator}"></div>'
     if pdf_link:
         actions = f'<div class="rn-actions">{pdf_link}{actions}</div>'
-    note_meta = (f'<div class="note-meta"><div>{byline}<p class="note-taxonomy">{taxonomy}</p></div>'
+    note_meta = (f'<div class="note-meta"><div>{byline}{taxonomy(note, notes_path)}</div>'
                  f'{actions}</div>') if not design else menu
     ratio = ''
     if article.column_ratio:
@@ -301,7 +319,7 @@ def article_page(article, body, all_notes, header, footer, version, preview, *, 
             + f'<main class="article-layout {layout}"><div class="note-breadcrumb">'
             f'<a class="notes-back" href="{back}">{index_link}</a>{share}</div>'
             f'<header class="note-title"><div class="note-context"><p class="note-kicker">{note.kind}'
-            + (f'<span>{note.status}</span>' if note.public else '') + f'</p>{private}</div>'
+            + (f'<span>{note.status}</span>' if note.public else '') + f'</p>{authorship(note, notes_path)}{private}</div>'
             f'<h1>{escape(title)}</h1>{subtitle}'
             f'{summary_html}{note_meta}</header>'
             f'{nav}<article class="note-body" id="article-body" tabindex="-1"{ratio}>{body}{references}'
