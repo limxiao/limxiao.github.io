@@ -6,11 +6,11 @@ import shutil
 from urllib.parse import quote
 from xml.etree import ElementTree as ET
 
+import notes_share
 from notes_content import Article, LANGUAGES, load_notes, read_note
 
 SITE = 'https://limxiao.github.io/'
 SUMMARY = '数学・言語学・計算機科学・人工知能・物理学のノート。'
-OG_IMAGE = 'assets/notes-share-v2.png'
 AI_ONLY = 'AI-only'
 ATOM = 'http://www.w3.org/2005/Atom'
 SITEMAP = 'http://www.sitemaps.org/schemas/sitemap/0.9'
@@ -70,31 +70,44 @@ def dates(note):
                    for key, labels in rows if key in note.meta and (key != 'scheduled' or not note.public))
 
 
-def page_head(title, description, prefix, path, *, lang='ja', preview=False,
-              article=None, katex=False, extra_style='', extra_script='', version):
+def social_meta(title, description, path, lang, article=None, latest=None):
     canonical = SITE + path
-    image = SITE + OG_IMAGE
     metas = {
         'og:type': 'article' if article else 'website',
         'og:site_name': 'Kazuhiro Kawate',
         'og:title': title,
         'og:description': description,
         'og:url': canonical,
-        'og:image': image,
-        'og:image:alt': 'Kazuhiro Kawate — ノート',
         'og:locale': 'en_US' if lang == 'en' else 'ja_JP',
     }
+    updated = article.meta['updated'] if article else latest
     if article and 'og_image' in article.meta:
-        metas['og:image'] = canonical + 'media/' + article.meta['og_image']
+        metas['og:image'] = SITE + article.root_url + 'media/' + article.meta['og_image']
         metas['og:image:alt'] = article.meta['title']
-    if article and article.public:
+    elif updated:
+        metas['og:image'] = SITE + notes_share.image_path(updated)
+        metas['og:image:type'] = 'image/png'
+        metas['og:image:width'] = str(notes_share.WIDTH)
+        metas['og:image:height'] = str(notes_share.HEIGHT)
+        metas['og:image:alt'] = ('Last updated ' if lang == 'en' else '最終更新日 ') + updated
+    if article:
         for key, prop in [('published', 'published_time'), ('updated', 'modified_time')]:
             metas[f'article:{prop}'] = article.meta[key] + 'T00:00:00+09:00'
+    tags = f'<link rel="canonical" href="{canonical}">' + ''.join(
+        f'<meta property="{name}" content="{escape(value)}">' for name, value in metas.items())
+    if 'og:image' in metas:
+        tags += ('<meta name="twitter:card" content="summary_large_image">'
+                 f'<meta name="twitter:image" content="{escape(metas["og:image"])}">'
+                 f'<meta name="twitter:image:alt" content="{escape(metas["og:image:alt"])}">')
+    return tags
+
+
+def page_head(title, description, prefix, path, *, lang='ja', preview=False, latest=None,
+              article=None, katex=False, extra_style='', extra_script='', version):
     if preview:
         seo = '<meta name="robots" content="noindex, nofollow, noarchive">'
     else:
-        seo = f'<link rel="canonical" href="{canonical}">' + ''.join(
-            f'<meta property="{name}" content="{escape(value)}">' for name, value in metas.items())
+        seo = social_meta(title, description, path, lang, article, latest)
     styles = ''.join(f'<link rel="stylesheet" href="{prefix}{file}?v={version(file)}">'
                      for file in ('assets/style.css', 'assets/notes.css'))
     if katex:
@@ -163,7 +176,7 @@ def index_row(note):
             f'{date_html}{taxonomy(note, "")}</li>')
 
 
-def index_page(notes, header, footer, version, preview, section_number, section_title):
+def index_page(notes, header, footer, version, preview, section_number, section_title, latest):
     public = [note for note in notes if note.public]
     drafts = sorted((note for note in notes if not note.public),
                     key=lambda note: note.meta['status'] != 'sample')
@@ -176,7 +189,8 @@ def index_page(notes, header, footer, version, preview, section_number, section_
 
     compare = '<div class="notes-index-links">' + anchor(
         'heading-designs/', '数学環境の見出し16案を比較') + '</div>' if preview else ''
-    return (page_head('Notes｜ノート一覧', SUMMARY, '../', 'notes/', preview=preview, version=version)
+    return (page_head('Notes｜ノート一覧', SUMMARY, '../', 'notes/', preview=preview,
+                      latest=latest, version=version)
             + '<body class="article-page notes-page"><a class="skip-link" href="#content">本文へスキップ</a>'
             + header('../', 'notes')
             + '<main id="content" class="article-layout notes-index" tabindex="-1">'
@@ -407,14 +421,17 @@ def heading_preview_pages(root, header, footer, version):
     return pages
 
 
-def moved_page(note):
+def moved_page(note, preview):
     """Keep shared links, including query strings and former section anchors."""
     target = ('../../' if note.chapter else '../') + note.url_slug + '/'
     if note.chapter:
         target += note.chapter + '/'
+    # Link unfurlers may never execute location.replace on the original URL.
+    seo = '' if preview else social_meta(note.meta['title'], note.meta['summary'], note.url,
+                                         note.meta['language'], note)
     return (f'<!doctype html>\n<html lang="{note.meta["language"]}"><head><meta charset="utf-8">'
             f'<title>{escape(note.meta["title"])}</title><meta name="robots" content="noindex">'
-            f'<link rel="canonical" href="{SITE}{note.url}">'
+            f'{seo}'
             f'<script>location.replace("{target}" + location.search + location.hash)</script>'
             f'<noscript><meta http-equiv="refresh" content="0;url={target}"></noscript>'
             '</head><body>' + anchor(target, note.meta['title']) + '</body></html>\n')
@@ -424,11 +441,16 @@ def build_notes(root, preview, header, footer, version, sections):
     notes = load_notes(root, preview)
     public = [note for note in notes if note.public]
     pages = [page for note in notes for page in (note, *note.children())]
+    latest = max((note.meta['updated'] for note in public), default=None)
     section_number, section_title = next(
         (number, title) for number, (slug, _, title, *_) in enumerate(sections, 1) if slug == 'notes')
-    html = {'notes/index.html': index_page(notes, header, footer, version, preview, section_number, section_title),
+    html = {'notes/index.html': index_page(notes, header, footer, version, preview,
+                                           section_number, section_title, latest),
             'notes/feed.xml': feed(public), 'sitemap.xml': sitemap([p for p in pages if p.public], sections)}
     assets = {}
+    if not preview and latest:
+        dates = {p.meta['updated'] for p in pages if p.public and 'og_image' not in p.meta}
+        assets.update(notes_share.date_images(root, dates | {latest}))
     has_math = False
     notes_by_slug = {note.slug: note for note in notes}
     for note in pages:
@@ -438,7 +460,7 @@ def build_notes(root, preview, header, footer, version, sections):
             html[note.url + 'index.html'] = article_page(article, body, notes_by_slug, header, footer, version, preview)
             assets.update({note.root_url + 'media/' + name: file for name, file in article.assets.items()})
             if note.original_url != note.url:
-                html[note.original_url + 'index.html'] = moved_page(note)
+                html[note.original_url + 'index.html'] = moved_page(note, preview)
                 # Old pages in browser caches may still reference the original figures.
                 assets.update({f'notes/articles/{note.slug}/media/{name}': file
                                for name, file in article.assets.items()})
@@ -459,7 +481,7 @@ def build_notes(root, preview, header, footer, version, sections):
 
 def write_notes(output, html, assets):
     """Remove obsolete files listed by the previous build, in owned subtrees only."""
-    owned = ('notes/articles/', 'notes/katex/', HEADING_PREVIEW)
+    owned = ('notes/articles/', 'notes/katex/', 'notes/share/', HEADING_PREVIEW)
     manifest = output / 'notes/.generated.json'
     paths = set(html) | set(assets)
     managed = {path for path in paths if path.startswith(owned)}
@@ -471,6 +493,8 @@ def write_notes(output, html, assets):
         target.parent.mkdir(parents=True, exist_ok=True)
         if path in html:
             target.write_text(html[path], encoding='utf-8')
+        elif isinstance(assets[path], bytes):
+            target.write_bytes(assets[path])
         else:
             shutil.copyfile(assets[path], target)
     for path in sorted(previous - managed):

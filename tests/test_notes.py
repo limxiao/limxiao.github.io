@@ -1,6 +1,7 @@
 """Academic article rendering and public/preview build separation."""
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -99,7 +100,7 @@ class NotesTest(unittest.TestCase):
         # Build only the fixture articles and their assets, even after the site publishes real notes.
         shutil.copytree(ROOT, cls.site, ignore=shutil.ignore_patterns(
             '.git', '.preview', '_site', '.venv', 'node_modules', 'drafts', '__pycache__',
-            'articles', 'katex', '.generated.json'))
+            'articles', 'katex', 'share', '.generated.json'))
         dependency = cls.site / 'scripts/notes/node_modules'
         dependency.symlink_to(dist.parent, target_is_directory=True)
         cls.public = cls.create_note('content/articles/public-note', METADATA + ARTICLE)
@@ -175,6 +176,52 @@ class NotesTest(unittest.TestCase):
         self.assertNotIn('PRIVATE_TITLE', (preview / 'index.html').read_text())
         self.assertNotIn('private-note', (preview / 'sitemap.xml').read_text())
         self.assertNotIn('private-note', (preview / 'notes/feed.xml').read_text())
+
+    def test_share_images_follow_updated_dates_and_keep_explicit_covers(self):
+        notes = self.site / '_site/notes'
+        images = notes / 'share'
+        base = 'https://limxiao.github.io/notes/'
+        source = self.public.read_text()
+
+        def meta(page):
+            doc = Document((notes / page / 'index.html').read_text())
+            return {a.get('property', a.get('name')): a['content']
+                    for tag, a in doc.tags if tag == 'meta' and 'content' in a}
+
+        # Both articles were published on the 1st, updated on the 2nd.
+        first = images / '20261202.png'
+        self.assertEqual(list(images.iterdir()), [first])
+        png = first.read_bytes()
+        self.assertEqual(png[:8], b'\x89PNG\r\n\x1a\n')
+        self.assertEqual(struct.unpack('>II', png[16:24]), (1200, 630))
+        self.assertEqual(meta('articles/second-note')['og:image:alt'], 'Last updated 2026-12-02')
+        preview = self.site / '.preview/notes'
+        self.assertFalse((preview / 'share').exists())
+        self.assertNotIn('og:image', (preview / 'articles/private-note/index.html').read_text())
+        try:
+            revision = source.replace('updated: 2026-12-02', 'updated: 2027-01-09')
+            self.public.write_text(revision)
+            self.build('--dist')
+            for page in ['', 'articles/public-note']:
+                tags = meta(page)
+                self.assertEqual(tags['og:image'], base + 'share/20270109.png')
+                self.assertEqual(tags['og:image:alt'], '最終更新日 2027-01-09')
+                self.assertEqual((tags['og:image:width'], tags['og:image:height']), ('1200', '630'))
+                self.assertEqual(tags['twitter:card'], 'summary_large_image')
+                self.assertEqual(tags['twitter:image'], tags['og:image'])
+                self.assertEqual(tags['twitter:image:alt'], tags['og:image:alt'])
+            self.assertNotEqual(png, (images / '20270109.png').read_bytes())
+            self.assertEqual(meta('articles/second-note')['og:image'], base + 'share/20261202.png')
+            self.public.write_text(source.replace('kind: study', 'kind: study\nog_image: wire.svg'))
+            self.build('--dist')
+            tags = meta('articles/public-note')
+            self.assertEqual(tags['og:image'], base + 'articles/public-note/media/wire.svg')
+            self.assertNotIn('og:image:width', tags)
+            self.assertFalse((images / '20270109.png').exists())
+            self.assertEqual(first.read_bytes(), png)
+        finally:
+            self.public.write_text(source)
+            self.build('--dist')
 
     def test_home_shows_three_latest_notes_and_index_keeps_all(self):
         root = self.site / '_site'
@@ -281,6 +328,8 @@ class NotesTest(unittest.TestCase):
                 self.assertIn(f'data-share="{url}{suffix}"', page)
                 old = (notes / 'articles/public-note' / suffix / 'index.html').read_text()
                 self.assertIn(f'rel="canonical" href="{url}{suffix}"', old)
+                for text in (page, old):
+                    self.assertIn('property="og:image" content="https://limxiao.github.io/notes/share/20261202.png"', text)
                 self.assertIn('location.search + location.hash', old)
                 self.assertIn(url + suffix, (root / 'sitemap.xml').read_text())
             self.assertIn('../2406.17583/', (notes / 'articles/second-note/index.html').read_text())
