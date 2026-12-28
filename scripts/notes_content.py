@@ -18,7 +18,7 @@ KINDS = {
     'exposition': ('解説記事', 'Exposition'),
     'study': ('学習ノート', 'Study note'),
     'reading': ('論文講読', 'Paper reading'),
-    'research': ('研究ノート', 'Research note'),
+    'research': ('ノート', 'Note'),
     'technical': ('技術ノート', 'Technical note'),
     'tutorial': ('チュートリアル', 'Tutorial'),
 }

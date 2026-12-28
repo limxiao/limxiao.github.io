@@ -16,7 +16,7 @@ SECTIONS = [
     ('about', 'About', '自己紹介', '自己紹介・所属・研究関心', 'g', 'A', 1530, 392, 'vermilion'),
     ('research', 'Research', '研究', '研究', 'h', 'A', 2392, 522, 'vermilion'),
     ('projects', 'Projects', '制作と実装', 'ソフトウェア・実装', 'i', 'B', 3110, 392, 'teal'),
-    ('notes', 'Notes', '研究ノート', '数学・言語学の研究ノート', 'j', 'C', 3740, 262, 'violet'),
+    ('notes', 'Notes', 'ノート', '数学・言語学のノート', 'j', 'C', 3740, 262, 'violet'),
 ]
 # Coemergea is a standalone publication. Keep its HTML out of the dialog generator.
 DIAGRAM_SECTIONS = SECTIONS + [
@@ -97,7 +97,8 @@ mode.add_argument('--dist', action='store_true', help='Build public delivery fil
 args = parser.parse_args()
 output = ROOT / ('.preview' if args.preview else '_site') if args.preview or args.dist else ROOT
 try:
-    note_html, note_assets = build_notes(ROOT, args.preview, header, footer, asset_version, DIAGRAM_SECTIONS)
+    note_html, note_assets, recent_notes = build_notes(
+        ROOT, args.preview, header, footer, asset_version, DIAGRAM_SECTIONS)
 except ValueError as error:
     parser.exit(1, f'Build error: {error}\n')
 
@@ -120,6 +121,7 @@ if output != ROOT:
         shutil.copytree(wiki, target)
 
 contents = {slug: markdown((ROOT / 'content' / f'{slug}.md').read_text()) for slug, *_ in SECTIONS}
+contents['notes'] += recent_notes
 
 nodes = ''.join(f'''<div class="diagram-node {color}" data-node="{slug}" data-x="{x}" data-y="{y}" style="left:{x}px;top:{y}px"><span class="node-index">0{i+1} / {obj} → {obj}</span><a href="{slug}/" class="node-card"{panel_attr(slug)} aria-label="{title}の詳細を開く"><span class="node-symbol" aria-hidden="true">{symbol}</span><span class="node-title">{title}<span>{ja}</span></span><span class="node-arrow" aria-hidden="true">↗</span></a><button class="drag-handle" type="button" aria-label="{title}の箱を移動" aria-describedby="drag-help" hidden><span aria-hidden="true">⠿</span> GRAB & SLIDE ↔</button></div>''' for i, (slug,title,ja,description,symbol,obj,x,y,color) in enumerate(DIAGRAM_SECTIONS))
 
@@ -131,7 +133,7 @@ social_spec = re.search(r"const SOCIAL_SPEC=(.*?);", (ROOT / 'assets/diagram-mod
 socials = [dict(re.findall(r"(\w+):'([^']*)'", entry)) for entry in re.findall(r"\{([^}]+)\}", social_spec)]
 nodes += ''.join(f'''<div class="diagram-node social-node" data-node="{item['id']}" style="left:{560+i*120}px;top:{[262,392,522][i%3]}px"><span class="node-index" aria-hidden="true"></span><a href="{item['url']}" class="node-card" target="_blank" rel="noopener noreferrer" aria-label="{item.get('label', item['symbol'])}（新しいタブで開く）" title="{item.get('label', item['symbol'])}"><img src="assets/icons/{item['icon']}.svg" width="28" height="28" alt=""><span class="node-title sr-only">{item.get('label', item['symbol'])}</span></a><button class="drag-handle" type="button" aria-label="{item.get('label', item['symbol'])}の箱を移動" aria-describedby="drag-help" hidden>移動</button></div>''' for i,item in enumerate(socials))
 
-dialogs = ''.join(f'''<dialog id="panel-{slug}" aria-labelledby="panel-title-{slug}"><div class="dialog-top"><span class="eyebrow">0{i+1} / {title.upper()}</span><button class="close-dialog" type="button" aria-label="詳細を閉じる">Close <span aria-hidden="true">×</span></button></div><div class="prose">{contents[slug].replace('<h1>', f'<h1 id="panel-title-{slug}">')}{(guide_controls + experiment()) if slug == "guide" else ""}</div><a class="text-button" href="{slug}/">通常のページで読む <span aria-hidden="true">↗</span></a></dialog>''' for i,(slug,title,*_) in enumerate(SECTIONS))
+dialogs = ''.join(f'''<dialog id="panel-{slug}" aria-labelledby="panel-title-{slug}"><div class="dialog-top"><span class="eyebrow">0{i+1} / {title.upper()}</span><button class="close-dialog" type="button" aria-label="詳細を閉じる">Close <span aria-hidden="true">×</span></button></div><div class="prose">{contents[slug].replace('<h1>', f'<h1 id="panel-title-{slug}">')}{(guide_controls + experiment()) if slug == "guide" else ""}</div><a class="text-button" href="{slug}/">{"ノート一覧" if slug == "notes" else "通常のページで読む"} <span aria-hidden="true">↗</span></a></dialog>''' for i,(slug,title,*_) in enumerate(SECTIONS))
 
 composite_dialog = '''<dialog id="panel-composite" aria-labelledby="composite-title"><div class="dialog-top"><span class="eyebrow">COMPOSITION</span><button class="close-dialog" type="button" aria-label="詳細を閉じる">Close ×</button></div><div class="prose"><h1 id="composite-title">合成</h1><p class="composite-type"></p><div class="composite-contents"></div></div></dialog>'''
 
@@ -151,7 +153,7 @@ for i,(slug,title,ja,*_) in enumerate(SECTIONS):
     body = head(title, '../', slug + '/') + f'''<body class="article-page"><a class="skip-link" href="#content">本文へスキップ</a>''' + header('../', slug) + f'''<main id="content" class="article-layout"><aside class="article-aside"><a href="../index.html">← Back to the diagram</a><span class="article-number">0{i+1}</span><span class="eyebrow">{ja}</span></aside><article class="prose">{contents[slug]}{experiment() if slug == 'guide' else ''}<div class="article-next"><span class="eyebrow">NEXT CONNECTION</span><a href="../{SECTIONS[(i+1)%len(SECTIONS)][0]}/">{SECTIONS[(i+1)%len(SECTIONS)][1]} ↗</a></div></article></main>''' + footer('../') + '</body></html>'
     (target/'index.html').write_text(body)
 
-(output / 'README.html').write_text(head('Research Notes') + '<body class="article-page">' + header('') + '<main class="compatibility prose"><p class="eyebrow">RESEARCH NOTES</p><h1>Research Notes</h1><p>旧プロフィールからの「研究ノート（README）」の入口です。</p><p><a class="text-button" href="notes/">研究ノートを読む ↗</a></p></main>' + footer() + '</body></html>')
+(output / 'README.html').write_text(head('Notes') + '<body class="article-page">' + header('') + '<main class="compatibility prose"><p class="eyebrow">README</p><h1>Notes</h1><p>旧プロフィールからノートへの入口です。</p><p><a class="text-button" href="notes/">ノート一覧 ↗</a></p></main>' + footer() + '</body></html>')
 (output / '404.html').write_text(head('Page not found', '/', '404.html') + '<body>' + header('/') + '<main class="compatibility prose"><p class="eyebrow">404 / PAGE NOT FOUND</p><h1>ページが見つかりません。</h1><p>お探しのページは見つかりませんでした。</p><a href="/">図式のはじまりへ戻る →</a></main>' + footer('/') + '</body></html>')
 (output / '.nojekyll').touch()
 robots = 'User-agent: *\nDisallow: /\n' if args.preview else (

@@ -172,8 +172,43 @@ class NotesTest(unittest.TestCase):
         self.assertTrue((preview / 'notes/articles/private-note/media/wire.svg').is_file())
         self.assertIn('PRIVATE_TITLE', (preview / 'notes/index.html').read_text())
         self.assertIn('noindex', (preview / 'notes/articles/private-note/index.html').read_text())
+        self.assertNotIn('PRIVATE_TITLE', (preview / 'index.html').read_text())
         self.assertNotIn('private-note', (preview / 'sitemap.xml').read_text())
         self.assertNotIn('private-note', (preview / 'notes/feed.xml').read_text())
+
+    def test_home_shows_three_latest_notes_and_index_keeps_all(self):
+        root = self.site / '_site'
+        original = self.public.read_text()
+
+        def home_links():
+            self.build('--dist')
+            home = (root / 'index.html').read_text()
+            panel = home.split('id="panel-notes"', 1)[1].split('</dialog>', 1)[0]
+            self.assertIn('<h2>最近のノート</h2>', panel)
+            self.assertIn('href="notes/">ノート一覧', panel)
+            self.assertNotIn('研究ノート', home)
+            return [link for link in Document(panel).links if link.startswith('notes/articles/')]
+
+        try:
+            self.public.write_text(original.replace('2026-12-02', '2026-12-01'))
+            for slug, day in [('third', '03'), ('fourth', '04')]:
+                meta = METADATA.split('revisions:')[0].replace('2026-12-01', '2026-12-' + day)
+                meta = meta.replace('2026-12-02', '2026-12-' + day).replace('交換射の検証', slug)
+                self.create_note('content/articles/' + slug, meta + '---\nA new note.\n')
+            self.assertEqual(home_links(), ['notes/articles/fourth/', 'notes/articles/third/',
+                                            'notes/articles/second-note/'])
+            self.public.write_text(original.replace('updated: 2026-12-02', 'updated: 2026-12-05'))
+            self.assertEqual(home_links(), ['notes/articles/public-note/', 'notes/articles/fourth/',
+                                            'notes/articles/third/'])
+            index = (root / 'notes/index.html').read_text()
+            self.assertNotIn('研究ノート', index)
+            self.assertEqual(index.count('class="note-list-item"'), 4)
+            self.assertIn('../notes/articles/second-note/', Document(index).links)
+        finally:
+            self.public.write_text(original)
+            for slug in ('third', 'fourth'):
+                (self.site / 'content/articles' / slug / 'index.md').unlink(missing_ok=True)
+            self.build('--dist')
 
     def test_chapters_have_nested_urls_and_share_media_without_extra_feed_entries(self):
         original = self.public.read_text()
@@ -226,6 +261,9 @@ class NotesTest(unittest.TestCase):
                 self.assertIn(url + suffix, (root / 'sitemap.xml').read_text())
             self.assertIn('../2406.17583/', (notes / 'articles/second-note/index.html').read_text())
             self.assertIn('articles/2406.17583/', (notes / 'index.html').read_text())
+            home = (root / 'index.html').read_text()
+            self.assertIn('href="notes/articles/2406.17583/"', home)
+            self.assertNotIn('articles/2406.17583/one/', home)
             feed = (notes / 'feed.xml').read_text()
             self.assertIn('articles/public-note/</id>', feed)
             self.assertIn(f'href="{url}"', feed)

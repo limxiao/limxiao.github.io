@@ -8,8 +8,8 @@ from xml.etree import ElementTree as ET
 from notes_content import Article, LANGUAGES, load_notes, read_note
 
 SITE = 'https://limxiao.github.io/'
-SUMMARY = '数学・言語学・計算機科学・人工知能・物理学の研究ノート。'
-OG_IMAGE = 'assets/notes-share.png'
+SUMMARY = '数学・言語学・計算機科学・人工知能・物理学のノート。'
+OG_IMAGE = 'assets/notes-share-v2.png'
 ATOM = 'http://www.w3.org/2005/Atom'
 SITEMAP = 'http://www.sitemaps.org/schemas/sitemap/0.9'
 HEADING_PREVIEW = 'notes/heading-designs/'
@@ -64,7 +64,7 @@ def page_head(title, description, prefix, path, *, lang='ja', preview=False,
         'og:description': description,
         'og:url': canonical,
         'og:image': image,
-        'og:image:alt': 'Kazuhiro Kawate — 研究ノート',
+        'og:image:alt': 'Kazuhiro Kawate — ノート',
         'og:locale': 'en_US' if lang == 'en' else 'ja_JP',
     }
     if article and 'og_image' in article.meta:
@@ -85,7 +85,7 @@ def page_head(title, description, prefix, path, *, lang='ja', preview=False,
     if extra_style:
         styles += f'<link rel="stylesheet" href="{escape(extra_style)}">'
     script = f'<script src="{escape(extra_script)}" defer></script>' if extra_script else ''
-    feed = f'<link rel="alternate" type="application/atom+xml" title="研究ノート" href="{prefix}notes/feed.xml">'
+    feed = f'<link rel="alternate" type="application/atom+xml" title="ノート" href="{prefix}notes/feed.xml">'
     return (f'<!doctype html>\n<html lang="{lang}"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<meta name="color-scheme" content="light">'
@@ -94,6 +94,22 @@ def page_head(title, description, prefix, path, *, lang='ja', preview=False,
             f'<link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">'
             f'{styles}{feed}<script src="{prefix}assets/notes.js?v={version("assets/notes.js")}" defer></script>'
             f'{script}</head>\n')
+
+
+def recent_notes(public):
+    """Show the three most recently published or revised notes in the home dialog."""
+    if not public:
+        return '<p>公開済みのノートはありません。</p>'
+    latest = sorted(public, key=lambda n: (n.meta['updated'], n.meta['published']), reverse=True)[:3]
+    rows = []
+    for note in latest:
+        meta = note.meta
+        label = '公開' if meta['updated'] == meta['published'] else '更新'
+        rows.append(f'<li><a href="{escape(note.url)}">'
+                    f'<span class="recent-date">{date_markup(meta["updated"])} {label}</span>'
+                    f'<span class="recent-title" lang="{meta["language"]}">{escape(meta["title"])}</span>'
+                    '<span aria-hidden="true">↗</span></a></li>')
+    return '<ol class="recent-notes">' + ''.join(rows) + '</ol>'
 
 
 def index_filter(notes):
@@ -108,7 +124,7 @@ def index_filter(notes):
     tags = sorted({tag for note in notes for tag in note.meta['tags']})
     years = sorted({note.meta.get('published', note.meta.get('scheduled', ''))[:4] for note in notes} - {''},
                    reverse=True)
-    return ('<form class="notes-filters" data-filters hidden role="search" aria-label="研究ノートを絞り込む">'
+    return ('<form class="notes-filters" data-filters hidden role="search" aria-label="ノートを絞り込む">'
             '<label>キーワード<input type="search" name="q" autocomplete="off"></label>'
             + select('field', '分野', fields) + select('tag', 'タグ', tags) + select('year', '年', years)
             + '<button type="reset">クリア</button><p class="filter-result" role="status"></p></form>')
@@ -142,7 +158,7 @@ def index_page(notes, header, footer, version, preview, section_number, section_
 
     compare = '<div class="notes-index-links">' + anchor(
         'heading-designs/', '数学環境の見出し16案を比較') + '</div>' if preview else ''
-    return (page_head('Notes｜研究ノート', SUMMARY, '../', 'notes/', preview=preview, version=version)
+    return (page_head('Notes｜ノート一覧', SUMMARY, '../', 'notes/', preview=preview, version=version)
             + '<body class="article-page notes-page"><a class="skip-link" href="#content">本文へスキップ</a>'
             + header('../', 'notes')
             + '<main id="content" class="article-layout notes-index" tabindex="-1">'
@@ -255,7 +271,7 @@ def article_page(article, body, all_notes, header, footer, version, preview, *, 
                      extra_style=style, extra_script=reader_script, version=version)
     private = (f'<p class="preview-notice" role="note">{note.localize(("ローカルプレビュー", "Local preview"))}'
                f' · {note.status}</p>') if not note.public else ''
-    index_link = '← 16案の一覧' if design else note.localize(('← 研究ノート一覧', '← Research notes'))
+    index_link = '← 16案の一覧' if design else note.localize(('← ノート一覧', '← Notes'))
     if note.chapter:
         back = '../'
         index_link = note.localize(('← 講義一覧へ戻る', '← Contents'))
@@ -310,7 +326,7 @@ def feed(notes):
     def write(root, child):
         link = SITE + 'notes/'
         child('id', root, link)
-        child('title', root, '研究ノート — Kazuhiro Kawate')
+        child('title', root, 'ノート — Kazuhiro Kawate')
         child('subtitle', root, SUMMARY)
         child('name', child('author', root), 'Kazuhiro Kawate')
         child('link', root, href=link)
@@ -366,7 +382,7 @@ def heading_preview_pages(root, header, footer, version):
         + '<body class="article-page notes-page"><a class="skip-link" href="#content">本文へスキップ</a>'
         + header('../../', 'notes')
         + '<main id="content" class="article-layout notes-index"><aside class="article-aside">'
-        + anchor('../', '← 研究ノート一覧') + '</aside><div class="notes-index-content">'
+        + anchor('../', '← ノート一覧') + '</aside><div class="notes-index-content">'
         + f'<header class="heading-preview-index-head"><h1>{title}</h1><p>{intro}</p></header>'
         + f'<ol class="heading-preview-list">{cards}</ol></div></main>'
         + footer('../../') + '</body></html>\n')
@@ -420,7 +436,7 @@ def build_notes(root, preview, header, footer, version, sections):
         files = ['dist/katex.min.css', 'LICENSE'] + [
             'dist/fonts/' + p.name for p in sorted((package / 'dist/fonts').iterdir()) if p.is_file()]
         assets.update({'notes/katex/' + file.removeprefix('dist/'): package / file for file in files})
-    return html, assets
+    return html, assets, recent_notes(public)
 
 
 def write_notes(output, html, assets):

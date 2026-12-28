@@ -41,13 +41,13 @@ python3 -m unittest discover -s tests -v
 
 生成したHTMLも変更に含める。ソースの確認先は `scripts/build.py`、操作は `assets/site.js`、デザインは `assets/style.css`。
 
-## 研究ノートの執筆
+## ノートの執筆
 
-研究ノートの記事は `content/articles/<slug>/index.md`、執筆中の原稿は `drafts/<slug>/index.md` に置きます。設定、数式、引用、図版、ローカルプレビューの手順は [研究ノート執筆マニュアル](docs/NOTES_AUTHORING.md) を参照してください。
+ノートの記事は `content/articles/<slug>/index.md`、執筆中の原稿は `drafts/<slug>/index.md` に置きます。設定、数式、引用、図版、ローカルプレビューの手順は [ノート執筆マニュアル](docs/NOTES_AUTHORING.md) を参照してください。
 
 ## GitHub Pages
 
-ルートの `index.html` と `.nojekyll` により静的配信できる。`about/`、`research/`、`projects/`、`notes/`、`guide/` は直接アクセス可能。旧リンク `README.html` も維持。研究ノートの記事はローカルの Python と Node.js で生成する。GitHub Pages はコミット済みの静的ファイルを配信する。
+ルートの `index.html` と `.nojekyll` により静的配信できる。`about/`、`research/`、`projects/`、`notes/`、`guide/` は直接アクセス可能。旧リンク `README.html` も維持。ノートの記事はローカルの Python と Node.js で生成する。GitHub Pages はコミット済みの静的ファイルを配信する。
 
 本作業ではローカルブランチ `redesign/string-diagram` を作成。mainへのマージ、push、本番公開、Pages設定の変更は行っていない。公開時は所有者の承認を得てから配信元ブランチを反映する。
 
@@ -96,9 +96,9 @@ node tests/word.test.mjs
 
 対象が隣接しない場合、箱の囲みに通路を残して対象外のワイヤーを通す。これは既知の因子をまとめる表示であり、対象外の線を箱の型に加えない。入れ子の並列合成では既知の因子を取り出して再度まとめる。任意の未知の多入力・多出力射に対する汎用合成器ではない。詳しい意味はGuideに記載。
 
-## 解説と研究ノートの分離
+## 解説とノートの分離
 
-Guide（f:A→A）はサイトの操作とストリング図式の解説、Notes（j:C→C）は従来の研究ノートの入口。別々の箱・Markdown・パネル・通常ページを持つ。対称性の表示実験と動きの削減設定はGuideへ移した。README.htmlは研究ノートの入口として維持する。現在は対象ごとの初期順序を保ち、合成箱が別の線の箱を押す場合も順序制約を伝播する。
+Guide（f:A→A）はサイトの操作とストリング図式の解説、Notes（j:C→C）は従来のノートの入口。別々の箱・Markdown・パネル・通常ページを持つ。対称性の表示実験と動きの削減設定はGuideへ移した。README.htmlはノートの入口として維持する。現在は対象ごとの初期順序を保ち、合成箱が別の線の箱を押す場合も順序制約を伝播する。
 
 左端の線は右端と同様に水平。左右の外端ではカーソルによるたわみを付けない。氏名を上へ動かし、その下にはPERSONAL WEBSITEだけを置く。合成オプションは右上の合成ボタンの下に右揃えする。
 
