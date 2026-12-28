@@ -1,0 +1,188 @@
+// Runs in a dedicated worker. Only the changed blocks cross back to the editor.
+import MarkdownIt from 'markdown-it';
+import container from 'markdown-it-container';
+import footnote from 'markdown-it-footnote';
+import katex from 'katex';
+import { load, JSON_SCHEMA } from 'js-yaml';
+import macros from './macros.json' with { type: 'json' };
+
+const md = new MarkdownIt('commonmark', { html: false }).enable('table').use(footnote);
+const escape = md.utils.escapeHtml;
+const names = {
+  definition: '定義', axiom: '公理', proposition: '命題', lemma: '補題', theorem: '定理',
+  corollary: '系', proof: '証明', example: '具体例', remark: '注意', exercise: '演習',
+  notation: '記法', conjecture: '予想', note: '補足', intuition: '直観',
+};
+const cache = new Map();
+
+function math(raw, displayMode, env) {
+  const tex = raw.trim().replace(/^\\begin\{align\*?\}/, '\\begin{aligned}').replace(/\\end\{align\*?\}$/, '\\end{aligned}');
+  const key = String(displayMode) + tex;
+  if (!cache.has(key)) {
+    if (cache.size > 2500) cache.clear();
+    try {
+      const html = katex.renderToString(tex, { displayMode, macros: { ...macros },
+        trust: false, strict: 'error', maxExpand: 500, throwOnError: true, output: 'html' });
+      cache.set(key, html);
+    } catch (error) {
+      env.errors.push(error.message);
+      return '<code class="math-incomplete">' + escape(raw) + '</code>';
+    }
+  }
+  return cache.get(key);
+}
+
+md.inline.ruler.before('escape', 'formula', (state, silent) => {
+  const start = state.pos;
+  if (state.src[start] !== '$' || /\s/.test(state.src[start + 1])) return false;
+  let end = start;
+  while ((end = state.src.indexOf('$', end + 1)) >= 0 && end < state.posMax) {
+    if (state.src[end - 1] === '\\') continue;
+    if (end <= start + 1 || /\s/.test(state.src[end - 1])) return false;
+    if (!silent) state.push('formula', '', 0).content = state.src.slice(start + 1, end);
+    state.pos = end + 1;
+    return true;
+  }
+  return false;
+});
+md.renderer.rules.formula = (tokens, i, _, env) => math(tokens[i].content, false, env);
+
+md.block.ruler.before('fence', 'equation', (state, start, end, silent) => {
+  const line = i => state.src.slice(state.bMarks[i] + state.tShift[i], state.eMarks[i]).trim();
+  if (!line(start).startsWith('$$')) return false;
+  let last = start;
+  while ((last === start && line(last).length < 4) || !line(last).endsWith('$$')) {
+    if (++last >= end || !line(last)) return false;
+  }
+  if (silent) return true;
+  const token = state.push('equation', 'div', 0);
+  token.map = [start, last + 1];
+  token.content = state.getLines(start, last + 1, state.blkIndent, false).trim().slice(2, -2).trim();
+  state.line = last + 1;
+  return true;
+});
+md.renderer.rules.equation = (tokens, i, _, env) => {
+  const t = tokens[i];
+  return '<div class="equation-row"><div class="note-scroll note-equation">' + math(t.content, true, env) +
+    '</div>' + (t.number ? '<span class="equation-number">' + t.number + '</span>' : '') + '</div>';
+};
+md.inline.ruler.before('link', 'note_ref', (s, silent) => {
+  if (s.src[s.pos] !== '[') return false;
+  const m = /^(?:\[\[([\w:.-]+)\]\]|\[@([\w:.-]+)(?:, ([^\[\]\n]+))?\])/.exec(s.src.slice(s.pos, s.posMax));
+  if (!m) return false;
+  if (!silent) s.push('note_ref', '', 0).meta = m;
+  s.pos += m[0].length;
+  return true;
+});
+md.renderer.rules.note_ref = (tokens, i, _, env) => {
+  const [raw, ref, cite, extra] = tokens[i].meta;
+  if (ref) return escape(env.refs.get(ref) || raw);
+  if (!env.cites.has(cite)) env.cites.set(cite, env.cites.size + 1);
+  return '[' + env.cites.get(cite) + ']' + (extra ? ' (' + escape(extra) + ')' : '');
+};
+md.renderer.rules.image = (tokens, i, _, env) => {
+  const name = tokens[i].attrGet('src');
+  if (!/^[a-z0-9][a-z0-9._-]*\.(?:svg|png|jpe?g|webp|avif)$/.test(name)) return escape(name);
+  return '<img loading="lazy" src="' + env.media + name + '" alt="' + escape(tokens[i].content) + '">';
+};
+
+function directive(tokens, i) {
+  const t = tokens[i];
+  const kind = t.type.split('_')[1];
+  const value = escape(t.info.trim().slice(kind.length).trim());
+  const close = t.nesting === -1;
+  if (kind === 'figure') return close ? '</figure>' : '<figure class="note-figure"><strong>' + t.label + '</strong>';
+  if (kind === 'disclosure') return close ? '</details>' : '<details class="note-disclosure" open><summary>' + value + '</summary>';
+  if (close) return (kind === 'proof' ? '<span class="qed">□</span>' : '') + '</div>';
+  if (kind === 'decoration') return '<div class="note-decoration note-decoration-' + value + '">';
+  if (kind === 'view') return '<div class="note-view"><b>' + value + '</b>';
+  if (!Object.hasOwn(names, kind)) return '<div class="note-' + kind + '">';
+  const title = value.split('|')[1]?.trim();
+  const formal = /^(definition|axiom|proposition|lemma|theorem|corollary|conjecture)$/.test(kind);
+  return '<div class="math-environment env-' + kind + (formal ? ' formal-statement' : '') +
+    '"><p class="environment-heading"><strong class="environment-label">' + t.label +
+    '</strong>' + (title ? '（' + title + '）' : '') + '</p>';
+}
+
+for (const kind of [...Object.keys(names), 'columns', 'main-column', 'side-column',
+  'decoration', 'figure', 'disclosure', 'views', 'view']) md.use(container, kind, { render: directive });
+
+function labelTokens(tokens, env, perKind) {
+  const counts = new Map();
+  const step = k => counts.set(k, (counts.get(k) || 0) + 1).get(k);
+  const levels = [];
+  for (const [i, t] of tokens.entries()) {
+    if (t.type === 'heading_open') {
+      const content = tokens[i + 1].children;
+      const id = /\s+\{#([\w-]+)\}$/.exec(content.at(-1)?.content || '');
+      if (id) content.at(-1).content = content.at(-1).content.slice(0, -id[0].length);
+      levels.length = Number(t.tag[1]) - 1;
+      levels[levels.length - 1] = (levels.at(-1) || 0) + 1;
+      const n = levels.join('.');
+      env.refs.set('sec:' + (id?.[1] || 'section-' + levels.join('-')), '節 ' + n);
+      content.unshift({ type: 'text', content: n + ' ' });
+    }
+    if (t.type === 'equation') {
+      t.content = t.content.replace(/\\label\{(eq:[\w-]+)\}\s*$/, (_, key) => {
+        t.number = '(' + step('equation') + ')';
+        env.refs.set(key, t.number);
+        return '';
+      });
+    }
+    if (!t.type.startsWith('container_') || t.nesting !== 1) continue;
+    const [kind, key] = t.info.split('|')[0].trim().split(/\s+/);
+    if (kind === 'figure') t.label = '図 ' + step('figure');
+    if (Object.hasOwn(names, kind)) {
+      t.label = names[kind];
+      if (key !== '*' && kind !== 'proof') t.label += ' ' + step(perKind ? kind : 'statement');
+    }
+    if (t.label && key && key !== '*') env.refs.set(key, t.label);
+  }
+}
+
+export function render({ text, source, title }) {
+  const parent = source.endsWith('/index.md');
+  const env = { media: parent ? 'media/' : '../media/', refs: new Map(), cites: new Map(), errors: [] };
+  const front = parent && /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(text);
+  let meta = {};
+  if (front) {
+    try { meta = load(front[1], { schema: JSON_SCHEMA }) || {}; }
+    catch { env.errors.push('冒頭の設定を確認してください。'); }
+  } else if (parent) env.errors.push('冒頭の設定を --- で囲んでください。');
+  const offset = front ? front[0].split('\n').length - 1 : 0;
+  const tokens = md.parse(front ? text.slice(front[0].length) : text, env);
+  labelTokens(tokens, env, meta.statement_numbering === 'per-kind');
+  const lines = [0];
+  const blocks = ['<h1>' + escape(typeof meta.title === 'string' ? meta.title : title) + '</h1>' +
+    (typeof meta.summary === 'string' && !meta.chapters ? '<p>' + escape(meta.summary) + '</p>' : '')];
+  for (let i = 0; i < tokens.length;) {
+    const first = tokens[i++];
+    const start = i - 1;
+    while (i < tokens.length && (tokens[i].level > 0 || tokens[i].nesting === -1)) i++;
+    lines.push(first.map ? first.map[0] + offset : lines.at(-1));
+    blocks.push(md.renderer.render(tokens.slice(start, i), md.options, env));
+  }
+  if (meta.chapters && typeof meta.chapters === 'object') {
+    const chapters = Object.values(meta.chapters).filter(v => typeof v === 'string');
+    blocks.push('<ol>' + chapters.map(v => '<li>' + escape(v) + '</li>').join('') + '</ol>');
+    lines.push(text.split('\n').length);
+  }
+  return { blocks, lines, warning: env.errors[0] || '' };
+}
+
+let previous = [];
+if (typeof self !== 'undefined') self.onmessage = ({ data }) => {
+  try {
+    const { blocks, lines, warning } = render(data);
+    let start = 0;
+    let tail = 0;
+    const limit = Math.min(blocks.length, previous.length);
+    while (start < limit && previous[start] === blocks[start]) start++;
+    while (start + tail < limit && previous.at(-1 - tail) === blocks.at(-1 - tail)) tail++;
+    self.postMessage({ start, remove: previous.length - start - tail,
+      blocks: blocks.slice(start, blocks.length - tail), lines, warning });
+    previous = blocks;
+  } catch {
+    self.postMessage({ warning: '入力内容を確認してください。直前の表示を残しています。' });
+  }
+};

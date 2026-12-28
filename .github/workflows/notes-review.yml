@@ -1,0 +1,47 @@
+name: Build note proposal
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+# Only add generated files to the owner's proposal branch, never to main.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: >-
+      github.repository == 'limxiao/limxiao.github.io' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.id == 212172861 &&
+      startsWith(github.head_ref, 'notes-edit/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: |
+          python -m pip install -r scripts/notes/requirements.txt
+          npm ci --ignore-scripts --prefix scripts/notes
+          python scripts/build.py
+          python -m unittest discover -s tests
+          node --test tests/*.test.mjs
+      - name: Add the rendered pages to the same proposal
+        env:
+          BRANCH: ${{ github.head_ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -- index.html notes sitemap.xml
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'ノートの変更案を組版'
+          git -c 'credential.helper=!gh auth git-credential' push origin "HEAD:refs/heads/$BRANCH"
