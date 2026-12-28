@@ -1,0 +1,47 @@
+/* The wide-screen lecture uses the native Notes 67:33 grid and tint blocks. */
+.rn-actions {display: flex; align-items: center; gap: .65em 1.1em; flex-wrap: wrap;}
+.note-body:has(> h2[id^="ref-sec:relint-"]) .note-main-column img { width:100%; }
+.note-body:has(> h2[id^="ref-sec:relint-"]) p:has(.katex) { overflow-x:auto; padding-block:.1em; }
+.note-body:has(> h2[id^="ref-sec:relint-"]) .note-main-column > p:has(> .katex:only-child > .katex-mathml > math > semantics > mrow > mstyle[displaystyle="true"]) {
+  text-align:center; padding-block:.42em;
+}
+.series-index .note-body:has(> h2[id^="ref-sec:relint-"]) {
+  display:grid; grid-template-columns:var(--note-column-tracks); column-gap:var(--note-column-gap);
+}
+.note-body:has(> h2[id^="ref-sec:relint-"]) > :not(.note-columns){ grid-column:1; min-width:0; }
+.note-body:has(> h2[id^="ref-sec:relint-"]) > .note-columns {
+  grid-column:1/-1; display:grid; grid-template-columns:var(--note-column-tracks); column-gap:var(--note-column-gap);
+}
+.note-body:has(> h2[id^="ref-sec:relint-"]) :is(.note-main-column,.note-side-column){min-width:0;overflow-wrap:anywhere}
+@media (max-width:760px), print {
+  .note-body:has(> h2[id^="ref-sec:relint-"]) {
+    --note-column-gap: .85rem; display:grid; grid-template-columns:var(--note-column-tracks); column-gap:var(--note-column-gap);
+  }
+  .note-body:has(> h2[id^="ref-sec:relint-"]) .note-side-column { margin-block-start:0; }
+  .note-body:has(> h2[id^="ref-sec:relint-"]) .note-side-column .note-decoration-tint { padding:.45em; }
+}
+.note-body:has(> h2[id^="ref-sec:relint-"]) .note-main-column p[hidden] { display: none; }
+.rn-plot { padding: .4rem 0 .5rem; font-size: .91em; font-variant-numeric: tabular-nums; }
+.rn-plot svg, .rn-plot input { display: block; width: 100%; }
+.rn-plot .rn-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .38em; margin-top: .3em; }
+.rn-buttons label { margin-right: auto; font-weight: 700; color: #373642; }
+.rn-plot input {margin: .6rem 0; accent-color: #48379c; padding: 0; cursor: pointer; }
+.rn-plot button { font: inherit; color: #30303e; border: 1px solid #b6b5bc; background: transparent; padding: .12em .59em; border-radius: 4px; cursor: pointer; }
+.rn-plot button:is(:hover,:focus-visible) {color:#48379c; background:#f6f4ff; border-color:#48379c;}
+.rn-plot output { display:block; font-size: .95em; min-height: 1.8em; font-weight: 600; }
+@media (max-width:760px) {
+  .note-layout:has(.note-body > h2[id^="ref-sec:relint-"]) {width:100%;padding-inline: .8rem;}
+  .note-body:has(> h2[id^="ref-sec:relint-"]) {font-size:.91rem;}
+  .note-body:has(> h2[id^="ref-sec:relint-"]) .katex {font-size: 1em;}
+  .rn-plot .rn-buttons label {width:100%;}
+  .rn-plot .rn-buttons {gap:.28rem;}
+  .rn-plot button {font-size:.92em; padding:.3rem .28rem;}
+  .rn-plot svg text {font-size:23px;}
+}
+@media print { .rn-plot {display:none} .note-body:has(> h2[id^="ref-sec:relint-"]) .note-main-column .note-figure p[hidden] {display:block;} }
+
+@media (max-width: 570px) {
+  .note-body .rn-plot .rn-buttons button { flex:1 1 0; min-width:0; padding: .36rem .1rem; font-size:.73rem; }
+  .note-body .rn-plot svg text { font-size:23px; }
+  .note-body .rn-plot .rn-buttons { gap:.25rem; }
+}

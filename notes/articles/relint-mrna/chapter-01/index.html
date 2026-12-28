@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>第1章　同じタンパク質を作る二本の手紙 — Kazuhiro Kawate</title><meta name="description" content="同じタンパク質を作る二つのmRNAが、同じ時刻に同じ測定値を示した。二つの分子の働きは同じだろうか。反応式と図を手掛かりに、配列の表し方から細胞内の動態と設計法の検証までを学ぶ。"><link rel="canonical" href="https://limxiao.github.io/notes/articles/relint-mrna/chapter-01/"><meta property="og:type" content="article"><meta property="og:site_name" content="Kazuhiro Kawate"><meta property="og:title" content="第1章　同じタンパク質を作る二本の手紙"><meta property="og:description" content="同じタンパク質を作る二つのmRNAが、同じ時刻に同じ測定値を示した。二つの分子の働きは同じだろうか。反応式と図を手掛かりに、配列の表し方から細胞内の動態と設計法の検証までを学ぶ。"><meta property="og:url" content="https://limxiao.github.io/notes/articles/relint-mrna/chapter-01/"><meta property="og:image" content="https://limxiao.github.io/assets/notes-share.png"><meta property="og:image:alt" content="Kazuhiro Kawate — 研究ノート"><meta property="og:locale" content="ja_JP"><meta property="article:published_time" content="2026-12-29T00:00:00+09:00"><meta property="article:modified_time" content="2026-12-29T00:00:00+09:00"><link rel="icon" href="../../../../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../../../../assets/style.css?v=63cb92358676"><link rel="stylesheet" href="../../../../assets/notes.css?v=6a6561537c1c"><link rel="stylesheet" href="../../../../assets/notes/relint-mrna/reader.css?v=d131c9a10987"><link rel="alternate" type="application/atom+xml" title="研究ノート" href="../../../../notes/feed.xml"><script src="../../../../assets/notes.js?v=f9706754aa19" defer></script><script src="../../../../assets/notes/relint-mrna/reader.js?v=37bcb9adb9a8" defer></script></head>
+<body class="article-page notes-page"><a class="skip-link" href="#article-body">本文へスキップ</a><header class="site-header"><a class="identity" href="../../../../index.html" aria-label="Kazuhiro Kawate ホーム"><svg viewBox="0 0 38 24" aria-hidden="true"><path d="M0 6h10c8 0 10 12 18 12h10M0 18h10C18 18 20 6 28 6h10"/><path class="mark-bridge" d="M14 7c4 2 6 6 10 8"/></svg></a><nav aria-label="メインナビゲーション"><a href="../../../../guide/"  >Guide</a><a href="../../../../about/"  >About</a><a href="../../../../research/"  >Research</a><a href="../../../../projects/"  >Projects</a><a href="../../../../notes/"  aria-current=page>Notes</a></nav><a class="github-link" href="https://github.com/limxiao" aria-label="GitHubプロフィール"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v11m0-7h10m0 0v-4m0 4v7c0 3-2 5-5 5H7"/><circle cx="7" cy="3" r="2"/><circle cx="17" cy="3" r="2"/><circle cx="7" cy="19" r="2"/></svg></a></header><main class="article-layout note-layout"><div class="note-breadcrumb"><a class="notes-back" href="../">← 講義一覧へ戻る</a></div><header class="note-title"><div class="note-context"><p class="note-kicker">解説記事<span>公開</span></p></div><h1>第1章　同じタンパク質を作る二本の手紙</h1><div class="note-meta"><div><p class="notes-dates"><span>公開 <time datetime="2026-12-29">2026-12-29</time></span><span>更新 <time datetime="2026-12-29">2026-12-29</time></span></p><p class="note-taxonomy">圏論 · システム生物学 · mRNA · REL.INT · 分子生物学 · 物理化学 · 機械学習 · DisCoCat · 日本語</p></div><div class="rn-actions"><a class="notes-back" href="../../../../assets/notes/relint-mrna/relint-mrna.pdf" type="application/pdf">PDF版を開く（44ページ）</a><div class="note-share" data-share="https://limxiao.github.io/notes/articles/relint-mrna/chapter-01/"></div></div></div></header><details class="note-toc" open><summary>目次</summary><nav aria-label="目次"><ol><li><span>1</span> <a href="#ref-sec:relint-cross">測定値が一度だけ一致したら</a><ol><li><span>1.1</span> <a href="#ref-sec:relint-cross-detail">測定した量と、知りたい速さ</a></li></ol></li><li><span>2</span> <a href="#ref-sec:relint-mou">二社の発表をどの時制で読むか</a></li><li><span>3</span> <a href="#ref-sec:relint-maps">「構造」を四つに分ける</a><ol><li><span>3.1</span> <a href="#ref-sec:relint-maps-detail">構造化言語モデルの位置づけ</a></li></ol></li><li><a href="#references">参考文献</a></li></ol></nav></details><article class="note-body" id="article-body" tabindex="-1" style="--note-main-share: 67fr; --note-side-share: 33fr"><h2 id="ref-sec:relint-cross"><span class="section-number">1</span> 測定値が一度だけ一致したら<a class="section-link" href="#ref-sec:relint-cross" aria-label="節へのリンク · 測定値が一度だけ一致したら">#</a></h2>
+<div class="note-columns">
+<div class="note-main-column">
+<p>二つの細胞で、同じ種類のタンパク質が同じ量だけ見つかった。<strong>この二つは、同じ速さでタンパク質を作ってきたのだろうか。</strong></p>
+<p>時刻を横軸、細胞の中にあるタンパク質の量を縦軸にとろう。二つの曲線は、初めに原点で、その後もう一度、黒い点で交わる。黒い点の時刻だけ細胞を観察した人には、二つの違いが見えない。</p>
+<figure class="note-figure" id="ref-fig:cross">
+<p><img src="../media/cross.svg" alt="紫の曲線は急に増えて早く下がり、緑の曲線はゆっくり増えて後で追い越す。" /></p><figcaption><span class="figure-number">図 1</span>
+<p>第9章で解く方程式の計算例。横軸は時間、縦軸は相対量。実験データではない。</p>
+</figcaption></figure>
+</div>
+<aside class="note-side-column" aria-label="補助欄">
+<div class="note-decoration note-decoration-tint">
+<p><strong>時間曲線の読み方</strong></p>
+<p>時刻を動かし、量の大小を比べよう。紙では縦に定規を置いて動かす。同じ縦線と二本の曲線が交わる高さを読み比べる。</p>
+</div>
+<div class="note-decoration note-decoration-tint">
+<p><strong>第1章の目標</strong></p>
+<p>企業の発表を読み、合意されたこと、提案された比較、まだ分からないことを自分で説明できるようになる。</p>
+</div>
+</aside>
+</div>
+<h3 id="ref-sec:relint-cross-detail"><span class="section-number">1.1</span> 測定した量と、知りたい速さ<a class="section-link" href="#ref-sec:relint-cross-detail" aria-label="節へのリンク · 測定した量と、知りたい速さ">#</a></h3>
+<div class="note-columns">
+<div class="note-main-column">
+<p>タンパク質はアミノ酸という小さな単位を順につないだ分子だ。この細胞に届いたのは、タンパク質の作り方を書いた<strong>メッセンジャーRNA</strong>（mRNA、伝令リボ核酸）だとする。細胞がその文字列を読み、アミノ酸を順につないでいく過程を<strong>翻訳</strong>という。同じアミノ酸列を書き表す方法は何通りもある。</p>
+<div class="note-decoration note-decoration-spine">
+<p>二本が同じタンパク質を指定しても、読まれる速さや、読める状態が続く時間は違いうる。さらに、できたタンパク質も失われる。縦軸は、今までに作られた分から、すでに失われた分を引いた残りだ。 <a class="note-cite" href="#bib-mauger" id="cite-mauger-1">[1]</a> <span class="cite-locator">(図5、発現の時間変化)</span></p>
+</div>
+<p><strong>問い</strong>　初めの立ち上がり、最高点の高さ、ある時刻の量、曲線の下の面積。この四つで二本に同じ順位が付くだろうか。紙に予想を書いておこう。第9章では、どの量を知れば二本を見分けられるかまで調べる。</p>
+<details class="note-disclosure"><summary>最高点ではタンパク質の合成が止まるか。</summary>
+<p>止まる必要はない。滑らかな曲線の山頂では、その瞬間に作る速さと失う速さが釣り合う。</p>
+</details>
+</div>
+<aside class="note-side-column" aria-label="補助欄">
+<div class="note-decoration note-decoration-tint">
+<p><strong>「量」と「速さ」</strong></p>
+<p>人が部屋に毎分何人入ってくるかが流入速度。部屋に今いる人数が量。人数の変化には、出ていく速度も要る。曲線の傾きが表すのは流入と流出の差だ。</p>
+</div>
+<div class="note-decoration note-decoration-tint">
+<p><strong>一つの観測値からは何が分からないか</strong></p>
+<p>初めの傾きと曲線の面積は、同じ一点からは決まらない。<a href="../chapter-09/#ref-sec:relint-revisit">第9章の計算に進む</a>。</p>
+</div>
+</aside>
+</div>
+<h2 id="ref-sec:relint-mou"><span class="section-number">2</span> 二社の発表をどの時制で読むか<a class="section-link" href="#ref-sec:relint-mou" aria-label="節へのリンク · 二社の発表をどの時制で読むか">#</a></h2>
+<div class="note-columns">
+<div class="note-main-column">
+<p><strong>公式発表で確認できること</strong>　2026年12月16日、Crystal NAX と Relational Intelligence（以下 REL.INT）は、人工知能（AI）を用いるRNA設計と計算による配列最適化について、研究協力の可能性を探る覚書に署名したと発表した。出発点をmRNAとし、対象をそこに限定していない。 <a class="note-cite" href="#bib-mou" id="cite-mou-1">[2]</a> <span class="cite-locator">(公式発表、第1〜3段落)</span></p>
+<figure class="note-figure" id="ref-fig:mou">
+<p><img src="../media/mou.svg" alt="署名済みの覚書から、個別合意を要する計算・モデル化、合成・評価の構想が枝分かれする。" /></p><figcaption><span class="figure-number">図 2</span>
+<p>実線の箱が確認済み。破線の箱は公表された構想。工程の区切りは説明用にまとめた。</p>
+</figcaption></figure>
+<p>構想では、REL.INTのAIとRNAモデルを用いて考えた配列の一部を、Crystal NAXが多数並行して合成し、性質を調べる可能性がある。比較の候補は<strong>製造可能性</strong>（望む品質のものを作れるか）、<strong>発現の時間変化</strong>、<strong>安定性</strong>。どれも発表時の成績表ではない。</p>
+</div>
+<aside class="note-side-column" aria-label="補助欄">
+<div class="note-decoration note-decoration-tint">
+<p><strong>一次資料の使い分け</strong></p>
+<p>覚書は MoU とも略す。ここで読めるのは締結を知らせる発表文。署名文書の全文や契約条件のすべてを読んだことにはならない。</p>
+</div>
+<div class="note-decoration note-decoration-tint">
+<p><strong>読み落としやすい動詞</strong></p>
+<p>signed は済んだ行為。could や potentially は可能性。would require は進む条件を表す。「合成できる」と「合成した」の隔たりが、研究の現在地を変える。</p>
+</div>
+</aside>
+</div>
+<div class="note-columns">
+<div class="note-main-column">
+<div class="note-decoration note-decoration-spine">
+<p><strong>現在地</strong>　各段階には別々の書面合意が必要で、後続段階に進む義務を双方とも負っていない。この資料から言えるのは「共同研究の可能性を探る覚書を締結した」までだ。実験がすでに始まったとも、まだ始まっていないとも、この一報からは判定できない。</p>
+</div>
+<p>Bob Coeckeの投稿の “structure-informed bio” は、構造を手掛かりに生物を扱うという方向を示す。どの構造をどの計算に使うかは、この短い言葉に書き込まれていない。 <a class="note-cite" href="#bib-post" id="cite-post-1">[3]</a> <span class="cite-locator">(発表者の投稿)</span></p>
+<details class="note-disclosure"><summary>「実験で差を検出した」と言えるか。</summary>
+<p>発表の問いは差を測定できるかどうか。比較結果、効果の符号、差の大きさは未提示だ。</p>
+</details>
+<details class="note-disclosure"><summary>発表の動詞を一つだけ替える</summary>
+<p>「A社はB社と試験を検討する覚書に署名した。次の段階は別途合意する」という文を読んだ。後日「試験が始まった」と公表されたら、何を更新できるか。</p>
+<p><strong>考え方</strong>　試験開始は確認済みに移せる。まだ結果は出ていないかもしれず、優位性の欄は未確認に残る。合意、実施、測定、比較、一般化を一つずつ分ければ、どの文がどの空欄を埋めるかが分かる。</p>
+</details>
+</div>
+<aside class="note-side-column" aria-label="補助欄">
+<div class="note-decoration note-decoration-tint">
+<p><strong>AIと読む</strong></p>
+<p>公式文を一文ずつ引用範囲内で手元に示し、「完了した行為、候補、次へ進む条件のどれか。根拠になる動詞を示して」と尋ねる。</p>
+</div>
+</aside>
+</div>
+<h2 id="ref-sec:relint-maps"><span class="section-number">3</span> 「構造」を四つに分ける<a class="section-link" href="#ref-sec:relint-maps" aria-label="節へのリンク · 「構造」を四つに分ける">#</a></h2>
+<div class="note-columns">
+<div class="note-main-column">
+<p>英語の structure を見たら、何と何の関係かを問おう。たとえば五つの位置を順に並べたとき、二番目と三番目は列の上で隣同士だ。最初と最後を弧で結ぶと、列の上では遠くても、その関係を通じて一歩で行き来できる。</p>
+<figure class="note-figure" id="ref-fig:maps">
+<p><img src="../media/maps.svg" alt="同じ五つの位置を順序、対形成、計算の依存関係として描き、最後に分子種の反応図を並べる。" /></p><figcaption><span class="figure-number">図 3</span>
+<p>最初の二図は位置を共有する。第三図では守るべき条件（制約）も点になる。第四図では点が表すもの自体が変わる。</p>
+</figcaption></figure>
+<p><strong>配列</strong>とは塩基などの並ぶ順序。<strong>二次構造</strong>とはここでは分子内のどの塩基が対を作るかの記述。<strong>計算の構造</strong>は、どの変数がどの条件や演算で結び付くか。<strong>反応の構造</strong>は、どの種類の分子がどの変化に関わるかである。四つをひとまとめにすると、「構造を知れば発現がわかる」という飛躍が起きる。</p>
+<div class="note-scroll note-table" tabindex="0" role="group" aria-label="表 · 左右にスクロールできます"><table>
+<thead>
+<tr>
+<th>構造</th>
+<th>点や線を読む単位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>配列</td>
+<td>文字の位置と順序</td>
+</tr>
+<tr>
+<td>二次構造</td>
+<td>位置と対を作る相手</td>
+</tr>
+<tr>
+<td>計算</td>
+<td>変数と制約</td>
+</tr>
+<tr>
+<td>反応</td>
+<td>分子種と反応</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<aside class="note-side-column" aria-label="補助欄">
+<div class="note-decoration note-decoration-tint">
+<p><strong>グラフ</strong></p>
+<p>点の集まりを頂点、点を結ぶ線を辺という。グラフとは頂点と辺を指定したもの。辺に方向や種類を持たせてもよい。ここでは縦横の数値を示すグラフと区別する。</p>
+</div>
+<div class="note-decoration note-decoration-tint">
+<p><strong>一つずつ留保する</strong></p>
+<p>公式論文一覧は関連する考え方を探す入口になる。掲載論文の全手法が一つの製品に組み込まれたという証拠にはならない。</p>
+</div>
+</aside>
+</div>
+<h3 id="ref-sec:relint-maps-detail"><span class="section-number">3.1</span> 構造化言語モデルの位置づけ<a class="section-link" href="#ref-sec:relint-maps-detail" aria-label="節へのリンク · 構造化言語モデルの位置づけ">#</a></h3>
+<div class="note-columns">
+<div class="note-main-column">
+<p>REL.INTが掲げる <strong>Structured Language Models</strong>（構造化言語モデル）は、関係や合成の仕方を明示して利用するという同社の呼称だ。検討できる図による説明、少ないデータと計算量などを利点に挙げる。これらは<strong>企業の主張</strong>として、個々の課題の実測結果と分けて扱う。 <a class="note-cite" href="#bib-rel" id="cite-rel-1">[4]</a> <span class="cite-locator">(Structured Language Models)</span> <a class="note-cite" href="#bib-papers" id="cite-papers-1">[5]</a> <span class="cite-locator">(公式論文一覧)</span></p>
+<p><strong>本書の仮説</strong>　どの関係を渡すかで、未知の例に対する予測が変わるかもしれない。その仮説を検討するため、分子から出発し、図式、学習、細胞の順に視点を移す。</p>
+<details class="note-disclosure"><summary>弧を一本足す操作で、塩基の順番は変わるか。</summary>
+<p>変わらない。同じ列に異なる対の候補を重ねられる。この区別を第4章では確率にする。</p>
+</details>
+</div>
+<aside class="note-side-column" aria-label="補助欄">
+<div class="note-decoration note-decoration-tint">
+<p><strong>前に読んだノートから</strong></p>
+<p>プレグループの縮約を知っていれば第5章へ。合成的解釈可能性の講義を読んだ人には、第6章の「辺を説明と呼べるか」が接点になる。</p>
+</div>
+</aside>
+</div>
+<section class="note-references"><h2 id="references">参考文献</h2><ol><li id="bib-mauger">David M. Mauger et al., <cite>mRNA structure regulates protein expression through changes in functional half-life</cite>, 2019. <a href="https://doi.org/10.1073/pnas.1908052116">DOI 10.1073/pnas.1908052116</a> · <a href="https://www.pnas.org/doi/10.1073/pnas.1908052116">URL</a> <a class="cite-back" href="#cite-mauger-1" aria-label="本文の引用へ戻る 1">↩1</a></li><li id="bib-mou">Crystal NAX, <cite>Crystal NAX and REL.INT Explore AI-Driven mRNA Design</cite>, 2026. <a href="https://www.crystalnax.com/resources/news-and-events/crystal-nax-and-rel-int-to-explore-computational-mrna-optimization/">URL</a> <a class="cite-back" href="#cite-mou-1" aria-label="本文の引用へ戻る 1">↩1</a></li><li id="bib-post">Bob Coecke, <cite>We’re doing structure-informed bio now!</cite>, 2026. <a href="https://www.linkedin.com/posts/bob-coecke-9389627_crystal-nax-and-relint-to-explore-computational-activity-7539698756393426945-oW8K">URL</a> <a class="cite-back" href="#cite-post-1" aria-label="本文の引用へ戻る 1">↩1</a></li><li id="bib-rel">Relational Intelligence, <cite>Structured Language Models</cite>, 2026. <a href="https://rel-int.ai/">URL</a> <a class="cite-back" href="#cite-rel-1" aria-label="本文の引用へ戻る 1">↩1</a></li><li id="bib-papers">Relational Intelligence, <cite>Papers</cite>, 2026. <a href="https://rel-int.ai/papers">URL</a> <a class="cite-back" href="#cite-papers-1" aria-label="本文の引用へ戻る 1">↩1</a></li></ol></section><nav class="chapter-links" aria-label="講義一覧"><a href="../">講義一覧</a><a href="../chapter-02/">第2章　文字列が分子になるところ →</a></nav></article></main><footer class="site-footer"><a href="../../../../index.html">Kazuhiro Kawate</a><span>Mathematics · Linguistics · Computer Science</span><span>© 2026 Kazuhiro Kawate</span></footer></body></html>

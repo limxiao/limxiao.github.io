@@ -54,7 +54,7 @@ def dates(note):
 
 
 def page_head(title, description, prefix, path, *, lang='ja', preview=False,
-              article=None, katex=False, extra_style='', version):
+              article=None, katex=False, extra_style='', extra_script='', version):
     canonical = SITE + path
     image = SITE + OG_IMAGE
     metas = {
@@ -84,6 +84,7 @@ def page_head(title, description, prefix, path, *, lang='ja', preview=False,
         styles += f'<link rel="stylesheet" href="{prefix}notes/katex/katex.min.css">'
     if extra_style:
         styles += f'<link rel="stylesheet" href="{escape(extra_style)}">'
+    script = f'<script src="{escape(extra_script)}" defer></script>' if extra_script else ''
     feed = f'<link rel="alternate" type="application/atom+xml" title="研究ノート" href="{prefix}notes/feed.xml">'
     return (f'<!doctype html>\n<html lang="{lang}"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -92,7 +93,7 @@ def page_head(title, description, prefix, path, *, lang='ja', preview=False,
             f'<meta name="description" content="{escape(description)}">{seo}'
             f'<link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml">'
             f'{styles}{feed}<script src="{prefix}assets/notes.js?v={version("assets/notes.js")}" defer></script>'
-            '</head>\n')
+            f'{script}</head>\n')
 
 
 def index_filter(notes):
@@ -241,8 +242,17 @@ def article_page(article, body, all_notes, header, footer, version, preview, *, 
         links = [anchor(f'../{number:02d}/', label) for number, label in (
             (design - 1, '← 前の案'), (design + 1, '次の案 →')) if 1 <= number <= len(HEADING_DESIGNS)]
         menu = '<nav class="heading-preview-nav" aria-label="見出し案の移動">' + ''.join(links) + '</nav>'
+    # Load only reviewed, bundled assets. Markdown cannot supply executable code.
+    reader_script = pdf_link = ''
+    if not design and note.slug == 'relint-mrna':
+        directory = 'assets/notes/relint-mrna'
+        style = f'{prefix}{directory}/reader.css?v={version(directory + "/reader.css")}'
+        reader_script = f'{prefix}{directory}/reader.js?v={version(directory + "/reader.js")}'
+        pdf_link = (f'<a class="notes-back" href="{prefix}{directory}/relint-mrna.pdf" '
+                    'type="application/pdf">PDF版を開く（44ページ）</a>')
     head = page_head(title, summary, prefix, path, lang=meta['language'],
-                     preview=preview, article=note, katex=bool(article.formulas), extra_style=style, version=version)
+                     preview=preview, article=note, katex=bool(article.formulas),
+                     extra_style=style, extra_script=reader_script, version=version)
     private = (f'<p class="preview-notice" role="note">{note.localize(("ローカルプレビュー", "Local preview"))}'
                f' · {note.status}</p>') if not note.public else ''
     index_link = '← 16案の一覧' if design else note.localize(('← 研究ノート一覧', '← Research notes'))
@@ -253,8 +263,11 @@ def article_page(article, body, all_notes, header, footer, version, preview, *, 
     byline = '<p class="notes-dates">' + dates(note) + '</p>' if dates(note) else ''
     taxonomy = badges(meta['fields'] + meta['tags'] + [LANGUAGES[meta['language']]])
     locator = SITE + note.url if note.public and not preview else ''
+    actions = f'<div class="note-share" data-share="{locator}"></div>'
+    if pdf_link:
+        actions = f'<div class="rn-actions">{pdf_link}{actions}</div>'
     note_meta = (f'<div class="note-meta"><div>{byline}<p class="note-taxonomy">{taxonomy}</p></div>'
-                 f'<div class="note-share" data-share="{locator}"></div></div>') if not design else menu
+                 f'{actions}</div>') if not design else menu
     ratio = ''
     if article.column_ratio:
         main_share, side_share = article.column_ratio
@@ -263,7 +276,7 @@ def article_page(article, body, all_notes, header, footer, version, preview, *, 
     share = ''
     if series and not note.chapter:
         subtitle = note_meta = ''
-        share = f'<div class="note-share" data-share="{locator}"></div>'
+        share = actions
     summary_html = '' if series else f'<p class="note-summary">{escape(summary)}</p>'
     layout = 'note-layout series-index' if series and not note.chapter else 'note-layout'
     body = body or f'<p>{note.localize(("本文は準備中です。", "The article is in preparation."))}</p>'
