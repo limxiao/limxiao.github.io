@@ -5,6 +5,23 @@
 .note-body:has(> h2[id^="ref-sec:relint-"]) .note-main-column > p:has(> .katex:only-child > .katex-mathml > math > semantics > mrow > mstyle[displaystyle="true"]) {
   text-align:center; padding-block:.42em;
 }
+/* The overview has no left rail. Give its contents a row of their own. */
+.note-layout.series-index:has(> .note-toc) {
+  grid-template-areas: "breadcrumb" "title" "toc" "body";
+}
+.series-index > .note-toc {
+  grid-area: toc;
+  position: static;
+  max-height: none;
+  margin: 0;
+  padding: 0 0 .65rem;
+  border-top: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.series-index > .note-toc[open] summary { float: inline-start; margin: 0 1.5em 0 0; }
+.series-index > .note-toc[open] nav { padding-block: 0; }
+.series-index > .note-toc nav > ol { display: flex; flex-wrap: wrap; gap: .4em 1.5em; }
+.series-index > .note-toc li { margin: 0; line-height: 1.6; }
 .series-index .note-body:has(> h2[id^="ref-sec:relint-"]) {
   display:grid; grid-template-columns:var(--note-column-tracks); column-gap:var(--note-column-gap);
 }
