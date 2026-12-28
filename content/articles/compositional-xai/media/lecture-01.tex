@@ -1,0 +1,350 @@
+% !TeX program = lualatex
+% From this directory, point OUT at a local build directory:
+%   lualatex -output-directory="$OUT" lecture-01.tex
+%   for p in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22; do
+%     pdftocairo -svg -f "$p" -l "$p" "$OUT/lecture-01.pdf" "lecture-01-$p.svg"
+%   done
+% Figures 1-6, 8 and 21 read from bottom to top. Figures 7, 9, 10, 12, 18 and 19 read from left to right.
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage{fontspec}
+\setsansfont{texgyreheros-regular.otf}[BoldFont=texgyreheros-bold.otf]
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{1B383D}
+\definecolor{accent}{HTML}{6240AA}
+\definecolor{lavender}{HTML}{F3EEFF}
+\tikzset{
+  wire/.style={draw=ink,line width=1.12pt,line cap=round},
+  fromchi/.style={draw=accent,line width=2.05pt},
+  up/.style={-{Stealth[length=5.5pt,width=5pt]}},
+  box/.style={draw=ink,fill=white,rounded corners=3pt,line width=1.1pt,
+              font=\sffamily\bfseries\fontsize{13}{15}\selectfont,
+              inner sep=0pt,minimum width=138pt,minimum height=29pt},
+  history/.style={x=1pt,y=1pt,text=ink,
+     every node/.style={font=\sffamily\fontsize{12.5}{15}\selectfont,inner sep=1pt}},
+  reached/.style={draw=accent,text=accent,fill=lavender},
+}
+% H uses Blaise and Andrea. T uses Andrea and Chi.
+\newcommand{\story}[1]{%
+\begin{tikzpicture}[history]
+  \path[use as bounding box] (-29,-24) rectangle (238,152);
+  \foreach \x/\name in {0/Blaise,104/Andrea,208/Chi}{
+    \node[anchor=north] at (\x,-3) {\name};
+    \node[anchor=south] at (\x,128) {\name};
+  }
+  \ifnum#1=1
+    \draw[wire] (0,0) -- (0,36);
+    \draw[wire,up] (0,36) -- (0,126);
+    \draw[wire] (104,0) -- (104,90);
+    \draw[wire,fromchi] (208,0) -- (208,90);
+    \foreach \x in {104,208} \draw[wire,fromchi,up] (\x,90) -- (\x,126);
+    \node[box] at (52,36) {hired};
+    \node[box,reached] at (156,90) {spoke to};
+  \else
+    \draw[wire] (0,0) -- (0,90);
+    \draw[wire] (104,0) -- (104,36);
+    \draw[wire,fromchi] (104,36) -- (104,90);
+    \foreach \x in {0,104} \draw[wire,fromchi,up] (\x,90) -- (\x,126);
+    \draw[wire,fromchi,up] (208,0) -- (208,126);
+    \node[box,reached] at (156,36) {spoke to};
+    \node[box,reached] at (52,90) {hired};
+  \fi
+  \fill[accent] (208,0) circle[radius=2.5pt];
+\end{tikzpicture}}
+% Discard each output except Blaise's. Channel normalisation removes T.
+\newcommand{\discardat}[2]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \draw[wire] (-6,0)--(6,0) (-4,3)--(4,3) (-2,6)--(2,6);
+  \end{scope}}
+\newcommand{\reduction}[1]{%
+  \foreach \x/\name in {0/Blaise,66/Andrea,132/Chi}
+    \node[anchor=north] at (\x,-3) {\name};
+  \node[anchor=south] at (0,116) {Blaise};
+  \draw[wire,up] (0,0)--(0,114);
+  \ifnum#1=1
+    \foreach \x in {66,132} {
+      \draw[wire] (\x,0)--(\x,108);
+      \discardat{\x}{108}
+    }
+    \node[box,minimum width=92pt,minimum height=24pt,reached] at (99,76) {spoke to};
+  \else
+    \draw[wire] (66,0)--(66,60);
+    \discardat{66}{60}
+    \draw[wire] (132,0)--(132,13);
+    \discardat{132}{13}
+  \fi
+  \node[box,minimum width=92pt,minimum height=24pt] at (33,30) {hired};}
+\begin{document}
+\story{1}
+\story{2}
+\begin{tikzpicture}[history]
+  \reduction{1}
+  \node at (170,59) {\Large $=$};
+  \begin{scope}[xshift=210pt]
+    \reduction{2}
+  \end{scope}
+\end{tikzpicture}
+% One and the same two-input encoder with two readouts.
+\newcommand{\readout}[2]{%
+  \draw[wire] (0,0) -- (0,34) (66,0) -- (66,34);
+  \draw[wire,fromchi] (66,0) -- (66,34);
+  \draw[wire,fromchi] (0,34) -- (0,96) (66,34) -- (66,96);
+  \draw[wire,up] (33,96) -- (33,132);
+  \node[box,font=\large,minimum width=102pt,minimum height=24pt,reached] at (33,33) {$E$};
+  \node[box,font=\large,minimum width=102pt,minimum height=24pt] at (33,96) {$#1$};
+  \node[anchor=north] at (0,-3) {$b$};
+  \node[anchor=north,text=accent] at (66,-3) {$c$};
+  \node[fill=white,inner sep=2pt] at (0,64) {$b+c$};
+  \node[fill=white,inner sep=2pt] at (66,64) {$b-c$};
+  \node[anchor=south] at (33,134) {$#2$};}
+\begin{tikzpicture}[history, every node/.append style={font=\sffamily\fontsize{14}{17}\selectfont}]
+  \readout{R_{+}}{b}
+  \begin{scope}[xshift=162pt]
+    \readout{R_{-}}{c}
+  \end{scope}
+\end{tikzpicture}
+% Independent operations can slide past each other on disjoint wires.
+\newcommand{\parallelboxes}[2]{%
+  \foreach \x/\letter in {0/A,60/B}{
+    \node[anchor=north] at (\x,-2) {$\letter$};
+    \draw[wire,up] (\x,0)--(\x,108);
+    \node[anchor=south] at (\x,111) {$\letter'$};
+  }
+  \node[box,font=\large,minimum width=31pt,minimum height=23pt,reached] at (0,#1) {$f$};
+  \node[box,font=\large,minimum width=31pt,minimum height=23pt] at (60,#2) {$g$};}
+\begin{tikzpicture}[history, every node/.append style={font=\sffamily\fontsize{14}{17}\selectfont}]
+  \parallelboxes{28}{80}
+  \node at (101,54) {\Large $=$};
+  \begin{scope}[xshift=142pt]
+    \parallelboxes{54}{54}
+  \end{scope}
+  \node at (243,54) {\Large $=$};
+  \begin{scope}[xshift=284pt]
+    \parallelboxes{80}{28}
+  \end{scope}
+\end{tikzpicture}
+% The two contractions in the pregroup reduction of 'Andrea likes Blaise'.
+\begin{tikzpicture}[history, every node/.append style={font=\sffamily\fontsize{14}{17}\selectfont}]
+  \node[box,minimum width=63pt,minimum height=26pt] at (0,13) {Andrea};
+  \node[box,minimum width=150pt,minimum height=26pt,reached] at (136,13) {likes};
+  \node[box,minimum width=63pt,minimum height=26pt] at (272,13) {Blaise};
+  \draw[wire] (0,26) -- (0,61) .. controls (0,112) and (79,112) .. (79,61) -- (79,26);
+  \draw[wire] (193,26) -- (193,61) .. controls (193,112) and (272,112) .. (272,61) -- (272,26);
+  \draw[wire,fromchi,up] (136,26) -- (136,110);
+  \node[anchor=south,text=accent] at (136,113) {$s$};
+  \node[anchor=west] at (4,48) {$n$};
+  \node[anchor=east] at (75,48) {$n^{r}$};
+  \node[anchor=west] at (140,48) {$s$};
+  \node[anchor=west] at (197,48) {$n^{l}$};
+  \node[anchor=east] at (268,48) {$n$};
+\end{tikzpicture}
+% A finite function. This last picture reads left to right.
+\begin{tikzpicture}[history, every node/.append style={font=\sffamily\fontsize{14}{17}\selectfont}]
+  \draw[wire,fill=white] (0,0) ellipse [x radius=28pt,y radius=60pt];
+  \draw[wire,fill=lavender] (170,0) ellipse [x radius=28pt,y radius=60pt];
+  \node at (0,75) {$X$};
+  \node at (170,75) {$Y$};
+  \node at (85,54) {$f$};
+  \foreach \x/\y/\n in {0/36/a,0/0/b,0/-36/c,170/25/0,170/-25/1}
+    \node at (\x,\y) {$\n$};
+  \draw[wire,up] (9,36) -- (158,25);
+  \draw[wire,fromchi,up] (9,0) -- (158,-22);
+  \draw[wire,fromchi,up] (9,-36) -- (158,-28);
+\end{tikzpicture}
+% Evaluate once and copy, or copy the input and evaluate twice?
+\begin{tikzpicture}[history, every node/.append style={font=\sffamily\fontsize{14}{17}\selectfont}]
+  \draw[wire] (0,0) -- (0,68);
+  \node[box,reached,font=\large,minimum width=43pt,minimum height=23pt] at (0,31) {$f$};
+  \node[anchor=north] at (0,-3) {$X$};
+  \node at (92,64) {\Large $?$};
+  \draw[wire] (184,0) -- (184,30);
+  \node[anchor=north] at (184,-3) {$X$};
+  \foreach \x in {-42,42}{
+    \draw[wire,up] (0,68) .. controls (0,89) and (\x,78) .. (\x,99) -- (\x,124);
+    \node[anchor=south] at (\x,126) {$Y$};
+    \begin{scope}[xshift=184pt]
+      \draw[wire,up] (0,30) .. controls (0,51) and (\x,40) .. (\x,61) -- (\x,124);
+      \node[box,reached,font=\large,minimum width=43pt,minimum height=23pt] at (\x,83) {$f$};
+      \node[anchor=south] at (\x,126) {$Y$};
+    \end{scope}
+  }
+  \fill[ink] (0,68) circle[radius=3pt] (184,30) circle[radius=3pt];
+\end{tikzpicture}
+% 9. The two-qubit classifier. Time flows from left to right in circuit figures.
+\definecolor{quiet}{HTML}{E1EDE9}
+\definecolor{sea}{HTML}{097865}
+\definecolor{mist}{HTML}{CFDDD9}
+\tikzset{
+   lesson/.style={history,every node/.append style={font=\sffamily\fontsize{14}{17}\selectfont}},
+   gate/.style={draw=ink,fill=white,rounded corners=2pt,line width=1pt,
+      minimum height=29pt,minimum width=48pt,inner sep=1pt},
+   lessonarrow/.style={wire,-{Stealth[length=5.4pt,width=5.2pt]}},
+   quietgate/.style={gate,draw=sea,fill=quiet,text=sea},
+   keygate/.style={gate,draw=accent,fill=lavender,text=accent},
+}
+\newcommand{\controllednot}[1]{%
+ \draw[wire] (#1,0) -- (#1,54);
+ \fill[ink] (#1,54) circle[radius=3pt];
+ \draw[wire,fill=white] (#1,0) circle[radius=8pt];
+ \draw[wire] (#1,-8) -- (#1,8) (#1-8,0) -- (#1+8,0);}
+\newcommand{\inputlines}[1]{%
+ \foreach \y/\q in {54/A,0/B}{
+   \node[anchor=east] at (-6,\y) {$\q\ \ |0\rangle$};
+   \draw[lessonarrow] (0,\y)--(#1,\y);
+ }}
+\begin{tikzpicture}[lesson]
+  \inputlines{267}
+  \node[quietgate] at (38,54) {$R_y(x)$};
+  \node[gate] at (105,54) {$R_y(\alpha)$};
+  \controllednot{159}
+  \node[keygate] at (217,0) {$P(\theta)$};
+  \node[anchor=west] at (272,54) {$A$};
+  \node[anchor=west] at (272,0) {$B$};
+  \path[use as bounding box] (-38,-21) rectangle (285,75);
+\end{tikzpicture}
+% 10. Composition of the parity and sign functions.
+\begin{tikzpicture}[lesson]
+  \node at (0,0) {$\Omega$};
+  \node at (106,0) {$D$};
+  \node at (212,0) {$S$};
+  \draw[lessonarrow] (13,0)--node[above=4pt] {$f$} (92,0);
+  \draw[lessonarrow] (120,0)--node[above=4pt] {$g$} (198,0);
+  \draw[lessonarrow,accent] (6,-10) .. controls (56,-60) and (159,-60) .. (206,-10);
+  \node[text=accent] at (106,-65) {$g\circ f$};
+\end{tikzpicture}
+% 11. A category defined by reverse inclusion.
+\begin{tikzpicture}[lesson]
+  \node at (0,60) {$\{A,B\}$};
+  \node at (-84,0) {$\{A\}$};
+  \node at (84,0) {$\{B\}$};
+  \node at (0,-60) {$\emptyset$};
+  \draw[lessonarrow] (-19,48)--(-69,13);
+  \draw[lessonarrow] (19,48)--(69,13);
+  \draw[lessonarrow] (-69,-13)--(-14,-51);
+  \draw[lessonarrow] (69,-13)--(14,-51);
+  \draw[lessonarrow,accent] (0,44)--(0,-45);
+\end{tikzpicture}
+% 12. Composition of Hadamards, with and without Z dephasing.
+\begin{tikzpicture}[lesson]
+  \foreach \y in {0,55}{
+    \node[anchor=east] at (-4,\y) {$|0\rangle$};
+    \draw[lessonarrow] (0,\y)--(225,\y);
+    \foreach \x in {34,191} \node[gate,minimum width=38pt] at (\x,\y) {$H$};
+  }
+  \node[keygate] at (112.5,0) {$\mathcal D_Z$};
+  \node[anchor=west] at (231,55) {$p(0)=1$};
+  \node[anchor=west] at (231,0) {$p(0)=\frac12$};
+\end{tikzpicture}
+% 13. Two paths round a commuting square.
+\newcommand{\lessonsquare}[8]{%
+  \node at (0,88) {$#1$};
+  \node at (151,88) {$#2$};
+  \node at (0,0) {$#3$};
+  \node at (151,0) {$#4$};
+  \draw[lessonarrow,accent] (16,88)--node[above=4pt,text=accent] {$#5$} (135,88);
+  \draw[lessonarrow,accent] (151,73)--node[right=6pt,text=accent] {$#6$} (151,15);
+  \draw[lessonarrow,sea] (0,73)--node[left=6pt,text=sea] {$#7$} (0,15);
+  \draw[lessonarrow,sea] (16,0)--node[below=4pt,text=sea] {$#8$} (135,0);}
+\begin{tikzpicture}[lesson]
+  \lessonsquare{Q}{Q}{Q}{Q}{X}{H}{H}{Z}
+\end{tikzpicture}
+% 14. Discarding B erases any preceding local channel on B.
+\begin{tikzpicture}[lesson]
+  \node at (0,85) {$A\otimes B$};
+  \node at (166,85) {$A\otimes B$};
+  \node at (0,0) {$A$};
+  \node at (166,0) {$A$};
+  \draw[lessonarrow,accent] (31,85)--node[above=4pt,text=accent] {$\mathrm{id}_A\otimes\mathcal E_B$} (135,85);
+  \draw[lessonarrow,accent] (166,69)--node[right=4pt,text=accent] {$\mathrm{Tr}_B$} (166,15);
+  \draw[lessonarrow,sea] (0,69)--node[left=4pt,text=sea] {$\mathrm{Tr}_B$} (0,15);
+  \draw[lessonarrow,sea] (15,0)--node[below=4pt,text=sea] {$\mathrm{id}_A$} (151,0);
+\end{tikzpicture}
+% 15--17. Exact outcome probabilities for the three relative phases.
+\newcommand{\outcomebars}[4]{%
+  \node[anchor=east] at (-13,#1) {$#2$};
+  \foreach \x/\value/\col in {0/{#3}/sea,147/{#4}/accent}{
+    \begin{scope}[shift={(\x,#1)}]
+      \fill[mist,rounded corners=1pt] (0,-6) rectangle (91,6);
+      \ifdim \value pt>0pt
+        \fill[\col,rounded corners=1pt] (0,-6) rectangle ({91*\value},6);
+      \fi
+      \node[anchor=west] at (95,0) {$\value$};
+    \end{scope}
+  }}
+\newcommand{\comparephase}[3]{%
+ \begin{tikzpicture}[lesson]
+  \tikzset{every node/.append style={font=\sffamily\fontsize{16}{18}\selectfont}}
+  \node at (-33,72) {$\theta=#1$};
+  \node[text=sea] at (46,72) {$p(+1)$};
+  \node[text=accent] at (193,72) {$p(-1)$};
+  \draw[draw=ink!26] (-72,55)--(272,55);
+  \outcomebars{33}{Z\otimes I}{0.5}{0.5}
+  \outcomebars{0}{X\otimes X}{#2}{#3}
+  \path[use as bounding box] (-73,-14) rectangle (275,89);
+ \end{tikzpicture}}
+\comparephase{0}{1}{0}
+\comparephase{\pi/2}{0.5}{0.5}
+\comparephase{\pi}{0}{1}
+% 18. Extend the original model before the same Z readout.
+\begin{tikzpicture}[lesson]
+  \foreach \y/\q in {54/A,0/B}{
+    \draw[wire] (75,\y)--(242,\y);
+    \node[anchor=south] at (94,\y+3) {$\q$};
+  }
+  \node[keygate,minimum width=75pt,minimum height=85pt] at (37.5,27) {$|\psi_{\phi,\theta}\rangle$};
+  \controllednot{139}
+  \node[quietgate,minimum width=36pt] at (193,54) {$H$};
+  \node[gate,minimum width=42pt] at (259,54) {$M_Z$};
+  \begin{scope}[shift={(242,0)},rotate=-90]\discardat{0}{0}\end{scope}
+\end{tikzpicture}
+% 19. A small classification task, with the two numeric codings kept separate.
+\begin{tikzpicture}[lesson]
+  \foreach \x/\set in {0/X,121/Y,242/Y}{
+    \node at (\x,68) {$\set$};
+    \draw[wire,fill=white] (\x,0) ellipse [x radius=25pt,y radius=49pt];}
+  \foreach \y/\n in {30/a,0/b,-30/c} \node at (0,\y) {$\n$};
+  \foreach \x in {121,242} \foreach \y/\n in {22/0,-22/1} \node at (\x,\y) {$\n$};
+  \draw[lessonarrow] (11,30) -- (109,22);
+  \draw[lessonarrow,accent] (11,0) -- (109,-19);
+  \draw[lessonarrow,accent] (11,-30) -- (109,-25);
+  \draw[lessonarrow] (132,22) -- (230,-22);
+  \draw[lessonarrow,accent] (132,-22) -- (230,22);
+  \node at (60,51) {$f$};\node at (182,51) {$g$};
+\end{tikzpicture}
+% 20. One triangle in FinSet.
+\begin{tikzpicture}[lesson]
+ \node at (0,0) {$X$};
+ \node at (198,0) {$Y$};
+ \node at (99,75) {$Y$};
+ \draw[lessonarrow,accent] (11,9)--node[above left=3pt,text=accent] {$f$} (86,65);
+ \draw[lessonarrow,accent] (112,65)--node[above right=3pt,text=accent] {$g$} (187,9);
+ \draw[lessonarrow,sea] (15,0)--node[below=5pt,text=sea] {$h$} (183,0);
+\end{tikzpicture}
+% 21. A sentence is classified while the source identifier is left untouched.
+\newcommand{\withtag}[1]{%
+  \foreach \x/\i/\o in {0/X/Y,79/K/K}{
+    \node[anchor=north] at (\x,-2) {$\i$};
+    \draw[lessonarrow] (\x,0)--(\x,114);
+    \node[anchor=south] at (\x,117) {$\o$};
+  }
+  \ifnum#1=1
+    \node[keygate,minimum width=38pt,minimum height=24pt] at (0,28) {$f$};
+    \node[keygate,minimum width=38pt,minimum height=24pt] at (0,84) {$g$};
+    \node[anchor=west] at (4,56) {$Y$};
+  \else
+    \node[quietgate,minimum width=46pt] at (0,56) {$h$};
+  \fi}
+\begin{tikzpicture}[lesson]
+  \withtag{1}
+  \node at (134,56) {\Large $=$};
+  \begin{scope}[xshift=200pt]\withtag{2}\end{scope}
+\end{tikzpicture}
+% 22. The signature-level triangle for interpretation, cf. Def. 7.
+\begin{tikzpicture}[lesson]
+  \node at (0,105) {$G$};
+  \node at (0,0) {$\mathcal{C}_G$};
+  \node at (180,105) {$H$};
+  \draw[lessonarrow,accent] (14,105) --node[above=4pt,text=accent] {$I_A$} (164,105);
+  \draw[lessonarrow,sea] (0,89) --node[left=5pt,text=sea] {$F_G$} (0,18);
+  \draw[lessonarrow,sea] (16,10) --node[below right=4pt,text=sea] {$I_C$} (167,97);
+\end{tikzpicture}
+\end{document}

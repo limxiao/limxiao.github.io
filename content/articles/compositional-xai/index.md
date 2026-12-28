@@ -7,7 +7,10 @@ kind: reading
 arxiv_id: "2406.17583"
 status: published
 published: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-28
+revisions:
+  - date: 2026-12-28
+    note: 第1回「基礎圏論入門」に、有限集合を使った読解モデルの例、解説付きの確認問題、論文第3・4節への道筋を追加しました。
 fields: [圏論, 人工知能]
 tags: [モノイダル圏, ストリング図式, 説明可能なAI, 輪読会]
 chapters:
