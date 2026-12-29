@@ -4,8 +4,10 @@ import container from 'markdown-it-container';
 import footnote from 'markdown-it-footnote';
 import { load, JSON_SCHEMA } from 'js-yaml';
 import { renderFormula } from './formula.mjs';
+import { captureOffsets, sourceOffsets } from './preview-offsets.mjs';
 
 const md = new MarkdownIt('commonmark', { html: false }).enable('table').use(footnote);
+captureOffsets(md);
 const escape = md.utils.escapeHtml;
 const names = {
   definition: '定義', axiom: '公理', proposition: '命題', lemma: '補題', theorem: '定理',
@@ -13,6 +15,18 @@ const names = {
   notation: '記法', conjecture: '予想', note: '補足', intuition: '直観',
 };
 const cache = new Map();
+
+function position(t, atom) {
+  if (!Number.isInteger(t.start)) return '';
+  return ' data-src="' + t.start + '"' + (atom ? ' data-atom="' + atom + '"' : '');
+}
+function textRun(t, text, atom) {
+  const attrs = position(t, atom);
+  return attrs && text ? '<span' + attrs + '>' + text + '</span>' : text;
+}
+md.renderer.rules.text = (tokens, i) => textRun(tokens[i], escape(tokens[i].content));
+md.renderer.rules.text_special = (tokens, i) => textRun(tokens[i], escape(tokens[i].content), tokens[i].markup.length);
+md.renderer.rules.code_inline = (tokens, i) => '<code' + position(tokens[i]) + '>' + escape(tokens[i].content) + '</code>';
 
 function math(raw, displayMode, env) {
   const tex = raw.trim().replace(/^\\begin\{align\*?\}/, '\\begin{aligned}').replace(/\\end\{align\*?\}$/, '\\end{aligned}');
@@ -42,7 +56,12 @@ md.inline.ruler.before('escape', 'formula', (state, silent) => {
   }
   return false;
 });
-md.renderer.rules.formula = (tokens, i, _, env) => math(tokens[i].content, false, env);
+function formula(t, displayMode, env) {
+  // Attach the location after the cache lookup. Identical formulas can occur
+  // at many different places in one paragraph.
+  return math(t.content, displayMode, env).replace(/^<(span|code)/, '<$1' + position(t));
+}
+md.renderer.rules.formula = (tokens, i, _, env) => formula(tokens[i], false, env);
 
 md.block.ruler.before('fence', 'equation', (state, start, end, silent) => {
   const line = i => state.src.slice(state.bMarks[i] + state.tShift[i], state.eMarks[i]).trim();
@@ -65,7 +84,7 @@ function row(token) {
 }
 md.renderer.rules.equation = (tokens, i, _, env) => {
   const t = tokens[i];
-  return '<div class="equation-row"' + row(t) + '><div class="note-scroll note-equation">' + math(t.content, true, env) +
+  return '<div class="equation-row"' + row(t) + '><div class="note-scroll note-equation">' + formula(t, true, env) +
     '</div>' + (t.number ? '<span class="equation-number">' + t.number + '</span>' : '') + '</div>';
 };
 md.inline.ruler.before('link', 'note_ref', (s, silent) => {
@@ -78,9 +97,9 @@ md.inline.ruler.before('link', 'note_ref', (s, silent) => {
 });
 md.renderer.rules.note_ref = (tokens, i, _, env) => {
   const [raw, ref, cite, extra] = tokens[i].meta;
-  if (ref) return escape(env.refs.get(ref) || raw);
+  if (ref) return textRun(tokens[i], escape(env.refs.get(ref) || raw), raw.length);
   if (!env.cites.has(cite)) env.cites.set(cite, env.cites.size + 1);
-  return '[' + env.cites.get(cite) + ']' + (extra ? ' (' + escape(extra) + ')' : '');
+  return textRun(tokens[i], '[' + env.cites.get(cite) + ']' + (extra ? ' (' + escape(extra) + ')' : ''), raw.length);
 };
 md.renderer.rules.image = (tokens, i, _, env) => {
   const name = tokens[i].attrGet('src');
@@ -92,7 +111,9 @@ md.renderer.rules.table_open = () => '<div class="note-scroll note-table"><table
 md.renderer.rules.table_close = () => '</table></div>';
 const fence = md.renderer.rules.fence;
 md.renderer.rules.fence = (tokens, i, ...args) =>
-  '<div class="note-code"' + row(tokens[i]) + '>' + fence(tokens, i, ...args) + '</div>';
+  '<div class="note-code"' + row(tokens[i]) + position(tokens[i]) + '>' + fence(tokens, i, ...args) + '</div>';
+md.renderer.rules.code_block = (tokens, i) =>
+  '<pre' + row(tokens[i]) + position(tokens[i]) + '><code>' + escape(tokens[i].content) + '</code></pre>';
 md.renderer.rules.heading_open = (tokens, i, options, env, renderer) =>
   renderer.renderToken(tokens, i, options) + '<span class="section-number">' + tokens[i].number + '</span> ';
 md.renderer.rules.paragraph_open = (tokens, i, options, env, renderer) => {
@@ -118,11 +139,11 @@ function directive(tokens, i) {
   if (kind === 'disclosure') return close ? '</details>' : '<details class="note-disclosure" open><summary' + row(t) + '>' + value + '</summary>';
   if (close) return (kind === 'proof' ? '<span class="qed">□</span>' : '') + '</div>';
   if (kind === 'decoration') return '<div class="note-decoration note-decoration-' + value + '">';
-  if (kind === 'view') return '<div class="note-view"><p class="view-heading"' + row(t) + '><strong>' + value + '</strong></p>';
+  if (kind === 'view') return '<div class="note-view"><p class="view-heading"' + row(t) + '><strong>' + textRun(t, value) + '</strong></p>';
   if (!Object.hasOwn(names, kind)) return '<div class="note-' + kind + '">';
   const title = value.slice(value.indexOf('|') + 1).trim();
   const suffix = value.includes('|') && title ? ' <span class="environment-name"><span class="environment-paren">(</span>' +
-    title + '<span class="environment-paren">)</span></span>' : '';
+    textRun(t, title) + '<span class="environment-paren">)</span></span>' : '';
   const formal = /^(definition|axiom|proposition|lemma|theorem|corollary|conjecture)$/.test(kind);
   const opening = '<div class="math-environment env-' + kind + (formal ? ' formal-statement' : '') + '">';
   const number = t.number ? ' <span class="environment-number">' + t.number + '</span>' : '';
@@ -221,21 +242,32 @@ export function render({ text, source, title }) {
     catch { env.errors.push('冒頭の設定を確認してください。'); }
   } else if (parent) env.errors.push('冒頭の設定を --- で囲んでください。');
   const offset = front ? front[0].split('\n').length - 1 : 0;
-  const tokens = md.parse(front ? text.slice(front[0].length) : text, env);
+  const body = front ? text.slice(front[0].length) : text;
+  const tokens = md.parse(body, env);
+  const markOffsets = sourceOffsets(body);
   let ratio;
   try { ratio = columns(tokens); }
   catch (error) { return { warning: error.message + ' 直前の表示を残しています。' }; }
   labelTokens(tokens, env, meta.statement_numbering === 'per-kind');
   const lines = [];
   const blocks = [];
-  const heading = '<h1>' + escape(typeof meta.title === 'string' ? meta.title : title) + '</h1>' +
-    (typeof meta.summary === 'string' && !meta.chapters ? '<p>' + escape(meta.summary) + '</p>' : '');
+  // A chapter title can come from a different file. Only mark literal text
+  // that appears in this document's own front matter.
+  function field(key) {
+    const value = meta[key];
+    const line = new RegExp('^' + key + ':[^\\n]*', 'm').exec(front[0]);
+    const col = line?.[0].indexOf(value, key.length + 1);
+    return col >= 0 ? textRun({ start: line.index + col }, escape(value)) : escape(value);
+  }
+  const heading = '<h1>' + (typeof meta.title === 'string' ? field('title') : escape(title)) + '</h1>' +
+    (typeof meta.summary === 'string' && !meta.chapters ? '<p>' + field('summary') + '</p>' : '');
   for (let i = 0; i < tokens.length;) {
     const first = tokens[i++];
     const start = i - 1;
     while (i < tokens.length && (tokens[i].level > 0 || tokens[i].nesting === -1)) i++;
     lines.push(first.map ? first.map[0] + offset : lines.at(-1) ?? offset);
     const block = tokens.slice(start, i);
+    markOffsets(block);
     for (const t of block) {
       if (!first.map || !t.map || t.hidden) continue;
       t.row = t.map[0] - first.map[0];

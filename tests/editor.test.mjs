@@ -103,11 +103,11 @@ $\unfinished$ **続き** <script>alert(1)</script>
   const { blocks, warning } = render({ source, text: sample, title: '題名' });
   const html = blocks.join('');
   assert.match(html, /class="katex"/);
-  assert.match(html, /定理 1 と 節 1/);
+  assert.match(html.replace(/<[^>]*>/g, ''), /定理 1 と 節 1/);
   assert.match(html, /equation-number">\(1\)/);
   assert.match(html, /math-incomplete/);
   assert.match(warning, /KaTeX/);
-  assert.match(html, /<strong>続き<\/strong>/);
+  assert.match(html, /<strong><span data-src="\d+">続き<\/span><\/strong>/);
   assert.match(html, /src="\.\.\/media\/plot.svg"/);
   assert.doesNotMatch(html, /<script|src="https:/);
 });
@@ -129,7 +129,7 @@ title: 題名
   const { warning, blocks, lines, heading, ratio } = render({ source: 'demo/index.md', text, title: '講義' });
   assert.equal(warning, '');
   assert.deepEqual(lines, [3, 5]);
-  assert.match(heading, /題名/);
+  assert(heading.includes('data-src="' + text.indexOf('題名') + '">題名'));
   assert.equal(ratio, null);
   assert.match(blocks[1], /note-side-column/);
 });
@@ -183,7 +183,7 @@ test('figure captions and scrollable tables use the published Notes markup', () 
 |---|---|
 |a|入力|`;
   const { blocks } = render({ source, text, title: '例' });
-  assert.match(blocks[0], /<img .*<\/p>\s*<figcaption><span class="figure-number">図 1<\/span>\s*<p data-row="3">関係図。/);
+  assert.match(blocks[0], /<img .*<\/p>\s*<figcaption><span class="figure-number">図 1<\/span>\s*<p data-row="3"><span data-src="\d+">関係図。/);
   assert.match(blocks[1], /^<div class="note-scroll note-table"><table>/);
 });
 
@@ -193,13 +193,36 @@ test('preview maps source rows within both columns without redrawing unchanged r
     ':::: side-column', '::: decoration tint', '補足', '', '次の段落', ':::', '::::', ':::::',
   ].join('\n');
   const before = render({ source, text, title: '位置' });
-  assert.match(before.blocks[0], /<p data-row="2">本文/);
+  assert.match(before.blocks[0], /<p data-row="2"><span data-src="\d+">本文/);
   assert.match(before.blocks[0], /class="equation-row" data-row="4"/);
-  assert.match(before.blocks[0], /<p data-row="10">補足/);
-  assert.match(before.blocks[0], /<p data-row="12">次の段落/);
+  assert.match(before.blocks[0], /<p data-row="10"><span data-src="\d+">補足/);
+  assert.match(before.blocks[0], /<p data-row="12"><span data-src="\d+">次の段落/);
   const after = render({ source, text: '追加\n\n' + text, title: '位置' });
   assert.deepEqual(after.lines, [0, 2]);
   assert.equal(before.blocks[0], after.blocks[1]);
+});
+
+test('preview maps repeated text past formatting and links to its exact UTF-16 source position', () => {
+  const text = '😀**同じ**[同じ](https://example.org/同じ)同じ &amp; \\* ' +
+    '\x60同じ\x60\n次の行';
+  const [html] = render({ source, text, title: '位置' }).blocks;
+  const positions = Array.from(html.matchAll(/data-src="(\d+)">同じ/g), m => Number(m[1]));
+  assert.deepEqual(positions, [text.indexOf('同じ'), text.indexOf('[同じ') + 1,
+    text.indexOf(')同じ') + 1, text.lastIndexOf('同じ')]);
+  assert(html.includes('data-src="' + text.indexOf('&amp;') + '" data-atom="5">&amp;'));
+  assert(html.includes('data-src="' + text.indexOf('\\*') + '" data-atom="2">*'));
+  assert(html.includes('data-src="' + text.indexOf('次の行') + '">次の行'));
+});
+
+test('preview positions distinguish cached formulas, environment titles and repeated table cells', () => {
+  const first = '::: theorem thm:x | 表題\n$x+x$ と $x+x$\n\n$$\nx+x\n$$\n:::';
+  const table = '|左|右|\n|---|---|\n|a\\|b **同じ**|同じ|';
+  const [html, cells] = render({ source, text: first + '\n\n' + table, title: '位置' }).blocks;
+  assert(html.includes('data-src="' + first.indexOf('表題') + '">表題'));
+  assert.deepEqual(Array.from(html.matchAll(/data-src="(\d+)" class="katex(?:-display)?"/g), m => Number(m[1])),
+    Array.from(first.matchAll(/x\+x/g), m => m.index));
+  assert.deepEqual(Array.from(cells.matchAll(/data-src="(\d+)">同じ/g), m => Number(m[1])),
+    [table.indexOf('同じ'), table.lastIndexOf('同じ')]);
 });
 
 test('display math accepts blank lines in TeX arrays like the published renderer', () => {

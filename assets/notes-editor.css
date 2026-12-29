@@ -135,6 +135,7 @@ html:has(.note-editor[open]) { overflow: hidden; scrollbar-gutter: auto; }
 .note-editor .editor-preview h1 { margin: 0 0 .8rem; font: 800 1.55rem/1.4 var(--sans); }
 /* Keep the article grid, gutters and narrow-screen rules in notes.css and reader.css. */
 .editor-preview .note-body { overflow-wrap: anywhere; }
+.editor-panes textarea:not([hidden]) + .editor-preview [data-src] { cursor: text; }
 .editor-panes textarea:not([hidden]) + .editor-preview .is-editing {
   background-image: linear-gradient(#786fff19,#786fff19);
   box-shadow: -.22rem 0 var(--teal);

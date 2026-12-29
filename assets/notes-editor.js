@@ -199,9 +199,20 @@
     paintPosition();
   }
 
-  function centerSource() {
+  function centerSource(caret) {
     if (!area.hidden && sourceMark) {
-      area.scrollTop = sourceMark.top - markInset(area);
+      let y = sourceMark.top;
+      // For long wrapped paragraphs reveal the actual insertion point.
+      if (caret != null && sourceMark.height > area.clientHeight - markInset(area)) {
+        const probe = area.cloneNode(false);
+        probe.style.cssText = 'position:absolute;visibility:hidden;overflow:hidden;border:0;height:0;width:' + area.clientWidth + 'px';
+        probe.value = area.value.slice(0, caret);
+        dialog.append(probe);
+        const style = getComputedStyle(area);
+        y = probe.scrollHeight - parseFloat(style.paddingBottom) - parseFloat(style.lineHeight);
+        probe.remove();
+      }
+      area.scrollTop = y - markInset(area);
       area.focus({ preventScroll: true });
     }
   }
@@ -275,22 +286,123 @@
     }
     area.hidden = name === 'preview';
     viewport.hidden = name === 'write';
-    viewport.title = name === 'split' ? '段落をクリックすると原稿の該当箇所へ移動します' : '';
+    viewport.title = name === 'split' ? '文字をクリックすると原稿の同じ位置に移動します' : '';
     if (!area.hidden) area.focus({ preventScroll: true });
     followCursor(true);
   }
   for (const button of dialog.querySelectorAll('[data-mode]')) {
     button.addEventListener('click', () => mode(button.dataset.mode));
   }
+
+  function caretAt(x, y) {
+    const point = document.caretPositionFromPoint?.(x, y);
+    if (point) return { node: point.offsetNode, offset: point.offset };
+    const range = document.caretRangeFromPoint?.(x, y);
+    return range && { node: range.startContainer, offset: range.startOffset };
+  }
+
+  // DOM Range and textarea selection both use UTF-16 offsets. A browser may
+  // report the adjacent text node when the click is at the edge of a link.
+  function offsetIn(element, point) {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const side = range.comparePoint(point.node, point.offset);
+    if (side < 0) return 0;
+    if (side > 0) return element.textContent.length;
+    range.setEnd(point.node, point.offset);
+    return range.toString().length;
+  }
+
+  // KaTeX renders the visible glyphs separately from the TeX annotation.
+  // Match whole control sequences, never the "x" in a command like \text.
+  const mathSymbols = new Map([
+    ['−', '-'], ['×', '\\times'], ['⋅', '\\cdot'], ['∞', '\\infty'],
+    ['∑', '\\sum'], ['∫', '\\int'], ['∈', '\\in'], ['→', '\\to'],
+  ]);
+  'alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega'
+    .split(' ').forEach((name, i) => mathSymbols.set('αβγδϵζηθικλμνξοπρστυϕχψω'[i], '\\' + name));
+
+  function mathGlyphAt(html, event) {
+    // In stacked fractions the hit target may be a transparent layout span.
+    const nodes = document.createTreeWalker(html, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    const contains = box => box.width && event.clientX >= box.left && event.clientX <= box.right &&
+      event.clientY >= box.top && event.clientY <= box.bottom;
+    for (let node; (node = nodes.nextNode());) {
+      range.selectNodeContents(node);
+      if (!contains(range.getBoundingClientRect())) continue;
+      for (let i = 0; i < node.length; i++) {
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        const box = range.getBoundingClientRect();
+        if (!contains(box)) continue;
+        range.selectNodeContents(html);
+        range.setEnd(node, i);
+        return { glyph: node.data[i], prefix: range.toString(), after: event.clientX >= box.left + box.width / 2 };
+      }
+    }
+  }
+
+  function mathOffset(run, event, start) {
+    const html = run.querySelector('.katex-html');
+    let tex = run.querySelector('annotation')?.textContent;
+    if (!html || !tex) return 0;
+    // Display environments such as align are rewritten for KaTeX.
+    if (!area.value.startsWith(tex, start)) {
+      const end = area.value.indexOf('$$', start);
+      if (!run.matches('.katex-display') || end < start) return 0;
+      tex = area.value.slice(start, end).replace(/\\label\{[^}]+\}\s*$/, '');
+    }
+    const hit = mathGlyphAt(html, event);
+    if (!hit) return 0;
+    const { glyph, prefix, after } = hit;
+    const matches = Array.from(tex.matchAll(/\\(?:begin|end)\{[^}]+\}|\\[a-zA-Z]+|\\.|[^\s{}^_]/gu))
+      .filter(([part]) => part === glyph || part === mathSymbols.get(glyph));
+    if (matches.length !== html.textContent.split(glyph).length - 1) return 0;
+    // Fractions and vertical stacks can have a different DOM order.
+    if (matches.length > 1 && html.querySelector('.mfrac,.vlist-t')) return 0;
+    const match = matches[prefix.split(glyph).length - 1];
+    return match ? match.index + (after ? match[0].length : 0) : 0;
+  }
+
+  function clickedOffset(event, root, blockStart) {
+    const point = caretAt(event.clientX, event.clientY);
+    const run = event.target.closest('[data-src]') || point?.node.parentElement?.closest('[data-src]');
+    if (!run || !root.contains(run)) return;
+    const start = blockStart + Number(run.dataset.src);
+    if (run.matches('.katex,.katex-display')) return start + mathOffset(run, event, start);
+    if (!point) return start;
+    let offset = offsetIn(run, point);
+    if (run.dataset.atom) return start + (offset * 2 < run.textContent.length ? 0 : Number(run.dataset.atom));
+    if (run.closest('td,th')) offset += run.textContent.slice(0, offset).split('|').length - 1;
+    if (run.matches('.note-code,pre')) {
+      // Indentation can be stripped independently on each line of code.
+      const prefix = run.textContent.slice(0, offset);
+      const row = prefix.split('\n').length - 1;
+      const raw = area.value.slice(start).split('\n', row + 1);
+      const column = raw[row]?.lastIndexOf(run.textContent.split('\n')[row]);
+      if (column >= 0) return start + raw.join('\n').length - raw[row].length + column +
+        prefix.length - prefix.lastIndexOf('\n') - 1;
+    }
+    return start + offset;
+  }
+
   viewport.addEventListener('click', event => {
-    if (event.target.closest('a')) { event.preventDefault(); return; }
+    if (event.target.closest('a')) event.preventDefault();
     if (area.hidden || rendering || stale || event.target.closest('summary,button,input,select') ||
-        !window.getSelection().isCollapsed) return;
+        !window.getSelection()?.isCollapsed || event.button !== 0) return;
+    if (heading.contains(event.target)) {
+      const offset = clickedOffset(event, heading, 0);
+      if (offset != null) jumpToOffset(offset);
+      return;
+    }
     const root = event.target.closest('.preview-block');
     if (!root || event.target === root && root.matches('.note-columns')) return;
     const index = Array.prototype.indexOf.call(preview.children, root);
     const row = Number(event.target.closest('[data-row]')?.dataset.row || 0);
-    jumpToLine(blockLines[index] + row);
+    const offset = clickedOffset(event, root, lineStart(blockLines[index]));
+    if (offset == null) jumpToLine(blockLines[index] + row);
+    else jumpToOffset(offset);
   });
   viewport.addEventListener('toggle', () => followCursor(), true);
   area.addEventListener('input', () => { update(); refresh(); });
@@ -300,11 +412,18 @@
     if (/^(Arrow|Page|Home|End)/.test(event.key)) followCursor(true);
   });
 
+  function lineStart(n) {
+    return n ? area.value.split('\n').slice(0, n).join('\n').length + 1 : 0;
+  }
+
   function jumpToLine(n = line) {
-    const offset = n ? area.value.split('\n').slice(0, n).join('\n').length + 1 : 0;
+    jumpToOffset(lineStart(n));
+  }
+
+  function jumpToOffset(offset) {
     area.setSelectionRange(offset, offset);
     followCursor();
-    centerSource();
+    centerSource(offset);
   }
 
   async function read() {
