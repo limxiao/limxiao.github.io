@@ -301,6 +301,17 @@ def article_page(article, body, all_notes, header, footer, version, preview, *, 
     head = page_head(title, summary, prefix, path, lang=meta['language'],
                      preview=preview, article=note, katex=bool(article.formulas),
                      extra_style=style, extra_script=reader_script, version=version)
+    if note.public and not preview and not design:
+        # Keep the repository path distinct from the public URL (e.g. arXiv aliases).
+        source = f'{note.slug}/{note.path.name}'
+        raw = note.path.read_text(encoding='utf-8')
+        offset = raw.count('\n', 0, raw.rfind(note.source))
+        lines = [offset + t.map[0] for t in article.tokens if t.type == 'heading_open']
+        editor = (f'<link rel="stylesheet" href="{prefix}assets/notes-editor.css?v={version("assets/notes-editor.css")}">'
+                  f'<script src="{prefix}assets/notes-editor.js?v={version("assets/notes-editor.js")}" '
+                  f'data-worker="{prefix}assets/notes-preview.js?v={version("assets/notes-preview.js")}" '
+                  f'data-source="{source}" data-lines="{json.dumps(lines)}" defer></script>')
+        head = head.replace('</head>', editor + '</head>')
     private = (f'<p class="preview-notice" role="note">{note.localize(("ローカルプレビュー", "Local preview"))}'
                f' · {note.status}</p>') if not note.public else ''
     index_link = '← 16案の一覧' if design else note.localize(('← ノート一覧', '← Notes'))
@@ -448,6 +459,8 @@ def build_notes(root, preview, header, footer, version, sections):
                                            section_number, section_title, latest),
             'notes/feed.xml': feed(public), 'sitemap.xml': sitemap([p for p in pages if p.public], sections)}
     assets = {}
+    if not preview:
+        assets['notes/auth/index.html'] = root / 'scripts/notes/auth.html'
     if not preview and latest:
         dates = {p.meta['updated'] for p in pages if p.public and 'og_image' not in p.meta}
         assets.update(notes_share.date_images(root, dates | {latest}))

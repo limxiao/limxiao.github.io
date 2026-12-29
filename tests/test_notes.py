@@ -160,6 +160,9 @@ class NotesTest(unittest.TestCase):
 
     def test_public_artifacts_exclude_draft_source_media_and_metadata(self):
         output = self.site / '_site'
+        self.assertTrue((output / 'notes/auth/index.html').is_file())
+        self.assertNotIn('notes-editor.js', (self.site / '.preview/notes/articles/private-note/index.html').read_text())
+        self.assertNotIn('notes-editor.js', (self.site / '.preview/notes/articles/public-note/index.html').read_text())
         self.assertFalse((output / 'notes/articles/private-note').exists())
         self.assertFalse(list(output.rglob('*.md')))
         self.assertFalse(list(output.rglob('*.bib')))
@@ -326,7 +329,11 @@ class NotesTest(unittest.TestCase):
             for suffix in ('', 'one/'):
                 page = (notes / 'articles/2406.17583' / suffix / 'index.html').read_text()
                 self.assertIn(f'data-share="{url}{suffix}"', page)
+                filename = 'one.md' if suffix else 'index.md'
+                self.assertIn(f'data-source="public-note/{filename}"', page)
+                self.assertIn('assets/notes-preview.js?v=', page)
                 old = (notes / 'articles/public-note' / suffix / 'index.html').read_text()
+                self.assertNotIn('notes-editor.js', old)
                 self.assertIn(f'rel="canonical" href="{url}{suffix}"', old)
                 for text in (page, old):
                     self.assertIn('property="og:image" content="https://limxiao.github.io/notes/share/20261202.png"', text)

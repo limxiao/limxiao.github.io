@@ -8,3 +8,5 @@ __pycache__/
 /_site/
 /.venv/
 /scripts/notes/node_modules/
+.vercel/
+.env*
