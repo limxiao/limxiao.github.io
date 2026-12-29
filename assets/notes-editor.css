@@ -26,6 +26,7 @@
 .edit-section svg { display: block; }
 .notes-page main button.edit-section:hover { color: var(--ink); background: var(--red); }
 
+html:has(.note-editor[open]) { overflow: hidden; scrollbar-gutter: auto; }
 .note-editor {
   width: min(100rem, 96vw);
   height: 92dvh;
@@ -61,6 +62,16 @@
 .note-editor .editor-toolbar { justify-content: space-between; padding-top: 0; padding-bottom: .75rem; }
 .editor-toolbar [role=group] { display: flex; border: 1.5px solid var(--ink); border-radius: 2rem; padding: 2px; }
 .editor-toolbar button { padding: .4rem .9rem; border: none; font-size: .8rem; }
+.editor-position {
+  display: flex; align-items: center; gap: .75rem; flex: none;
+  color: #54499e; font-size: .8rem; font-variant-numeric: tabular-nums;
+}
+.editor-toolbar .editor-locate {
+  display: inline-flex; align-items: center; gap: .35rem; padding: .43rem .75rem;
+  color: #5143ae; background: #f2f0ff; border: 1px solid #d3cdf9;
+}
+.editor-toolbar .editor-locate.is-away { background: #5545bb; color: white; border-color: #5545bb; }
+.editor-warning:empty { display: none; }
 .editor-state { text-align: end; font-size: .8rem; }
 .note-editor textarea, .note-editor .editor-preview {
   display: block;
@@ -75,7 +86,12 @@
 .note-editor textarea {
   resize: none;
   color: var(--ink);
-  background: #fafbf8;
+  background-color: #fafbf8;
+  background-image: linear-gradient(var(--teal),var(--teal)),linear-gradient(#786fff19,#786fff19);
+  background-repeat: no-repeat;
+  background-size: 3px var(--mark-height, 0px), 100% var(--mark-height, 0px);
+  background-position: .45rem var(--mark-y, 0px), 0 var(--mark-y, 0px);
+  caret-color: #4725ce;
   padding: 1.1rem 1.5rem 2rem;
   font: 400 1rem/1.85 ui-monospace, 'Hiragino Kaku Gothic ProN', monospace;
   tab-size: 2;
@@ -119,6 +135,10 @@
 .note-editor .editor-preview h1 { margin: 0 0 .8rem; font: 800 1.55rem/1.4 var(--sans); }
 /* Keep the article grid, gutters and narrow-screen rules in notes.css and reader.css. */
 .editor-preview .note-body { overflow-wrap: anywhere; }
+.editor-panes textarea:not([hidden]) + .editor-preview .is-editing {
+  background-image: linear-gradient(#786fff19,#786fff19);
+  box-shadow: -.22rem 0 var(--teal);
+}
 .editor-preview :is(p, h2, h3, h4, h5, h6) { overflow-x: auto; }
 .editor-preview :is(li, summary) > .katex {
   display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: middle;
@@ -132,4 +152,16 @@
   .note-editor .editor-preview, .note-editor textarea { padding: .75rem .9rem; }
   .editor-toolbar { flex-wrap: wrap; }
   .editor-warning { max-width: 100%; }
+  .editor-warning:not(:empty) { order: 3; width: 100%; }
+  .note-editor textarea { background-position: .2rem var(--mark-y, 0px), 0 var(--mark-y, 0px); }
+}
+@media (max-width: 590px) {
+  .editor-position { gap: .35rem; font-size: .72rem; }
+  .editor-toolbar .editor-locate { padding: .47rem; }
+  .editor-locate span { display: none; }
+  .editor-toolbar button[data-mode] { padding-inline: .55rem; }
+}
+@media (max-width: 390px) {
+  .editor-toolbar button[data-mode] { padding-inline: .43rem; font-size: .76rem; }
+  .editor-position { font-size: .68rem; }
 }

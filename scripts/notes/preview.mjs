@@ -59,9 +59,13 @@ md.block.ruler.before('fence', 'equation', (state, start, end, silent) => {
   state.line = last + 1;
   return true;
 });
+// Rows are relative to the outer block so typing above it doesn't invalidate its HTML.
+function row(token) {
+  return token.row === undefined ? '' : ' data-row="' + token.row + '"';
+}
 md.renderer.rules.equation = (tokens, i, _, env) => {
   const t = tokens[i];
-  return '<div class="equation-row"><div class="note-scroll note-equation">' + math(t.content, true, env) +
+  return '<div class="equation-row"' + row(t) + '><div class="note-scroll note-equation">' + math(t.content, true, env) +
     '</div>' + (t.number ? '<span class="equation-number">' + t.number + '</span>' : '') + '</div>';
 };
 md.inline.ruler.before('link', 'note_ref', (s, silent) => {
@@ -87,7 +91,8 @@ md.renderer.rules.image = (tokens, i, _, env) => {
 md.renderer.rules.table_open = () => '<div class="note-scroll note-table"><table>';
 md.renderer.rules.table_close = () => '</table></div>';
 const fence = md.renderer.rules.fence;
-md.renderer.rules.fence = (...args) => '<div class="note-code">' + fence(...args) + '</div>';
+md.renderer.rules.fence = (tokens, i, ...args) =>
+  '<div class="note-code"' + row(tokens[i]) + '>' + fence(tokens, i, ...args) + '</div>';
 md.renderer.rules.heading_open = (tokens, i, options, env, renderer) =>
   renderer.renderToken(tokens, i, options) + '<span class="section-number">' + tokens[i].number + '</span> ';
 md.renderer.rules.paragraph_open = (tokens, i, options, env, renderer) => {
@@ -109,11 +114,11 @@ function directive(tokens, i) {
     if (tokens[i + 3]?.type === 'paragraph_close') tokens[i + 3].caption = t.label;
     return '<figure class="note-figure">';
   }
-  if (kind === 'side-column') return close ? '</aside>' : '<aside class="note-side-column" aria-label="補助欄">';
-  if (kind === 'disclosure') return close ? '</details>' : '<details class="note-disclosure" open><summary>' + value + '</summary>';
+  if (kind === 'side-column') return close ? '</aside>' : '<aside class="note-side-column" aria-label="補助欄"' + row(t) + '>';
+  if (kind === 'disclosure') return close ? '</details>' : '<details class="note-disclosure" open><summary' + row(t) + '>' + value + '</summary>';
   if (close) return (kind === 'proof' ? '<span class="qed">□</span>' : '') + '</div>';
   if (kind === 'decoration') return '<div class="note-decoration note-decoration-' + value + '">';
-  if (kind === 'view') return '<div class="note-view"><p class="view-heading"><strong>' + value + '</strong></p>';
+  if (kind === 'view') return '<div class="note-view"><p class="view-heading"' + row(t) + '><strong>' + value + '</strong></p>';
   if (!Object.hasOwn(names, kind)) return '<div class="note-' + kind + '">';
   const title = value.slice(value.indexOf('|') + 1).trim();
   const suffix = value.includes('|') && title ? ' <span class="environment-name"><span class="environment-paren">(</span>' +
@@ -127,7 +132,7 @@ function directive(tokens, i) {
     tokens[i + 1].proof = heading;
     return opening;
   }
-  return opening + '<p class="environment-heading">' + heading + '</p>';
+  return opening + '<p class="environment-heading"' + row(t) + '>' + heading + '</p>';
 }
 
 for (const kind of [...Object.keys(names), 'columns', 'main-column', 'side-column',
@@ -230,7 +235,15 @@ export function render({ text, source, title }) {
     const start = i - 1;
     while (i < tokens.length && (tokens[i].level > 0 || tokens[i].nesting === -1)) i++;
     lines.push(first.map ? first.map[0] + offset : lines.at(-1) ?? offset);
-    blocks.push(md.renderer.render(tokens.slice(start, i), md.options, env));
+    const block = tokens.slice(start, i);
+    for (const t of block) {
+      if (!first.map || !t.map || t.hidden) continue;
+      t.row = t.map[0] - first.map[0];
+      if (t !== first && ['paragraph_open', 'list_item_open', 'tr_open', 'code_block'].includes(t.type)) {
+        t.attrSet('data-row', t.row);
+      }
+    }
+    blocks.push(md.renderer.render(block, md.options, env));
   }
   if (meta.chapters && typeof meta.chapters === 'object') {
     const chapters = Object.values(meta.chapters).filter(v => typeof v === 'string');

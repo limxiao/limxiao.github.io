@@ -160,7 +160,7 @@ $x=1$ とする。
   assert.match(blocks[1], /^<div class="note-decoration note-decoration-tint">/);
   assert.doesNotMatch(blocks[1], /note-columns|note-side-column/);
   assert.match(blocks[2], /^<div class="note-columns"><div class="note-main-column">/);
-  assert.match(blocks[2], /<p><span class="note-proof-label"><em lang="en">Proof\.<\/em>/);
+  assert.match(blocks[2], /<p data-row="4"><span class="note-proof-label"><em lang="en">Proof\.<\/em>/);
   assert.match(blocks[2], /class="katex-mathml"/);
   assert.match(blocks[2], /<aside class="note-side-column"/);
   assert.deepEqual(preview(text.replace('67:33', '62:38')).ratio, [62, 38]);
@@ -183,8 +183,23 @@ test('figure captions and scrollable tables use the published Notes markup', () 
 |---|---|
 |a|入力|`;
   const { blocks } = render({ source, text, title: '例' });
-  assert.match(blocks[0], /<img .*<\/p>\s*<figcaption><span class="figure-number">図 1<\/span>\s*<p>関係図。/);
+  assert.match(blocks[0], /<img .*<\/p>\s*<figcaption><span class="figure-number">図 1<\/span>\s*<p data-row="3">関係図。/);
   assert.match(blocks[1], /^<div class="note-scroll note-table"><table>/);
+});
+
+test('preview maps source rows within both columns without redrawing unchanged rows after insertions', () => {
+  const text = [
+    '::::: columns', ':::: main-column', '本文', '', '$$', 'a=b', '$$', '::::',
+    ':::: side-column', '::: decoration tint', '補足', '', '次の段落', ':::', '::::', ':::::',
+  ].join('\n');
+  const before = render({ source, text, title: '位置' });
+  assert.match(before.blocks[0], /<p data-row="2">本文/);
+  assert.match(before.blocks[0], /class="equation-row" data-row="4"/);
+  assert.match(before.blocks[0], /<p data-row="10">補足/);
+  assert.match(before.blocks[0], /<p data-row="12">次の段落/);
+  const after = render({ source, text: '追加\n\n' + text, title: '位置' });
+  assert.deepEqual(after.lines, [0, 2]);
+  assert.equal(before.blocks[0], after.blocks[1]);
 });
 
 test('display math accepts blank lines in TeX arrays like the published renderer', () => {

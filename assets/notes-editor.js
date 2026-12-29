@@ -30,6 +30,15 @@
         <button type="button" data-mode="preview">プレビュー</button>
       </div>
       <span class="editor-warning" aria-live="polite"></span>
+      <div class="editor-position">
+        <span class="editor-location"></span>
+        <button type="button" class="editor-locate" aria-label="編集位置へ" title="原稿とプレビューを編集位置へ戻す">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle cx="10" cy="10" r="6.5"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/><path d="M10 0v5m0 10v5M0 10h5m10 0h5"/>
+          </svg>
+          <span>編集位置へ</span>
+        </button>
+      </div>
     </div>
     <div class="editor-panes" hidden>
       <textarea aria-label="記事のMarkdown" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
@@ -53,6 +62,8 @@
   const preview = find('.editor-preview .note-body');
   viewport.classList.toggle('series-index', Boolean(document.querySelector('main.series-index')));
   const warning = find('.editor-warning');
+  const locate = find('.editor-locate');
+  const positionLabel = find('.editor-location');
   const error = find('.editor-error');
   const state = find('.editor-state');
   const message = find('.editor-message');
@@ -109,18 +120,101 @@
     return data;
   }
 
-  function followCursor() {
-    if (viewport.hidden) return;
-    const cursor = area.value.slice(0, area.selectionStart).split('\n').length - 1;
-    const index = blockLines.findLastIndex(start => start <= cursor);
-    const block = index < 0 ? heading : preview.children[index];
-    if (!block) return;
-    const { top, bottom } = block.getBoundingClientRect();
-    const bounds = viewport.getBoundingClientRect();
-    const length = (blockLines[index + 1] ?? area.value.split('\n').length) - blockLines[index];
-    const y = index < 0 ? top : top + (bottom - top) * (cursor - blockLines[index]) / Math.max(1, length);
-    if (y < bounds.top || y > bounds.bottom - 28) viewport.scrollTop += y - bounds.top - viewport.clientHeight / 3;
+  // Keep the two scrollers independent. Only caret moves and explicit jumps reveal text.
+  let activeBlock, sourceMark, stale = false;
+  function markSource(prefix) {
+    if (area.hidden || !area.clientWidth) return;
+    const start = prefix.lastIndexOf('\n') + 1;
+    const end = area.value.indexOf('\n', start);
+    const row = area.value.slice(start, end < 0 ? undefined : end);
+    const width = area.clientWidth;
+    const previous = sourceMark;
+    const sameLine = previous?.start === start && previous.width === width;
+    if (sameLine && previous.row === row) return;
+    // A native textarea measures the same soft wraps, tabs and Japanese glyphs.
+    const probe = area.cloneNode(false);
+    probe.style.cssText = 'position:absolute;visibility:hidden;overflow:hidden;border:0;height:0;width:' + width + 'px';
+    dialog.append(probe);
+    const style = getComputedStyle(area);
+    const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    let top = previous?.top;
+    if (!sameLine) {
+      probe.value = prefix.slice(0, start);
+      top = probe.scrollHeight - parseFloat(style.paddingBottom) - parseFloat(style.lineHeight);
+    }
+    probe.value = row;
+    sourceMark = { start, width, row, top, height: probe.scrollHeight - padding };
+    probe.remove();
+    area.style.setProperty('--mark-height', sourceMark.height + 'px');
   }
+
+  function paintPosition() {
+    let away = false;
+    if (!area.hidden && sourceMark) {
+      const y = sourceMark.top - area.scrollTop;
+      area.style.setProperty('--mark-y', y + 'px');
+      away = y + sourceMark.height < 0 || y > area.clientHeight;
+    }
+    if (!viewport.hidden && activeBlock) {
+      const rect = activeBlock.getBoundingClientRect();
+      const bounds = viewport.getBoundingClientRect();
+      away ||= rect.bottom < bounds.top || rect.top > bounds.bottom;
+    }
+    locate.classList.toggle('is-away', away);
+  }
+
+  const markInset = pane => Math.min(112, pane.clientHeight / 4);
+
+  function followCursor(reveal = false) {
+    if (!dialog.open || area.parentElement.hidden) return;
+    const caret = area.selectionDirection === 'backward' ? area.selectionStart : area.selectionEnd;
+    const prefix = area.value.slice(0, caret);
+    const cursor = prefix.split('\n').length - 1;
+    markSource(prefix);
+    const index = blockLines.findLastIndex(start => start <= cursor);
+    const root = index < 0 ? heading : preview.children[index];
+    const rows = root ? Array.from(root.querySelectorAll('[data-row]')) : [];
+    let target = rows.findLast(el => Number(el.dataset.row) <= cursor - blockLines[index]) || rows[0] || root;
+    if (target?.matches('.note-side-column')) target = target.querySelector('[data-row]') || target;
+    if (stale) target = null;
+    const closed = target?.closest('details:not([open])');
+    if (closed) target = closed.querySelector('summary');
+    if (activeBlock !== target) {
+      activeBlock?.classList.remove('is-editing');
+      activeBlock = target;
+      activeBlock?.classList.add('is-editing');
+    }
+    let section = root;
+    while (section && !section.matches('h2,h3,h4,h5,h6')) section = section.previousElementSibling;
+    const number = section?.querySelector('.section-number')?.textContent;
+    const column = target?.closest('.note-side-column') ? '補足欄' : target?.closest('.note-main-column') ? '主欄' : '';
+    positionLabel.textContent = [!stale && number && '§' + number, column, (cursor + 1) + '行'].filter(Boolean).join(' · ');
+    if (reveal && target && !viewport.hidden) {
+      const rect = target.getBoundingClientRect();
+      const bounds = viewport.getBoundingClientRect();
+      if (reveal === 'center' || rect.bottom < bounds.top + 12 || rect.top > bounds.bottom - 24) {
+        viewport.scrollTop += rect.top - bounds.top - markInset(viewport);
+      }
+    }
+    paintPosition();
+  }
+
+  function centerSource() {
+    if (!area.hidden && sourceMark) {
+      area.scrollTop = sourceMark.top - markInset(area);
+      area.focus({ preventScroll: true });
+    }
+  }
+  locate.addEventListener('click', () => {
+    followCursor('center');
+    centerSource();
+  });
+  area.addEventListener('scroll', paintPosition);
+  viewport.addEventListener('scroll', paintPosition);
+  new ResizeObserver(() => {
+    sourceMark = null;
+    followCursor();
+  }).observe(area);
 
   function refresh() {
     if (rendering) { queued = true; return; }
@@ -138,6 +232,7 @@
     renderer = new Worker(worker);
     renderer.onerror = () => { warning.textContent = 'プレビューを起動できませんでした。'; };
     renderer.onmessage = ({ data }) => {
+      stale = !data.blocks;
       if (data.blocks) {
         if (data.heading !== undefined) heading.innerHTML = data.heading;
         if (data.ratio !== undefined) {
@@ -163,8 +258,8 @@
         }
         preview.insertBefore(fragment, preview.children[data.start] || null);
         blockLines = data.lines;
-        followCursor();
       }
+      if (!queued) followCursor(true);
       warning.textContent = data.warning || '';
       warning.title = data.warning || '';
       rendering = false;
@@ -180,33 +275,36 @@
     }
     area.hidden = name === 'preview';
     viewport.hidden = name === 'write';
+    viewport.title = name === 'split' ? '段落をクリックすると原稿の該当箇所へ移動します' : '';
     if (!area.hidden) area.focus({ preventScroll: true });
-    followCursor();
+    followCursor(true);
   }
   for (const button of dialog.querySelectorAll('[data-mode]')) {
     button.addEventListener('click', () => mode(button.dataset.mode));
   }
   viewport.addEventListener('click', event => {
-    if (event.target.closest('a')) event.preventDefault();
+    if (event.target.closest('a')) { event.preventDefault(); return; }
+    if (area.hidden || rendering || stale || event.target.closest('summary,button,input,select') ||
+        !window.getSelection().isCollapsed) return;
+    const root = event.target.closest('.preview-block');
+    if (!root || event.target === root && root.matches('.note-columns')) return;
+    const index = Array.prototype.indexOf.call(preview.children, root);
+    const row = Number(event.target.closest('[data-row]')?.dataset.row || 0);
+    jumpToLine(blockLines[index] + row);
   });
+  viewport.addEventListener('toggle', () => followCursor(), true);
   area.addEventListener('input', () => { update(); refresh(); });
-  area.addEventListener('click', followCursor);
+  area.addEventListener('click', () => followCursor(true));
+  area.addEventListener('selectionchange', () => { if (!rendering) followCursor(); });
   area.addEventListener('keyup', event => {
-    if (event.key.startsWith('Arrow') || event.key.startsWith('Page')) followCursor();
+    if (/^(Arrow|Page|Home|End)/.test(event.key)) followCursor(true);
   });
 
-  function jumpToLine() {
-    area.setSelectionRange(0, 0);
-    area.scrollTop = 0;
-    if (!line) return;
-    const prefix = area.value.split('\n').slice(0, line).join('\n');
-    area.setSelectionRange(prefix.length + 1, prefix.length + 1);
-    const measure = area.cloneNode(false);
-    measure.style.cssText = `position:absolute;visibility:hidden;height:0;width:${area.offsetWidth}px`;
-    measure.value = prefix;
-    dialog.append(measure);
-    area.scrollTop = measure.scrollHeight - area.clientHeight / 4;
-    measure.remove();
+  function jumpToLine(n = line) {
+    const offset = n ? area.value.split('\n').slice(0, n).join('\n').length + 1 : 0;
+    area.setSelectionRange(offset, offset);
+    followCursor();
+    centerSource();
   }
 
   async function read() {
@@ -303,6 +401,8 @@
     preview.replaceChildren();
     preview.removeAttribute('style');
     heading.replaceChildren();
+    sourceMark = activeBlock = null;
+    stale = false;
     blockLines = [];
     dialog.close();
     maximize(false);
